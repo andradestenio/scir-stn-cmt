@@ -4,9 +4,21 @@ Versão preparada para publicação na Vercel com base PostgreSQL no Supabase. O
 
 ## Atualização de uma versão já publicada
 
-Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, preservando as pastas `api`, `lib` e `supabase`. Mantenha as variáveis já cadastradas na Vercel. A atualização 1.16.25 não exige novas variáveis nem alteração no SQL do Supabase. Após o envio ao GitHub, aguarde o deploy automático ou faça **Deployments → Redeploy**.
+Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, preservando as pastas `api`, `lib` e `supabase`. Mantenha as variáveis já cadastradas na Vercel. A atualização 1.16.27 não exige novas variáveis nem alteração no SQL do Supabase. Após o envio ao GitHub, aguarde o deploy automático ou faça **Deployments → Redeploy**.
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
+
+### Versão 1.16.27 — estatísticas durante o plantão
+
+- Inclui por padrão o plantão em andamento e os plantões encerrados, sem precisar encerrar para atualizar as estatísticas.
+- Recalcula os indicadores, gráficos, rankings e tabela imediatamente após salvar, editar ou excluir registros, salvar o censo ou iniciar/encerrar um plantão nesta sessão.
+- Atualiza a produtividade de e-mails após cada consulta automática e mudança de situação do e-mail. O monitor existente consulta aproximadamente a cada 10 segundos durante o plantão.
+- Adiciona o filtro **Situação do plantão**: todos, em andamento ou encerrados. Mantém os demais filtros.
+- Identifica dados parciais do plantão ativo no resumo, na tabela e no Excel. Os cálculos de ocupação usam também os censos manuais já salvos durante o plantão ativo.
+- Ao encerrar, usa apenas o registro arquivado: o plantão e seus registros/censos não são somados novamente. Plantões diferentes na mesma data permanecem separados.
+- Consultar estatísticas não grava nem modifica o histórico ou o SBAR. Campos de formulário ainda não salvos não entram nos indicadores.
+- A atualização imediata usa os dados da sessão aberta. Esta versão não acrescenta sincronização automática de alterações feitas em outra sessão ou dispositivo; mantém o mecanismo de nuvem existente.
+- Sem novas dependências, migração SQL ou novas variáveis de ambiente. Pacote preparado para atualizar a publicação existente; não publicado automaticamente.
 
 ### Versão 1.16.26 — texto de e-mail e anexos (somente leitura)
 

@@ -1,0 +1,15 @@
+VALIDAÇÃO DA ATUALIZAÇÃO 1.16.27
+88 testes automatizados aprovados, sem falhas (Node.js).
+10 testes novos cobrem: plantão ativo, inserção/edição/exclusão, encerramento sem duplicação, filtros, turnos na mesma data, censos, estado vazio, identidades, renderização e Excel.
+Script inline validado; nenhum ID HTML duplicado.
+Excel validado com 13 colunas, marcação de dados parciais, filtros e escape de conteúdo.
+A base local dos arquivos alterados foi comparada por hash aos arquivos do commit 448a104e2168c5d3053db85d9cc041553e80bef0 da produção.
+Validação do site publicado em navegador permanece pendente, pois a atualização não foi publicada.
+
+CONFERÊNCIA APÓS PUBLICAR
+- Abra Estatísticas com um plantão em andamento: o plantão e seus registros devem aparecer.
+- Salve um registro, altere sua categoria e depois exclua: as contagens devem acompanhar cada gravação.
+- Salve um censo completo: confira sua inclusão em Último censo completo e nas médias.
+- Aplique Situação do plantão > Encerrados: os dados ativos deixam de aparecer.
+- Exporte para Excel: confira a coluna Situação do plantão.
+- Ao encerrar um plantão real no fluxo normal, os totais devem permanecer sem duplicação.

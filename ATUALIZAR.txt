@@ -1,0 +1,24 @@
+SCIR — ATUALIZAÇÃO 1.16.27
+Base: versão 1.16.26 do repositório andradestenio/scir-stn-cmt.
+
+Este pacote contém SOMENTE os arquivos alterados. Preserve os demais arquivos do repositório.
+
+COMO APLICAR
+1. Extraia o ZIP.
+2. No repositório scir-stn-cmt, substitua cada arquivo correspondente, mantendo as pastas.
+3. Inclua test/statistics-live.test.mjs, que é novo.
+4. Faça commit na branch que publica o site e aguarde o deploy automático da Vercel.
+5. Recarregue o SCIR e confira a versão 1.16.27.
+Não é necessário alterar SQL, variáveis de ambiente, senhas ou configurações do Zimbra.
+ATUALIZAR.txt e VALIDACAO.txt são documentos de entrega; não precisam ir ao site.
+
+O QUE MUDA
+- Estatísticas incluem o plantão em andamento junto ao histórico, por padrão.
+- Registros salvos, edições, exclusões e censos salvos recalculam os indicadores imediatamente na sessão aberta.
+- Dados do plantão ativo aparecem como parciais na tela e no Excel.
+- Novo filtro: todos, em andamento ou encerrados.
+- Encerramento transfere a fonte para o histórico sem duplicar os totais.
+- A atualização entre dispositivos mantém o mecanismo existente; não foi acrescentado novo canal de sincronização entre sessões.
+
+PUBLICAÇÃO
+A alteração ainda não foi aplicada ao site. A integração GitHub retornou 403 (Resource not accessible by integration) ao tentar gravar a atualização. Nenhum commit ou publicação foi criado.

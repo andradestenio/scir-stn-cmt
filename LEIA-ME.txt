@@ -1,3 +1,13 @@
+ATUALIZAÇÃO 1.16.27 — ESTATÍSTICAS DURANTE O PLANTÃO
+- A aba Estatísticas inclui o plantão em andamento e o histórico encerrado.
+- Os indicadores mudam imediatamente ao salvar, editar ou excluir registros e ao salvar o censo nesta sessão.
+- Use Situação do plantão para consultar todos, somente em andamento ou somente encerrados.
+- Dados em andamento são identificados como parciais, inclusive no Excel.
+- Encerrar o plantão mantém uma única contagem, sem duplicar registros ou censos.
+- Não exige novo SQL, novas variáveis ou novas dependências.
+- Publique os arquivos deste pacote no repositório ligado à Vercel para aplicar a atualização ao site.
+- Esta entrega não realiza a publicação. Atualizações entre dispositivos mantêm o funcionamento anterior.
+
 SCIR — NIR CEMETRON | Versão 1.16.26 com leitura de e-mail e anexos
 
 NOVO: botão Abrir e-mail nos avisos da dashboard e no histórico de e-mails.
@@ -45,7 +55,7 @@ CAMINHO SIMPLIFICADO
 - “Consultar escalas” abre uma página interna para cadastrar, editar, abrir e excluir links individuais.
 - Cada escala pode ser identificada por nome e competência ou setor.
 - Os links das escalas entram na cópia local, na sincronização em nuvem e nos backups.
-- A aba “Estatísticas” analisa exclusivamente os plantões encerrados registrados no histórico.
+- A aba “Estatísticas” analisa o plantão em andamento e os plantões encerrados registrados no histórico.
 - Os resultados podem ser filtrados por período, turno, plantonista, tipo de registro, origem, destino e texto livre.
 - O resumo executivo inclui taxa de autorização, pendências por plantão, transferências aguardando e taxa média de ocupação.
 - A disponibilidade de leitos é obtida dos censos manuais salvos na dashboard; atualizações automáticas do Hospub não entram nesse cálculo.
