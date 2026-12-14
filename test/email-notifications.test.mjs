@@ -65,7 +65,7 @@ test("protege o SCIR com login único sem remover as salvaguardas locais", () =>
   assert.match(html, /id="statisticsSearch"/);
   assert.match(html, /function buildStatisticsData\(\)/);
   assert.match(html, /function exportStatisticsExcel\(\)/);
-  assert.match(html, /state\.history\s*\.filter\(item => item\?\.shift\?\.status === "ENCERRADO"\)/);
+  assert.match(html, /state\.history : \[\]\)\s*\.filter\(item => item\?\.shift\?\.status === "ENCERRADO"\)/);
   assert.doesNotMatch(html, /id="authorizationNavButton"/);
   assert.doesNotMatch(html, /id="autorizacaoTransferencia"/);
   assert.doesNotMatch(html, /openAuthorization\(/);
