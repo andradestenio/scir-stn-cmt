@@ -1,0 +1,237 @@
+/* SCIR — identidade visual 2.0 (somente tela)
+   Camada carregada por último. Não altera HTML, scripts, impressão nem PDFs:
+   tudo está dentro de @media screen, e os PDFs abrem em janelas com estilo próprio.
+
+   Princípios
+   - Legibilidade para plantões longos: IBM Plex Sans (1/l/I bem distintos,
+     zero sem corte para não lembrar "vazio"); números alinhados.
+   - Azul-escuro da marca CEMETRON como tinta; fundo frio e calmo.
+   - Verde-floresta (Medicina Tropical) só para o que está ativo agora:
+     menu selecionado, foco e plantão em andamento.
+   - As cores dos módulos (amarelo, roxo, azul, verde, vermelho) são a linguagem
+     do NIR: os contadores do plantão carregam essa cor com destaque. */
+
+
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url("/assets/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url("/assets/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:700;font-display:swap;src:url("/assets/fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2")}
+
+@media screen{
+  :root{
+    --navy:#0e2545;
+    --navy-2:#1a3d68;
+    --ink:#14213a;
+    --muted:#5a6b80;
+    --line:#d9e1ea;
+    --panel:#ffffff;
+    --bg:#eef2f6;
+    --live:#0b6e5f;
+    --live-soft:#e3f2ee;
+    --focus:0 0 0 3px rgba(11,110,95,.28);
+    --radius-panel:16px;
+    --radius-card:12px;
+    --radius-control:10px;
+    --font-ui:"IBM Plex Sans",Inter,"Segoe UI",Arial,sans-serif;
+  }
+
+  body{
+    font-family:var(--font-ui);
+    background:var(--bg);
+    color:var(--ink);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  input,select,textarea,button{font-family:inherit}
+
+  /* Números alinhados em tabelas, contadores e horários */
+  .value,.stat .value,table,input[type=time],input[type=date],
+  .statistics-kpi strong,.hospub-summary-card strong,.shift-productivity-card strong{
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ───── Menu lateral ───── */
+  aside{
+    background:#0b1f3a;
+    border-right:1px solid #13305a;
+  }
+  .brand h1{font-size:19px;letter-spacing:.005em}
+  .brand p{color:#a9bdd6}
+  .brand-logo-box{border-radius:var(--radius-card)}
+  nav button,
+  nav .sidebar-link{
+    position:relative;
+    border-radius:var(--radius-control);
+    color:#c9d7ea;
+    font-size:14.5px;
+    font-weight:600;
+    padding:11px 14px;
+    margin-bottom:4px;
+    transition:background-color .15s ease,color .15s ease;
+  }
+  nav button:hover,
+  nav .sidebar-link:hover{
+    background:rgba(255,255,255,.07);
+    color:#fff;
+  }
+  nav button.active{
+    background:rgba(255,255,255,.1);
+    color:#fff;
+    box-shadow:none;
+  }
+  nav button.active::before{
+    content:"";
+    position:absolute;
+    left:0;top:9px;bottom:9px;
+    width:4px;
+    border-radius:0 4px 4px 0;
+    background:#3fb59e;
+  }
+  nav button:focus-visible{outline:none;box-shadow:0 0 0 2px #3fb59e}
+
+  /* ───── Topo ───── */
+  main{padding:28px 32px}
+  .topbar{margin-bottom:22px}
+  .topbar h2{
+    font-size:28px;
+    line-height:1.15;
+    letter-spacing:-.01em;
+    color:var(--navy);
+  }
+  .topbar p{color:var(--muted);font-size:15px}
+
+  /* Plantão atual: o estado "ao vivo" do sistema */
+  .shift-chip{
+    position:relative;
+    border:1px solid var(--line);
+    border-left:5px solid var(--live);
+    border-radius:var(--radius-card);
+    box-shadow:none;
+    padding:12px 18px 12px 16px;
+    background:#fff;
+    font-size:13.5px;
+    line-height:1.55;
+  }
+  .shift-chip strong{color:var(--navy);font-size:12.5px}
+
+  /* ───── Painéis e cartões ───── */
+  .panel{
+    border:1px solid var(--line);
+    border-radius:var(--radius-panel);
+    box-shadow:0 1px 2px rgba(14,37,69,.04);
+    padding:22px 24px;
+    margin-bottom:20px;
+  }
+  .panel h3{
+    font-size:19px;
+    line-height:1.25;
+    letter-spacing:-.005em;
+    color:var(--navy);
+    margin-bottom:12px;
+  }
+  .panel h3 + p{margin-top:-6px}
+  .panel p{line-height:1.55}
+
+  /* ───── Contadores dos módulos ───── */
+  .stat{
+    position:relative;
+    border:1px solid var(--line);
+    border-radius:var(--radius-card);
+    box-shadow:none;
+    padding:16px 18px 18px;
+    overflow:hidden;
+  }
+  .stat .label{
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:10px;
+  }
+  .stat .value,
+  .dashboard-record-stats .stat .value{
+    font-size:40px;
+    line-height:1;
+    font-weight:700;
+    letter-spacing:-.02em;
+    color:var(--navy);
+  }
+  .stat:has(#countYellow),
+  .stat:has(#countTransfer),
+  .stat:has(#countBlue),
+  .stat:has(#countGreen),
+  .stat:has(#countRed){border-top-width:6px}
+  .stat:has(#countYellow){border-top-color:var(--yellow);background:linear-gradient(180deg,#fffbea 0,#fff 60%)}
+  .stat:has(#countTransfer){border-top-color:var(--transfer);background:linear-gradient(180deg,#f6f0ff 0,#fff 60%)}
+  .stat:has(#countBlue){border-top-color:var(--blue);background:linear-gradient(180deg,#eef5ff 0,#fff 60%)}
+  .stat:has(#countGreen){border-top-color:var(--green);background:linear-gradient(180deg,#edf9f1 0,#fff 60%)}
+  .stat:has(#countRed){border-top-color:var(--red);background:linear-gradient(180deg,#fff0ef 0,#fff 60%)}
+  .total-records-stat{
+    background:var(--navy)!important;
+    border-color:var(--navy)!important;
+  }
+  .total-records-stat .label{color:#b9cbe2!important}
+  .total-records-stat .value{color:#fff!important}
+
+  /* ───── Formulários ───── */
+  label{
+    font-size:13px;
+    font-weight:700;
+    color:#2b3b52;
+    margin-bottom:6px;
+  }
+  input,select,textarea{
+    min-height:44px;
+    border:1px solid #c9d4e0;
+    border-radius:var(--radius-control);
+    background-color:#fff;
+    color:var(--ink);
+    font-size:15px;
+    padding:10px 12px;
+    transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  select{padding-right:42px}
+  input[type=checkbox],input[type=radio]{min-height:0;accent-color:var(--live)}
+  input:hover,select:hover,textarea:hover{border-color:#a9b8c9}
+  input:focus,select:focus,textarea:focus{
+    outline:none;
+    border-color:var(--live);
+    box-shadow:var(--focus);
+  }
+  input::placeholder,textarea::placeholder{color:#8695a8}
+
+  /* ───── Tabelas da tela ───── */
+  .table-wrap{border-color:var(--line);border-radius:var(--radius-card)}
+  .records-table th{
+    background:#f3f6fa;
+    color:var(--navy);
+    font-size:13px;
+    font-weight:700;
+    border-bottom:2px solid var(--navy);
+  }
+  .records-table td{border-top-color:#e3e9f0;font-size:14px}
+  .records-table tr:hover td{background:#f7fafc}
+
+  /* ───── Avisos e e-mail ───── */
+  .email-notification-item{border-radius:var(--radius-card)}
+  .email-summary-tag{border-radius:999px}
+
+  /* ───── Caixa de entrada ───── */
+  .inbox-item{border-radius:var(--radius-card)}
+  .inbox-item:hover{border-color:var(--live);background:#f6fbfa}
+
+  /* ───── Indicador de sincronização ───── */
+  .cloud-bar{border-radius:999px}
+
+  /* ───── Celular ───── */
+  @media (max-width:700px){
+    main{padding:18px 16px}
+    .topbar h2{font-size:23px}
+    .panel{padding:18px 16px;border-radius:14px}
+    .stat .value{font-size:34px}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+  }
+}

@@ -70,3 +70,14 @@ test("registros guardam o autor e os botões seguem um padrão único", async ()
   assert.match(html,/href="\/assets\/scir-buttons\.css"/);
   assert.ok(html.indexOf("/assets/scir-buttons.css") > html.indexOf("/assets/email-reader.css"), "o padrão de botões carrega por último");
 });
+
+test("nova identidade visual vale só na tela e não toca impressão/PDF", async () => {
+  const fs = await import("node:fs");
+  const css = fs.readFileSync(new URL("../assets/scir-theme.css", import.meta.url),"utf8");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url),"utf8");
+  const outside = css.replace(/@font-face\{[^}]*\}/g,"").replace(/\/\*[\s\S]*?\*\//g,"").trim();
+  assert.ok(outside.startsWith("@media screen{"), "todas as regras ficam dentro de @media screen");
+  assert.doesNotMatch(css,/@media print/);
+  assert.ok(html.indexOf("/assets/scir-theme.css") > html.indexOf("/assets/scir-buttons.css"));
+  for(const w of [400,600,700]) assert.ok(fs.existsSync(new URL(`../assets/fonts/ibm-plex-sans-latin-${w}-normal.woff2`, import.meta.url)));
+});

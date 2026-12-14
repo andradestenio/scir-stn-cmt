@@ -8,6 +8,12 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.20.0 — nova identidade visual (somente tela)
+
+- Fonte IBM Plex Sans hospedada no próprio site (`assets/fonts`, licença OFL): 1/l/I bem distintos, zero sem corte.
+- Fundo frio, painéis com bordas suaves, contadores dos módulos com faixa de cor e números grandes, plantão em andamento destacado em verde, tabelas com cabeçalho claro, campos com foco visível.
+- Tudo em `assets/scir-theme.css`, dentro de `@media screen`: funções, impressão e PDFs não foram alterados.
+
 ### Versão 1.19.0 — três logins e botões padronizados
 
 - Até **três usuários** (o principal e mais dois), cada um com a própria senha, nas variáveis da Vercel:
