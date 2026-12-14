@@ -1555,6 +1555,26 @@
   .user-data-switch select{min-height:38px;font-size:14px;background-color:#fff}
   .viewing-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:-8px 0 18px;padding:12px 16px;border-radius:12px;background:#fff7e6;border:1px solid #f5d08a;color:#6b4e00;font-size:14px}
   .viewing-banner button{min-height:36px}
+  .statistics-live-indicator{display:inline-flex;align-items:center;gap:6px;margin-left:6px;padding:2px 9px;border-radius:999px;background:#e3f2ee;color:#0b5e51;font-size:12px;font-weight:600;white-space:nowrap}
+  .statistics-live-indicator::before{content:"";width:7px;height:7px;border-radius:50%;background:#0b6e5f}
+  .statistics-more-filters{margin-top:12px;border:1px solid #e3e8ee;border-radius:12px;background:#fafbfd}
+  .statistics-more-filters>summary,.statistics-section>summary,.statistics-inline-details>summary{cursor:pointer;list-style:none}
+  .statistics-more-filters>summary::-webkit-details-marker,.statistics-section>summary::-webkit-details-marker,.statistics-inline-details>summary::-webkit-details-marker{display:none}
+  .statistics-more-filters>summary{padding:12px 16px;font-weight:600;color:var(--navy)}
+  .statistics-more-filters>summary span{margin-left:8px;color:#5a6b80;font-weight:400;font-size:13px}
+  .statistics-more-filters>summary::before,.statistics-section>summary h3::before,.statistics-inline-details>summary::before{content:"▸";display:inline-block;width:16px;color:#5a6b80;transition:transform .15s ease}
+  .statistics-more-filters[open]>summary::before,.statistics-section[open]>summary h3::before,.statistics-inline-details[open]>summary::before{transform:rotate(90deg)}
+  .statistics-more-filters>.statistics-filters{padding:0 16px 16px}
+  .statistics-section>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+  .statistics-section>summary h3{margin:0}
+  .statistics-section>summary span{color:#5a6b80;font-size:13.5px}
+  .statistics-section[open]>summary{margin-bottom:16px}
+  .statistics-section-gap{height:14px}
+  .statistics-inline-details{margin-top:12px}
+  .statistics-inline-details>summary{padding:10px 0;font-weight:600;color:var(--navy)}
+  .statistics-headline{margin:4px 0 0;max-width:80ch;color:#1c2b42;font-size:15.5px;line-height:1.55}
+  .statistics-headline strong{color:var(--navy)}
+  #statisticsLiveSummary{display:none}
   .statistics-live-panel{border-left:5px solid #0b6e5f}
   .statistics-live-badge{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#e3f2ee;color:#0b5e51;font-size:12px;font-weight:700;white-space:nowrap}
   .statistics-live-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:#0b6e5f}
@@ -3192,8 +3212,8 @@
       <div class="panel">
         <div class="statistics-panel-header">
           <div>
-            <h3>Estatísticas dos plantões</h3>
-            <p>Acompanhe o plantão em andamento junto ao histórico. Indicadores e tabelas são atualizados automaticamente ao salvar, editar ou excluir registros e ao salvar o censo.</p>
+            <h3>Estatísticas</h3>
+            <p>Plantão em andamento e histórico juntos, atualizados em tempo real. <span class="statistics-live-indicator" id="statisticsLiveIndicator">Ao vivo</span></p>
           </div>
           <div class="statistics-quick-periods" aria-label="Períodos rápidos">
             <button class="statistics-period-button" type="button" data-statistics-period="7">Últimos 7 dias</button>
@@ -3211,6 +3231,17 @@
             <label for="statisticsEndDate">Data final</label>
             <input id="statisticsEndDate" type="date">
           </div>
+          <div class="hidden" id="statisticsScopeField">
+            <label for="statisticsScope">Logins</label>
+            <select id="statisticsScope">
+              <option value="">Somente os dados em exibição</option>
+              <option value="all">Todos os logins</option>
+            </select>
+          </div>
+        </div>
+        <details class="statistics-more-filters" id="statisticsMoreFilters">
+          <summary>Mais filtros <span>tipo de plantão, plantonista, tipo de registro, origem, perfil, destino, busca</span></summary>
+          <div class="statistics-filters">
           <div>
             <label for="statisticsShiftType">Tipo de plantão</label>
             <select id="statisticsShiftType">
@@ -3219,13 +3250,6 @@
               <option>Tarde — 13h00 às 19h00</option>
               <option>Noite — 19h00 às 07h00</option>
               <option>Tarde/Noite — 13h00 às 07h00</option>
-            </select>
-          </div>
-          <div class="hidden" id="statisticsScopeField">
-            <label for="statisticsScope">Logins</label>
-            <select id="statisticsScope">
-              <option value="">Somente os dados em exibição</option>
-              <option value="all">Todos os logins</option>
             </select>
           </div>
           <div>
@@ -3300,11 +3324,13 @@
             <label for="statisticsSearch">Busca nos registros</label>
             <input id="statisticsSearch" placeholder="Paciente, HD, status ou local">
           </div>
-        </div>
+          </div>
+        </details>
         <div class="statistics-filter-actions">
           <button class="btn btn-primary" id="applyStatisticsFilters" type="button">Aplicar filtros</button>
           <button class="btn btn-secondary" id="clearStatisticsFilters" type="button">Limpar filtros</button>
-          <button class="btn btn-excel" id="exportStatisticsExcel" type="button">Exportar resultado para Excel</button>
+          <button class="btn btn-primary" id="openManagementReport" type="button">Relatório para a gestão (PDF)</button>
+          <button class="btn btn-excel" id="exportStatisticsExcel" type="button">Exportar para Excel</button>
         </div>
         <div class="statistics-filter-summary" id="statisticsFilterSummary">Considerando o plantão em andamento e o histórico de plantões encerrados.</div>
         <div class="statistics-filter-summary" id="statisticsLiveSummary" role="status" aria-live="polite"></div>
@@ -3321,7 +3347,7 @@
 
       <div class="panel">
         <div class="statistics-panel-header">
-          <div><h3>Resumo executivo</h3><p>Indicadores consolidados dos plantões e registros que correspondem aos filtros aplicados.</p></div>
+          <div><h3>Resumo do período</h3><p class="statistics-headline" id="statisticsHeadline">Sem registros no período.</p></div>
           <span class="statistics-card-tag" id="statisticsSourceTag">ATUALIZAÇÃO AUTOMÁTICA</span>
         </div>
         <div class="statistics-kpi-grid">
@@ -3352,7 +3378,8 @@
         </div>
       </div>
 
-      <div class="panel">
+      <details class="panel statistics-section" id="statisticsDetailSection">
+        <summary><h3>Detalhamento por tipo, origem e destino</h3><span>Distribuição dos registros, transferências, avaliações, unidades de origem, destinos e perfis</span></summary>
         <div class="statistics-triple-grid">
           <div class="statistics-card">
             <div class="statistics-card-header"><div><h4>Distribuição dos registros</h4><p class="statistics-card-subtitle">Composição por tipo de registro.</p></div></div>
@@ -3367,20 +3394,7 @@
             <div class="statistics-mini-kpis" id="statisticsBlueKpis"></div>
           </div>
         </div>
-      </div>
-
-      <div class="panel">
-        <div class="statistics-panel-header">
-          <div><h3>Ocupação e disponibilidade de leitos</h3><p>A disponibilidade vem dos registros do censo da dashboard; a ocupação é calculada sobre a capacidade operacional informada.</p></div>
-          <span class="statistics-card-tag" id="statisticsCensusCapacity">91 LEITOS OPERACIONAIS</span>
-        </div>
-        <div class="statistics-bed-summary" id="statisticsBedSummary"></div>
-        <div class="statistics-latest-census" id="statisticsLatestCensus"></div>
-        <div class="statistics-census-grid" id="statisticsCensusGrid"></div>
-        <p class="statistics-census-method" id="statisticsCensusMethod"></p>
-      </div>
-
-      <div class="panel">
+        <div class="statistics-section-gap"></div>
         <div class="statistics-ranking-grid">
           <div class="statistics-card">
             <div class="statistics-card-header"><div><h4>Principais unidades de origem</h4><p class="statistics-card-subtitle">Unidades que mais solicitaram.</p></div></div>
@@ -3399,15 +3413,24 @@
             <div class="statistics-ranking" id="statisticsPatientProfiles"></div>
           </div>
         </div>
-      </div>
+      </details>
 
       <div class="panel">
-        <div class="report-header">
-          <div>
-            <h3>Registros filtrados</h3>
-            <div class="report-subtitle" id="statisticsDetailSummary">Nenhum registro encontrado.</div>
-          </div>
+        <div class="statistics-panel-header">
+          <div><h3>Ocupação e disponibilidade de leitos</h3><p>A disponibilidade vem dos registros do censo da dashboard; a ocupação é calculada sobre a capacidade operacional informada.</p></div>
+          <span class="statistics-card-tag" id="statisticsCensusCapacity">91 LEITOS OPERACIONAIS</span>
         </div>
+        <div class="statistics-bed-summary" id="statisticsBedSummary"></div>
+        <div class="statistics-latest-census" id="statisticsLatestCensus"></div>
+        <details class="statistics-inline-details">
+          <summary>Ver ocupação por setor e método de cálculo</summary>
+          <div class="statistics-census-grid" id="statisticsCensusGrid"></div>
+          <p class="statistics-census-method" id="statisticsCensusMethod"></p>
+        </details>
+      </div>
+
+      <details class="panel statistics-section">
+        <summary><h3>Lista de registros do período</h3><span id="statisticsDetailSummary">Nenhum registro encontrado.</span></summary>
         <div class="table-wrap">
           <table class="records-table statistics-table">
             <thead>
@@ -3417,7 +3440,7 @@
           </table>
         </div>
         <p class="statistics-detail-note" id="statisticsDetailNote"></p>
-      </div>
+      </details>
     </section>
 
 
@@ -3859,7 +3882,7 @@
   }
   const BACKUP_FORMAT = "scir-nir-cemetron-backup";
   const BACKUP_VERSION = 1;
-  const SCIR_VERSION = "1.22.0";
+  const SCIR_VERSION = "1.23.0";
   const HOSPUB_APP_SOURCE = "scir-hospub-app-v1";
   const HOSPUB_CONNECTOR_SOURCE = "scir-hospub-connector-v1";
   const HOSPUB_POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -7847,6 +7870,104 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       : '<div class="statistics-empty">Sem dados para os filtros aplicados.</div>';
   }
 
+  function statisticsCountBy(rows, labelOf){
+    const counts = new Map();
+    rows.forEach(row => { const label = labelOf(row) || "Não informado"; counts.set(label,(counts.get(label) || 0) + 1); });
+    return [...counts.entries()].sort((a,b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]),"pt-BR"));
+  }
+
+  const MANAGEMENT_MODULE_LABELS = {yellow:"Pendências", transfer:"Transferências externas", blue:"Avaliações e exames", green:"Autorizações", red:"Negativas"};
+
+  function managementTable(title, entries, total, {limit=10, firstColumn="Item"}={}){
+    if(!entries.length) return `<section><h2>${escapeHtml(title)}</h2><p class="empty">Sem dados no período.</p></section>`;
+    return `<section><h2>${escapeHtml(title)}</h2><table><thead><tr><th>${escapeHtml(firstColumn)}</th><th class="num">Quantidade</th><th class="num">%</th></tr></thead><tbody>${
+      entries.slice(0,limit).map(([label,count]) => `<tr><td>${escapeHtml(label)}</td><td class="num">${count}</td><td class="num">${statisticsFormatNumber(statisticsPercent(count,total),1)}%</td></tr>`).join("")
+    }</tbody></table>${entries.length > limit ? `<p class="note">Mostrando os ${limit} principais de ${entries.length}.</p>` : ""}</section>`;
+  }
+
+  function buildManagementReportHtml(){
+    const data = buildStatisticsData();
+    const {filters, shifts, rows, moduleCounts, emailTotals, censusMetrics} = data;
+    const dates = shifts.map(item => String(item.shift?.date || "")).filter(Boolean).sort();
+    const from = filters.startDate || dates[0] || "";
+    const to = filters.endDate || dates[dates.length - 1] || "";
+    const periodLabel = from || to ? `${from ? formatDate(from) : "início"} a ${to ? formatDate(to) : "hoje"}` : "Todo o histórico";
+    const scopeLabel = statisticsScopeAll() ? "Todos os logins" : (viewingUser || authenticatedUsername || "Login atual");
+    const total = rows.length;
+    const decisions = moduleCounts.green + moduleCounts.red;
+    const waiting = rows.filter(({record}) => record.module === "transfer" && (record.externalTransferStatus === "aguardando" || record.externalTransferStatus === "solicitada")).length;
+    const authorizedTransfers = rows.filter(({record}) => record.module === "transfer" && record.externalTransferStatus === "autorizada").length;
+    const email = statisticsWeightedEmailMinutes(shifts);
+    const byHour = statisticsCountBy(rows.filter(({record}) => statisticsHour(record) !== null), ({record}) => { const h = statisticsHour(record); return `${String(h).padStart(2,"0")}h–${String((h + 1) % 24).padStart(2,"0")}h`; });
+    const kpis = [
+      ["Plantões analisados", String(shifts.length), shifts.some(item => item.isCurrent) ? "inclui plantão em andamento (parcial)" : ""],
+      ["Registros", String(total), shifts.length ? `${statisticsFormatNumber(total / shifts.length,1)} por plantão` : ""],
+      ["Taxa de autorização", decisions ? `${statisticsFormatNumber(statisticsPercent(moduleCounts.green,decisions),1)}%` : "—", decisions ? `${moduleCounts.green} autorizações e ${moduleCounts.red} negativas` : "sem decisões no período"],
+      ["Transferências externas", String(moduleCounts.transfer), `${authorizedTransfers} autorizadas · ${waiting} aguardando`],
+      ["Pendências", String(moduleCounts.yellow), shifts.length ? `${statisticsFormatNumber(moduleCounts.yellow / shifts.length,1)} por plantão` : ""],
+      ["Avaliações e exames", String(moduleCounts.blue), ""],
+      ["E-mails recebidos", String(emailTotals.received), `${emailTotals.responded} respondidos · ${emailTotals.acknowledged} com ciência`],
+      ["Tempo médio de resposta a e-mails", email ? formatMinutesLabel(email.minutes) : "—", email ? `média de ${email.count} e-mails` : ""],
+      ["Taxa média de ocupação", censusMetrics.occupancyRate === null ? "—" : `${statisticsFormatNumber(censusMetrics.occupancyRate,1)}%`, censusMetrics.valid.length ? `${censusMetrics.valid.length} censos completos · ${STATISTICS_TOTAL_OPERATIONAL_BEDS} leitos operacionais` : "sem censo completo no período"],
+      ["Horário de pico", byHour[0] ? byHour[0][0] : "—", byHour[0] ? `${byHour[0][1]} solicitações` : ""]
+    ];
+    const byProfessional = new Map();
+    shifts.forEach(item => {
+      const name = sbarProfessionalNameOnly(item.shift?.professional || "") || "Não informado";
+      const entry = byProfessional.get(name) || {shifts:0, records:0};
+      entry.shifts += 1; entry.records += Array.isArray(item.records) ? item.records.length : 0;
+      byProfessional.set(name, entry);
+    });
+    const professionalRows = [...byProfessional.entries()].sort((a,b) => b[1].records - a[1].records);
+    const issued = getIssueDateTime();
+    const headline = statisticsHeadlineParts(data).join(" ");
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório gerencial do NIR — ${escapeHtml(periodLabel)}</title><style>
+      @page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111827;margin:0;background:#fff;font-size:12px}
+      .sheet{max-width:800px;margin:0 auto;padding:18px}
+      .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}.meta div{padding:8px 10px;border:1px solid #dbe4ef;border-radius:8px;background:#f8fafc}.meta span{display:block;color:#64748b;font-size:10px}.meta strong{font-size:12px;color:#0f2747}
+      .headline{margin:0 0 16px;padding:12px 14px;border-left:4px solid #0b6e5f;background:#f3faf8;line-height:1.6;font-size:12.5px}
+      h2{margin:20px 0 8px;color:#0f2747;font-size:14px;border-bottom:1px solid #dbe4ef;padding-bottom:5px}
+      table{width:100%;border-collapse:collapse;margin:0 0 6px}th,td{padding:7px 9px;border:1px solid #dbe4ef;text-align:left;vertical-align:top}th{background:#f1f5f9;color:#0f2747;font-size:11px}
+      td.num,th.num{text-align:right;white-space:nowrap}.kpi td:first-child{width:38%;font-weight:bold;color:#0f2747}.kpi td:nth-child(2){width:18%;font-size:14px;font-weight:bold}
+      .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.note,.empty{color:#64748b;font-size:10.5px;margin:4px 0 0}
+      section{break-inside:avoid;page-break-inside:avoid}
+      .footer{margin-top:26px;padding-top:10px;border-top:1px solid #cbd5e1;color:#475569;font-size:10.5px;line-height:1.5}
+      .screen-actions{display:flex;justify-content:center;gap:10px;margin:0 0 18px}button{padding:10px 14px;border:0;border-radius:8px;background:#0f2747;color:#fff;font-weight:700;cursor:pointer}
+      ${documentHeaderCss()}
+      @media print{.screen-actions{display:none!important}.sheet{max-width:none;padding:0}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+    </style></head><body><div class="sheet">
+      <div class="screen-actions"><button type="button" onclick="window.print()">Imprimir / salvar PDF</button></div>
+      ${documentHeaderHtml("Relatório gerencial do NIR", "#0f2747")}
+      <div class="meta"><div><span>Período</span><strong>${escapeHtml(periodLabel)}</strong></div><div><span>Dados</span><strong>${escapeHtml(scopeLabel)}</strong></div><div><span>Emitido em</span><strong>${escapeHtml(issued.date)} às ${escapeHtml(issued.time)}</strong></div></div>
+      <p class="headline">${headline || "Sem registros no período e filtros escolhidos."}</p>
+      <section><h2>Indicadores do período</h2><table class="kpi"><tbody>${kpis.map(([label,value,note]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td><td>${escapeHtml(note)}</td></tr>`).join("")}</tbody></table></section>
+      <div class="cols">
+        ${managementTable("Registros por tipo", Object.entries(moduleCounts).map(([key,count]) => [MANAGEMENT_MODULE_LABELS[key] || statisticsModuleLabel(key), count]).filter(([,count]) => count).sort((a,b) => b[1] - a[1]), total, {firstColumn:"Tipo"})}
+        ${managementTable("Origem da solicitação", statisticsCountBy(rows, ({record}) => requestSourceLabel(record.requestSource)), total, {firstColumn:"Origem"})}
+        ${managementTable("Perfil dos pacientes", statisticsCountBy(rows, ({record}) => patientProfileLabel(record.patientProfile)), total, {firstColumn:"Perfil"})}
+        ${managementTable("Registros por turno", statisticsCountBy(rows, ({item}) => item.shift?.type), total, {firstColumn:"Turno"})}
+        ${managementTable("Principais unidades de origem", statisticsCountBy(rows, ({record}) => String(record.origin || "").trim()), total, {limit:8, firstColumn:"Unidade"})}
+        ${managementTable("Principais destinos", statisticsCountBy(rows, ({record}) => String(record.destination || "").trim()), total, {limit:8, firstColumn:"Destino"})}
+        ${managementTable("Solicitações por faixa horária", byHour, rows.filter(({record}) => statisticsHour(record) !== null).length, {limit:6, firstColumn:"Faixa"})}
+        <section><h2>Por plantonista</h2>${professionalRows.length ? `<table><thead><tr><th>Plantonista</th><th class="num">Plantões</th><th class="num">Registros</th></tr></thead><tbody>${professionalRows.map(([name,entry]) => `<tr><td>${escapeHtml(name)}</td><td class="num">${entry.shifts}</td><td class="num">${entry.records}</td></tr>`).join("")}</tbody></table>` : '<p class="empty">Sem plantões no período.</p>'}</section>
+      </div>
+      <div class="footer">
+        Relatório gerado pelo SCIR — NIR CEMETRON a partir dos registros de regulação ${shifts.some(item => item.isCurrent) ? "(inclui dados parciais do plantão em andamento) " : ""}e dos censos completos do período. Não contém nomes de pacientes.<br>
+        ${escapeHtml(statisticsFilterSummary(filters))}
+      </div>
+    </div></body></html>`;
+  }
+
+  async function openManagementReport(){
+    if(statisticsViewVisible()) await refreshStatisticsFromCloud();
+    const reportWindow = window.open("", "_blank", "width=1000,height=800");
+    if(!reportWindow){ alert("O navegador bloqueou a janela do relatório. Autorize pop-ups para este site e tente novamente."); return; }
+    reportWindow.document.open();
+    reportWindow.document.write(buildManagementReportHtml());
+    reportWindow.document.close();
+    reportWindow.focus();
+  }
+
   function statisticsFilterSummary(filters){
     const labels = [];
     if(filters.startDate || filters.endDate){
@@ -7947,6 +8068,42 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     return count ? {minutes:Math.round(weighted / count), count} : null;
   }
 
+  function statisticsPlural(count, singular, plural){
+    return `${count} ${count === 1 ? singular : plural}`;
+  }
+
+  // Resumo em uma frase, em linguagem direta, só com o que tem dado.
+  function statisticsHeadlineParts(data){
+    const {shifts, rows, moduleCounts, censusMetrics} = data;
+    if(!rows.length && !shifts.length) return [];
+    const parts = [];
+    const average = shifts.length ? rows.length / shifts.length : 0;
+    parts.push(`<strong>${statisticsPlural(rows.length,"registro","registros")}</strong> em <strong>${statisticsPlural(shifts.length,"plantão","plantões")}</strong>${shifts.length ? ` (${statisticsFormatNumber(average,1)} por plantão)` : ""}.`);
+    const decisions = moduleCounts.green + moduleCounts.red;
+    if(decisions) parts.push(`<strong>${statisticsFormatNumber(statisticsPercent(moduleCounts.green,decisions),0)}%</strong> das decisões foram autorizações (${moduleCounts.green} de ${decisions}).`);
+    const waiting = rows.filter(({record}) => record.module === "transfer" && (record.externalTransferStatus === "aguardando" || record.externalTransferStatus === "solicitada")).length;
+    if(waiting) parts.push(`<strong>${statisticsPlural(waiting,"transferência aguarda","transferências aguardam")}</strong> autorização.`);
+    if(moduleCounts.yellow) parts.push(`${statisticsPlural(moduleCounts.yellow,"pendência registrada","pendências registradas")}.`);
+    const email = statisticsWeightedEmailMinutes(shifts);
+    if(email) parts.push(`E-mails respondidos em <strong>${formatMinutesLabel(email.minutes)}</strong>, em média.`);
+    if(censusMetrics?.occupancyRate !== null && censusMetrics?.occupancyRate !== undefined) parts.push(`Ocupação média de <strong>${statisticsFormatNumber(censusMetrics.occupancyRate,0)}%</strong>.`);
+    if(shifts.some(item => item.isCurrent)) parts.push("Inclui o plantão em andamento.");
+    return parts;
+  }
+
+  function renderStatisticsHeadline(data){
+    const node = $("statisticsHeadline");
+    if(node){
+      const parts = statisticsHeadlineParts(data);
+      node.innerHTML = parts.length ? parts.join(" ") : "Sem registros no período e filtros escolhidos.";
+    }
+    const indicator = $("statisticsLiveIndicator");
+    if(indicator){
+      const at = statisticsLastRefreshAt || new Date();
+      indicator.textContent = `Ao vivo · ${String(at.getHours()).padStart(2,"0")}h${String(at.getMinutes()).padStart(2,"0")}`;
+    }
+  }
+
   function renderStatisticsExtraKpis(shifts, rows){
     const email = statisticsWeightedEmailMinutes(shifts);
     if($("statisticsEmailResponseTime")) $("statisticsEmailResponseTime").textContent = email ? formatMinutesLabel(email.minutes) : "—";
@@ -8000,8 +8157,8 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     const refreshed = statisticsLastRefreshAt || new Date();
     $("statisticsLiveUpdated").textContent = `Atualizado às ${String(refreshed.getHours()).padStart(2,"0")}h${String(refreshed.getMinutes()).padStart(2,"0")}`;
     $("statisticsLiveNote").textContent = statisticsSourceState() === state
-      ? "Dados parciais deste plantão. Com a aba aberta, os números são conferidos com a nuvem a cada minuto."
-      : "Inclui registros salvos em outro computador. Os números são conferidos com a nuvem a cada minuto.";
+      ? "Dados parciais deste plantão. Com a aba aberta, os números são conferidos com a nuvem a cada 20 segundos."
+      : "Inclui registros salvos em outro computador. Os números são conferidos com a nuvem a cada 20 segundos.";
   }
 
   function renderStatistics(){
@@ -8040,6 +8197,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       : "Sem censo completo no período.";
     $("statisticsFilterSummary").textContent = statisticsFilterSummary(filters);
     renderStatisticsExtraKpis(shifts, rows);
+    renderStatisticsHeadline(data);
     renderStatisticsLivePanel();
 
     const moduleTotal = Object.values(moduleCounts).reduce((total,value) => total + value,0);
@@ -8529,7 +8687,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     button.addEventListener("click", () => refreshStatisticsFromCloud()));
   statisticsRefreshTimer = setInterval(() => {
     if(statisticsViewVisible() && !document.hidden) refreshStatisticsFromCloud();
-  }, 60 * 1000);
+  }, 20 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if(!document.hidden && statisticsViewVisible()) refreshStatisticsFromCloud();
+  });
 
   function renderAll(){
     renderShift();
@@ -10085,6 +10246,7 @@ ${reportHtml}
     button.addEventListener("click", () => setStatisticsQuickPeriod(button.dataset.statisticsPeriod));
   });
   $("exportStatisticsExcel")?.addEventListener("click", exportStatisticsExcel);
+  $("openManagementReport")?.addEventListener("click", openManagementReport);
   ["statisticsProfessional","statisticsOrigin","statisticsDestination","statisticsSearch"].forEach(id => {
     $(id)?.addEventListener("keydown", event => {
       if(event.key === "Enter") $("applyStatisticsFilters")?.click();

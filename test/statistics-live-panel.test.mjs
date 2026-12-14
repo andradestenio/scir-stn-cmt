@@ -22,3 +22,16 @@ test("painel ao vivo e indicadores novos", () => {
   assert.match(html,/function renderStatisticsLivePanel\(\)/);
   assert.match(html,/Média dos plantões encerrados \(30 dias\)/);
 });
+
+test("tela de estatística objetiva, em tempo real e com relatório para a gestão", () => {
+  assert.match(html,/id="statisticsHeadline"/);
+  assert.match(html,/function statisticsHeadlineParts\(data\)/);
+  assert.match(html,/<details class="statistics-more-filters"/);
+  assert.match(html,/<details class="panel statistics-section" id="statisticsDetailSection">/);
+  assert.match(html,/\}, 20 \* 1000\);/);
+  assert.match(html,/document\.addEventListener\("visibilitychange"/);
+  assert.match(html,/id="openManagementReport"/);
+  assert.match(html,/function buildManagementReportHtml\(\)/);
+  const report = html.slice(html.indexOf("function buildManagementReportHtml"), html.indexOf("async function openManagementReport"));
+  assert.doesNotMatch(report,/record\.patient\b/, "o relatório gerencial não usa nome de paciente");
+});

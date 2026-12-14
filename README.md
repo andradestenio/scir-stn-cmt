@@ -8,6 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.23.0 — estatística objetiva, em tempo real e relatório para a gestão
+
+- Atualização automática a cada 20 segundos com a aba aberta e ao voltar para ela; indicador “Ao vivo” com o horário da última conferência.
+- “Resumo do período” abre com uma frase objetiva (registros, plantões, taxa de autorização, transferências aguardando, pendências, tempo de resposta a e-mails, ocupação).
+- Tela mais simples: período e datas à vista; demais filtros em “Mais filtros”; detalhamento por tipo/origem/destino, ocupação por setor e lista de registros recolhidos.
+- Novo **Relatório para a gestão (PDF)**: indicadores do período, registros por tipo, origem da solicitação, perfil, turno, unidades de origem, destinos, faixa horária e produção por plantonista. Respeita os filtros e o escopo de logins; não contém nomes de pacientes.
+
 ### Versão 1.22.0 — dados separados por login
 
 - Cada login tem os próprios dados: plantões, registros, relatório, SBAR, histórico, meus plantões, mensagens padrão, escalas, censo e ocupação do Hospub. No banco, o login principal continua na linha histórica (`nir-cemetron-principal`); os demais usam `nir-cemetron-principal:login:<usuário>`. Os dados existentes permanecem com o login principal, sem migração.
