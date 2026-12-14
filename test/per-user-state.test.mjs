@@ -63,3 +63,10 @@ test("navegador separa a cópia local por login e bloqueia gravação ao ver out
   assert.match(html,/if\(!isAuthenticated \|\| viewingUser\) return;/);
   assert.match(html,/if\(viewingUser\)\{\n      toast\(`Você está vendo os dados de \$\{viewingUser\}: somente leitura\. Nada foi salvo\.`\);/);
 });
+
+test("aviso de consulta a outro login fica oculto quando não está em uso", async () => {
+  const fs = await import("node:fs");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url),"utf8");
+  assert.match(html,/\.viewing-banner\.hidden\{display:none\}/);
+  assert.match(html,/<div class="viewing-banner hidden" id="viewingBanner"/);
+});

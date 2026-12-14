@@ -8,6 +8,11 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.23.2 — volta ao visual da 1.20 e correção da barra amarela
+
+- Removida a “versão mais leve” (1.21): o visual volta a ser o da 1.20. Mantida apenas a correção que impede “Não informado” de quebrar linha no censo.
+- Corrigida a faixa amarela vazia no topo: o aviso “Você está vendo os dados de…” só aparece ao consultar outro login.
+
 ### Versão 1.23.1 — gráficos no relatório para a gestão
 
 - O relatório passa a ter gráficos: demanda por dia, registros por tipo (cores dos módulos), decisões regulatórias (negativas com hachura), origem da solicitação, perfil, unidades de origem, destinos, turno, plantonista e solicitações por hora do dia (pico destacado). Cada barra traz nome, quantidade e percentual escritos, legíveis impressos e por quem tem daltonismo.
