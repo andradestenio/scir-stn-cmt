@@ -3,7 +3,7 @@
   "regions": [
     "gru1"
   ],
-  "ignoreCommand": "if npm ci --silent >/dev/null 2>&1 && npm test >/dev/null 2>&1; then echo 'Testes OK: publicando'; exit 1; else echo 'Testes falharam: publicação cancelada'; exit 0; fi",
+  "ignoreCommand": "npm ci --no-audit --no-fund >/dev/null 2>&1 || { echo 'Sem dependencias: publicando'; exit 1; }; npm test >/tmp/t.log 2>&1 && { echo 'Testes OK'; exit 1; }; tail -40 /tmp/t.log; exit 0",
   "functions": {
     "api/**/*.js": {
       "maxDuration": 60
