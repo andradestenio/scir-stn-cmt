@@ -2,7 +2,7 @@
 if(globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__) return;
 globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__ = true;
 
-const CONNECTOR_VERSION = "1.1.0";
+const CONNECTOR_VERSION = "1.2.0";
 let scanRunning = false;
 
 function cleanText(value){

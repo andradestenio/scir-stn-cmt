@@ -235,3 +235,99 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
     .catch(error => sendResponse({ok:false,code:error.code || "unknown",error:error.message || "Falha ao consultar o webmail."}));
   return true;
 });
+
+// ───────────── Aviso de e-mail no WhatsApp (versão 1.2) ─────────────
+// A cada minuto confere o webmail deste Chrome e informa ao SCIR apenas os e-mails
+// novos (remetente e horário — nunca assunto ou conteúdo). O servidor decide se avisa:
+// só com o plantão do login principal aberto. A chave do WhatsApp fica no servidor.
+const SCIR_RELAY_URL = "https://scir-stn-cmt.vercel.app/api/whatsapp-relay";
+const WEBMAIL_WATCH_ALARM = "scir-webmail-watch";
+const MAX_SEEN_IDS = 500;
+
+function ensureWebmailWatch(){
+  chrome.alarms.get(WEBMAIL_WATCH_ALARM, alarm => {
+    if(!alarm) chrome.alarms.create(WEBMAIL_WATCH_ALARM, {periodInMinutes:1, delayInMinutes:0.1});
+  });
+}
+
+function setWatchBadge(problem){
+  try{
+    chrome.action.setBadgeText({text:problem ? "!" : ""});
+    if(problem) chrome.action.setBadgeBackgroundColor({color:"#b42318"});
+    chrome.action.setTitle({title:problem ? `SCIR — ${problem}` : "SCIR — Conector Hospub e E-mail"});
+  }catch{}
+}
+
+async function postToRelay(token, payload){
+  try{
+    await fetch(SCIR_RELAY_URL, {
+      method:"POST",
+      headers:{"Content-Type":"application/json","X-SCIR-Relay-Token":token},
+      body:JSON.stringify(payload),
+      cache:"no-store"
+    });
+  }catch{}
+}
+
+let webmailWatchRunning = false;
+async function watchWebmail(){
+  if(webmailWatchRunning) return;
+  webmailWatchRunning = true;
+  try{
+    const {relayToken, seenIds} = await chrome.storage.local.get(["relayToken","seenIds"]);
+    if(!relayToken) return;
+    let messages;
+    try{
+      messages = (await listWebmailInbox()).messages || [];
+    }catch(error){
+      setWatchBadge(error?.code === "login" ? "entre no webmail para receber avisos no WhatsApp" : "webmail indisponível");
+      await postToRelay(relayToken, {messages:[], webmailOk:false});
+      return;
+    }
+    setWatchBadge("");
+    const firstRun = !Array.isArray(seenIds);
+    const seen = new Set(firstRun ? [] : seenIds);
+    // Na primeira vez só memoriza o que já existe, para não disparar avisos antigos.
+    const fresh = firstRun ? [] : messages.filter(message => !seen.has(message.zimbraId));
+    const nextSeen = [...new Set([...(firstRun ? [] : seenIds), ...messages.map(message => message.zimbraId)])].slice(-MAX_SEEN_IDS);
+    await chrome.storage.local.set({seenIds:nextSeen, lastWatchAt:new Date().toISOString()});
+    await postToRelay(relayToken, {
+      webmailOk:true,
+      messages:fresh.map(message => ({
+        id:message.messageId || `zimbra:${message.zimbraId}`,
+        sender:message.from,
+        receivedAt:message.receivedAt
+      }))
+    });
+  }finally{
+    webmailWatchRunning = false;
+  }
+}
+
+chrome.alarms.onAlarm.addListener(alarm => {
+  if(alarm.name === WEBMAIL_WATCH_ALARM) watchWebmail();
+});
+chrome.runtime.onStartup.addListener(ensureWebmailWatch);
+chrome.runtime.onInstalled.addListener(ensureWebmailWatch);
+
+// Ativação pelo SCIR (login principal): recebe o token do conector.
+chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
+  if(!message || message.source !== "scir-content" || !["WHATSAPP_CONFIG","WHATSAPP_DISABLE"].includes(message.type)) return;
+  if(!sender?.url || !sender.url.startsWith("https://scir-stn-cmt.vercel.app/")) return;
+  (async () => {
+    if(message.type === "WHATSAPP_DISABLE"){
+      await chrome.storage.local.remove(["relayToken"]);
+      chrome.alarms.clear(WEBMAIL_WATCH_ALARM);
+      setWatchBadge("");
+      return {ok:true, active:false};
+    }
+    const token = String(message.payload?.token || "");
+    if(!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return {ok:false, error:"Token inválido."};
+    await chrome.storage.local.set({relayToken:token});
+    ensureWebmailWatch();
+    watchWebmail();
+    const {lastWatchAt} = await chrome.storage.local.get(["lastWatchAt"]);
+    return {ok:true, active:true, lastWatchAt:lastWatchAt || null};
+  })().then(result => sendResponse({ok:true, result})).catch(error => sendResponse({ok:false, error:error?.message || "Falha no conector."}));
+  return true;
+});

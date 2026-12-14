@@ -1,5 +1,11 @@
 SCIR — CONECTOR HOSPUB E E-MAIL
-Versão 1.1.0
+Versão 1.2.0
+
+NOVO NA 1.2.0: aviso no WhatsApp. Com o Chrome aberto e logado no webmail, o
+conector confere a caixa do NIR a cada minuto e avisa o SCIR dos e-mails novos
+(só remetente e horário). O SCIR envia o WhatsApp durante o plantão do login
+principal. Ativação: abra o SCIR no login principal neste Chrome. Um "!" vermelho
+no ícone do conector indica que é preciso entrar no webmail.
 
 NOVO NA 1.1.0: leitura dos e-mails do NIR pelo webmail aberto neste Chrome
 (somente leitura). Entre em https://webmail.sesau.ro.gov.br numa aba e use a

@@ -25,7 +25,7 @@
     if(!message || message.source !== CONNECTOR_SOURCE) return;
     if(message.type === "CONNECTOR_READY" && Array.isArray(message.features) && message.features.includes("email")){
       connectorEmail = true;
-      document.dispatchEvent(new CustomEvent("scir-email-connector",{detail:{available:true,version:message.version}}));
+      document.dispatchEvent(new CustomEvent("scir-email-connector",{detail:{available:true,version:message.version,features:message.features}}));
     }
     if(message.type === "EMAIL_RESPONSE" && pending.has(message.requestId)){
       const {resolve,reject,timer} = pending.get(message.requestId);
@@ -47,7 +47,8 @@
   }
   window.scirEmailBridge = {
     get available(){return connectorEmail;},
-    listInbox:() => bridge("EMAIL_LIST")
+    listInbox:() => bridge("EMAIL_LIST"),
+    send:(type,payload) => bridge(type,payload)
   };
 
   // ───── Servidor ─────

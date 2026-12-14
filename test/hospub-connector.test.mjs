@@ -26,7 +26,7 @@ test("conector limita o acesso aos endereços do Hospub, do webmail e do SCIR",(
     "https://webmail.sesau.ro.gov.br/*",
     "https://scir-stn-cmt.vercel.app/*"
   ]);
-  assert.deepEqual(manifest.permissions,["tabs","scripting"]);
+  assert.deepEqual(manifest.permissions,["tabs","scripting","alarms","storage"]);
   assert.equal(manifest.permissions.includes("cookies"),false);
 });
 
@@ -34,7 +34,7 @@ test("conector ativa a leitura na aba e no quadro interno corretos",() => {
   const manifest = JSON.parse(fs.readFileSync(new URL("conector-hospub/manifest.json",root),"utf8"));
   const background = fs.readFileSync(new URL("conector-hospub/background.js",root),"utf8");
   const hospub = fs.readFileSync(new URL("conector-hospub/content-hospub.js",root),"utf8");
-  assert.equal(manifest.version,"1.1.0");
+  assert.equal(manifest.version,"1.2.0");
   assert.match(background,/allFrames:true/);
   assert.match(background,/files:\["content-hospub\.js"\]/);
   assert.match(background,/\{frameId:target\.frameId\}/);
@@ -98,7 +98,7 @@ test("censo diário inclui Masculina 2 - PPL em todos os fluxos",() => {
   assert.match(html,/tag\.includes\("PPL"\) \? "ppl"/);
   assert.match(html,/\.sbar-sector-tag\.infecto,\.sbar-sector-tag\.ppl\{background:#dcfce7;color:#166534;border:1px solid #86efac\}/);
   assert.match(html,/\.sbar-sector-tag\.cm\{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd\}/);
-  assert.match(html,/const SCIR_VERSION = "1\.23\.2"/);
+  assert.match(html,/const SCIR_VERSION = "1\.24\.0"/);
 });
 
 test("SBAR usa tags claras e o rótulo HD/Problemas",() => {

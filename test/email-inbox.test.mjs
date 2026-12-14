@@ -87,7 +87,12 @@ test('caixa de entrada e leitura pelo conector estão integradas à interface', 
   assert.match(html,/message\.type === "EMAIL_RESPONSE"\) return;/);
   const background = fs.readFileSync(new URL('conector-hospub/background.js',root),'utf8');
   assert.match(background,/auth=co/);
-  assert.doesNotMatch(background,/method:\s*"(POST|PUT|DELETE)"/, 'o conector não pode alterar o e-mail');
+  const zimbra = background.slice(background.indexOf('async function zimbraFetch'), background.indexOf('async function zimbraJson'));
+  assert.doesNotMatch(zimbra,/method:/, 'o acesso ao webmail é sempre leitura (GET)');
+  assert.equal((background.match(/method:\s*"(POST|PUT|DELETE)"/g) || []).length, 1, 'o único envio é o aviso ao SCIR');
+  assert.match(background,/fetch\(SCIR_RELAY_URL, \{\n      method:"POST"/);
+  const relayPayload = background.slice(background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true'), background.indexOf('}finally{', background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true')));
+  assert.doesNotMatch(relayPayload,/subject|preview/, 'o aviso ao SCIR não leva assunto nem trecho do e-mail');
   assert.match(background,/sender\.url\.startsWith\("https:\/\/scir-stn-cmt\.vercel\.app\/"\)/);
 });
 

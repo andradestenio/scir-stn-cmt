@@ -8,6 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.24.0 — aviso de e-mail no WhatsApp
+
+- O servidor do SCIR não alcança o Zimbra (logs: tempo esgotado nas portas 993 e 443 — a SESAU bloqueia acessos de fora). Por isso quem vigia o e-mail é o **conector do Chrome 1.2**, no computador do NIR: a cada minuto confere o webmail e informa ao SCIR só remetente e horário dos e-mails novos.
+- O servidor (`/api/whatsapp-relay`) envia o aviso pelo CallMeBot **somente com o plantão do login principal aberto**, só para e-mails recebidos depois do início do plantão e nunca duas vezes o mesmo e-mail. A mensagem traz remetente e horário, **nunca o assunto** (pode conter nome de paciente).
+- Variáveis na Vercel: `WHATSAPP_PHONE` (ex.: +5569999999999) e `CALLMEBOT_APIKEY`. O token do conector é derivado do `SESSION_SECRET`.
+- Painel “Aviso no WhatsApp” na Caixa de entrada (login principal): situação do servidor, do conector e do plantão, e mensagem de teste.
+
 ### Versão 1.23.2 — volta ao visual da 1.20 e correção da barra amarela
 
 - Removida a “versão mais leve” (1.21): o visual volta a ser o da 1.20. Mantida apenas a correção que impede “Não informado” de quebrar linha no censo.
