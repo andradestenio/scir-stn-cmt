@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {describeZimbraError} from '../lib/zimbra-errors.js';
+import {listInboxMessages} from '../lib/zimbra.js';
+import {readEmailByUid} from '../lib/email-content.js';
+import {createEmailMessageHandler} from '../api/email-message.js';
+
+const root = new URL('../', import.meta.url);
+function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}};}
+const source = Buffer.from('From: Origem <demo@example.invalid>\r\nTo: NIR <nir@example.invalid>\r\nSubject: Vaga UTI\r\nMessage-ID: <a@demo.invalid>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nTexto da regulação\r\n');
+
+test('erros do Zimbra viram mensagens claras e não confundem rede com senha', () => {
+  assert.equal(describeZimbraError(Object.assign(new Error('connect ETIMEDOUT'),{code:'ETIMEDOUT'})).code,'network');
+  assert.equal(describeZimbraError(Object.assign(new Error('x'),{code:'ECONNREFUSED'})).code,'network');
+  assert.equal(describeZimbraError(Object.assign(new Error('Socket timeout'),{})).code,'network');
+  assert.equal(describeZimbraError(Object.assign(new Error('getaddrinfo ENOTFOUND'),{code:'ENOTFOUND'})).code,'dns');
+  assert.equal(describeZimbraError(Object.assign(new Error('unable to verify the first certificate'),{code:'UNABLE_TO_VERIFY_LEAF_SIGNATURE'})).code,'tls');
+  const auth = describeZimbraError(Object.assign(new Error('Command failed'),{authenticationFailed:true}));
+  assert.equal(auth.code,'auth');
+  assert.notEqual(auth.status,401, 'erro de senha do Zimbra não pode encerrar a sessão do SCIR');
+  assert.equal(describeZimbraError(new Error('???')).code,'unknown');
+});
+
+test('lista a caixa de entrada em modo leitura e sempre fecha a conexão', async () => {
+  const calls = [];
+  const client = {usable:true, async *fetch(range, query){
+    calls.push({range, query});
+    yield {uid:10, size:900, flags:new Set(['\\Seen']), internalDate:'2026-12-14T10:00:00Z',
+      envelope:{messageId:'<a@x>', subject:'Antigo', from:[{name:'CRUE', address:'crue@x'}]}, bodyStructure:{childNodes:[]}};
+    yield {uid:11, size:2000, flags:new Set(), internalDate:'2026-12-14T12:00:00Z',
+      envelope:{messageId:'<b@x>', subject:'Novo', from:[{address:'cerel@x'}]}, bodyStructure:{childNodes:[{disposition:'attachment'}]}};
+  }, logout:async()=>calls.push('logout')};
+  const result = await listInboxMessages({getIntegration:async()=>({password_ciphertext:'c'}), decrypt:()=> 'p',
+    connect:async()=>({client, mailbox:{exists:100, uidValidity:5n}})});
+  assert.equal(calls[0].range,'61:*');
+  assert.equal(result.messages[0].subject,'Novo');
+  assert.equal(result.messages[0].unread,true);
+  assert.equal(result.messages[0].hasAttachments,true);
+  assert.equal(result.messages[1].unread,false);
+  assert.equal(result.messages[0].uidValidity,'5');
+  assert.equal(calls.at(-1),'logout');
+});
+
+test('abre e-mail da caixa pelo UID e recusa UIDVALIDITY diferente', async () => {
+  const client = {usable:true, fetchOne:async(uid,query)=> query.source ? {source} :
+    {uid, size:source.length, envelope:{messageId:'<a@demo.invalid>', subject:'Vaga UTI'}, internalDate:'2026-12-14T12:00:00Z'},
+    logout:async()=>{}};
+  const deps = {getIntegration:async()=>({password_ciphertext:'c'}), decrypt:()=> 'p', connect:async()=>({client, mailbox:{uidValidity:5n}})};
+  const result = await readEmailByUid(11,'5',deps);
+  assert.equal(result.detail.subject,'Vaga UTI');
+  assert.match(result.detail.text,/Texto da regulação/);
+  await assert.rejects(readEmailByUid(11,'6',deps), e => e.status === 409);
+});
+
+test('rota encaminha listagem, leitura por UID e devolve o motivo real da falha', async () => {
+  const seen = [];
+  const handler = createEmailMessageHandler({authorize:()=>true,
+    list:async()=>{seen.push('list');return {source:'server',messages:[]};},
+    readByUid:async(uid,validity)=>{seen.push([uid,validity]);return {detail:{subject:'ok',attachments:[]},attachments:[]};},
+    read:async()=>{throw Object.assign(new Error('connect ETIMEDOUT'),{code:'ETIMEDOUT'});}});
+  let res = response(); await handler({method:'GET',url:'/api/email-message?list=inbox'},res);
+  assert.equal(res.statusCode,200);
+  res = response(); await handler({method:'GET',url:'/api/email-message?uid=11&uidValidity=5'},res);
+  assert.equal(JSON.parse(res.body).subject,'ok');
+  assert.deepEqual(seen,['list',[11,'5']]);
+  res = response(); await handler({method:'GET',url:'/api/email-message?eventKey=%3Ca%40x%3E'},res);
+  assert.equal(res.statusCode,504);
+  assert.equal(JSON.parse(res.body).code,'network');
+  res = response(); await handler({method:'GET',url:'/api/email-message?uid=abc&uidValidity=5'},res);
+  assert.equal(res.statusCode,400);
+});
+
+test('funções da Vercel rodam em São Paulo e o limite de 12 funções é respeitado', () => {
+  const config = JSON.parse(fs.readFileSync(new URL('vercel.json',root),'utf8'));
+  assert.deepEqual(config.regions,['gru1']);
+  const count = dir => fs.readdirSync(new URL(dir,root),{withFileTypes:true}).reduce((n,e)=> n + (e.isDirectory() ? count(`${dir}${e.name}/`) : e.name.endsWith('.js') ? 1 : 0),0);
+  assert.ok(count('api/') <= 12);
+});
+
+test('caixa de entrada e leitura pelo conector estão integradas à interface', () => {
+  const html = fs.readFileSync(new URL('index.html',root),'utf8');
+  assert.match(html,/<button data-view="caixaEntrada">/);
+  assert.match(html,/<section id="caixaEntrada" class="view hidden">/);
+  assert.match(html,/assets\/vendor\/scir-mail-vendor\.js/);
+  assert.match(html,/assets\/email-inbox\.js/);
+  assert.match(html,/message\.type === "EMAIL_RESPONSE"\) return;/);
+  const background = fs.readFileSync(new URL('conector-hospub/background.js',root),'utf8');
+  assert.match(background,/auth=co/);
+  assert.doesNotMatch(background,/method:\s*"(POST|PUT|DELETE)"/, 'o conector não pode alterar o e-mail');
+  assert.match(background,/sender\.url\.startsWith\("https:\/\/scir-stn-cmt\.vercel\.app\/"\)/);
+});

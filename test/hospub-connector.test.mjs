@@ -18,11 +18,12 @@ test("novo módulo Hospub calcula ocupação e funciona somente com plantão ati
   assert.match(html,/Nenhum nome, prontuário, CID, diagnóstico/);
 });
 
-test("conector limita o acesso aos endereços do Hospub e do SCIR",() => {
+test("conector limita o acesso aos endereços do Hospub, do webmail e do SCIR",() => {
   const manifest = JSON.parse(fs.readFileSync(new URL("conector-hospub/manifest.json",root),"utf8"));
   assert.equal(manifest.manifest_version,3);
   assert.deepEqual(manifest.host_permissions,[
     "https://cemetron-hospub.sesau.ro.gov.br/*",
+    "https://webmail.sesau.ro.gov.br/*",
     "https://scir-stn-cmt.vercel.app/*"
   ]);
   assert.deepEqual(manifest.permissions,["tabs","scripting"]);
@@ -33,7 +34,7 @@ test("conector ativa a leitura na aba e no quadro interno corretos",() => {
   const manifest = JSON.parse(fs.readFileSync(new URL("conector-hospub/manifest.json",root),"utf8"));
   const background = fs.readFileSync(new URL("conector-hospub/background.js",root),"utf8");
   const hospub = fs.readFileSync(new URL("conector-hospub/content-hospub.js",root),"utf8");
-  assert.equal(manifest.version,"1.0.2");
+  assert.equal(manifest.version,"1.1.0");
   assert.match(background,/allFrames:true/);
   assert.match(background,/files:\["content-hospub\.js"\]/);
   assert.match(background,/\{frameId:target\.frameId\}/);
@@ -97,7 +98,7 @@ test("censo diário inclui Masculina 2 - PPL em todos os fluxos",() => {
   assert.match(html,/tag\.includes\("PPL"\) \? "ppl"/);
   assert.match(html,/\.sbar-sector-tag\.infecto,\.sbar-sector-tag\.ppl\{background:#dcfce7;color:#166534;border:1px solid #86efac\}/);
   assert.match(html,/\.sbar-sector-tag\.cm\{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd\}/);
-  assert.match(html,/const SCIR_VERSION = "1\.16\.26"/);
+  assert.match(html,/const SCIR_VERSION = "1\.17\.0"/);
 });
 
 test("SBAR usa tags claras e o rótulo HD/Problemas",() => {

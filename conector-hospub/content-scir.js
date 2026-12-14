@@ -1,10 +1,23 @@
 const APP_SOURCE = "scir-hospub-app-v1";
 const CONNECTOR_SOURCE = "scir-hospub-connector-v1";
-const CONNECTOR_VERSION = "1.0.2";
+const CONNECTOR_VERSION = "1.1.0";
 
 function sendToPage(message){
   window.postMessage({source:CONNECTOR_SOURCE,version:CONNECTOR_VERSION,...message},window.location.origin);
 }
+
+// Leitura de e-mail pelo webmail: repassa pedidos da página do SCIR ao conector.
+window.addEventListener("message",event => {
+  if(event.source !== window || event.origin !== window.location.origin) return;
+  const message = event.data;
+  if(!message || message.source !== APP_SOURCE || !["EMAIL_LIST","EMAIL_RAW"].includes(message.type)) return;
+  const requestId = String(message.requestId || "");
+  chrome.runtime.sendMessage({source:"scir-content",type:message.type,payload:message.payload || {}},response => {
+    const failure = chrome.runtime.lastError;
+    sendToPage({type:"EMAIL_RESPONSE",requestId,
+      ...(failure ? {ok:false,code:"extension",error:"Recarregue o conector em chrome://extensions e tente novamente."} : response || {ok:false,error:"Sem resposta do conector."})});
+  });
+});
 
 window.addEventListener("message",event => {
   if(event.source !== window || event.origin !== window.location.origin) return;
@@ -32,5 +45,5 @@ chrome.runtime.onMessage.addListener(message => {
   }
 });
 
-sendToPage({type:"CONNECTOR_READY"});
-document.addEventListener("DOMContentLoaded",() => sendToPage({type:"CONNECTOR_READY"}),{once:true});
+sendToPage({type:"CONNECTOR_READY",features:["hospub","email"]});
+document.addEventListener("DOMContentLoaded",() => sendToPage({type:"CONNECTOR_READY",features:["hospub","email"]}),{once:true});

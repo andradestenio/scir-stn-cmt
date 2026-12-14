@@ -1,11 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "SCIR — Conector Visual Hospub",
-  "version": "1.0.2",
-  "description": "Atualiza o módulo de ocupação do SCIR usando somente os totais por setor exibidos no Visual Hospub.",
-  "permissions": ["tabs", "scripting"],
+  "name": "SCIR — Conector Hospub e E-mail",
+  "version": "1.1.0",
+  "description": "Atualiza a ocupação do SCIR com os totais do Visual Hospub e permite ler, somente leitura, os e-mails do NIR pelo webmail já aberto neste Chrome.",
+  "permissions": [
+    "tabs",
+    "scripting"
+  ],
   "host_permissions": [
     "https://cemetron-hospub.sesau.ro.gov.br/*",
+    "https://webmail.sesau.ro.gov.br/*",
     "https://scir-stn-cmt.vercel.app/*"
   ],
   "background": {
@@ -13,17 +17,25 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://cemetron-hospub.sesau.ro.gov.br/*"],
-      "js": ["content-hospub.js"],
+      "matches": [
+        "https://cemetron-hospub.sesau.ro.gov.br/*"
+      ],
+      "js": [
+        "content-hospub.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://scir-stn-cmt.vercel.app/*"],
-      "js": ["content-scir.js"],
+      "matches": [
+        "https://scir-stn-cmt.vercel.app/*"
+      ],
+      "js": [
+        "content-scir.js"
+      ],
       "run_at": "document_start"
     }
   ],
   "action": {
-    "default_title": "SCIR — Conector Visual Hospub"
+    "default_title": "SCIR — Conector Hospub e E-mail"
   }
 }

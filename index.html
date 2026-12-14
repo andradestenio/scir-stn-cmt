@@ -2332,6 +2332,10 @@
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-6h5v6"/></svg>
       </span><span class="nav-label">Dashboard</span></button>
+      <button data-view="caixaEntrada">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z"/></svg>
+      </span><span class="nav-label">Caixa de entrada</span></button>
       <button data-view="registros">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 2h6v4H9z"/><path d="M12 10v6M9 13h6"/></svg>
@@ -2469,6 +2473,7 @@
           <div class="actions" style="margin-top:0">
             <button class="btn btn-secondary" id="openEmailSettingsDashboard" type="button">Configurar e-mail</button>
             <button class="btn btn-secondary" id="openEmailNotifications" type="button">Ver todas</button>
+            <button class="btn btn-primary" type="button" data-open-inbox>Caixa de entrada</button>
           </div>
         </div>
         <div class="email-status-summary" id="emailStatusSummary">
@@ -2659,6 +2664,26 @@
 
         <div class="hospub-privacy-note"><strong aria-hidden="true">ⓘ</strong><span>Somente totais por setor são enviados ao SCIR. Nenhum nome, prontuário, CID, diagnóstico ou outro dado de identificação do paciente é armazenado.</span></div>
         <p class="hospub-install-note">Para a atualização automática, mantenha o Visual Hospub autenticado em outra aba do Chrome e instale o conector incluído neste pacote. A consulta é executada somente enquanto o plantão estiver ativo.</p>
+      </div>
+    </section>
+
+    <section id="caixaEntrada" class="view hidden">
+      <div class="panel">
+        <div class="dashboard-panel-header">
+          <div>
+            <h3>Caixa de entrada do NIR</h3>
+            <p>Mensagens recentes de nr.cemetron@sesau.ro.gov.br. Somente leitura: nada é marcado como lido, movido ou excluído no Zimbra.</p>
+          </div>
+          <span class="inbox-count" id="inboxCount"></span>
+        </div>
+        <div class="inbox-diagnostic" id="inboxDiagnostic" role="status" aria-live="polite" hidden></div>
+        <div class="inbox-toolbar">
+          <input id="inboxSearch" type="search" placeholder="Buscar por remetente, assunto ou trecho…" aria-label="Buscar na caixa de entrada">
+          <label class="inbox-check"><input id="inboxOnlyUnread" type="checkbox"> Só não lidos</label>
+          <button class="btn btn-secondary" id="inboxRefresh" type="button">↻ Atualizar</button>
+          <a class="btn btn-secondary" href="https://webmail.sesau.ro.gov.br/" target="_blank" rel="noopener noreferrer">Abrir webmail</a>
+        </div>
+        <div class="inbox-list" id="inboxList"></div>
       </div>
     </section>
 
@@ -3703,7 +3728,9 @@
 </div>
 
 <link rel="stylesheet" href="/assets/email-reader.css">
+<script src="/assets/vendor/scir-mail-vendor.js" defer></script>
 <script src="/assets/email-reader.js" defer></script>
+<script src="/assets/email-inbox.js" defer></script>
 <script>
   const moduleMeta = {
     yellow: { title: "🟨 PENDÊNCIAS", css: "yellow" },
@@ -3734,7 +3761,7 @@
   const LAST_CLOUD_SYNC_STORAGE_KEY = "nirCemetronLastCloudSyncV1";
   const BACKUP_FORMAT = "scir-nir-cemetron-backup";
   const BACKUP_VERSION = 1;
-  const SCIR_VERSION = "1.16.27";
+  const SCIR_VERSION = "1.17.0";
   const HOSPUB_APP_SOURCE = "scir-hospub-app-v1";
   const HOSPUB_CONNECTOR_SOURCE = "scir-hospub-connector-v1";
   const HOSPUB_POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -5345,6 +5372,7 @@
     if(event.source !== window || event.origin !== window.location.origin) return;
     const message = event.data;
     if(!message || message.source !== HOSPUB_CONNECTOR_SOURCE) return;
+    if(message.type === "EMAIL_RESPONSE") return; // tratado pelo leitor de e-mail
     clearTimeout(hospubCensusResponseTimer);
     hospubConnectorDetected = true;
     hospubConnectorVersion = String(message.version || hospubConnectorVersion || "");

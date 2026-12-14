@@ -1,24 +1,39 @@
-SCIR — ATUALIZAÇÃO 1.16.27
-Base: versão 1.16.26 do repositório andradestenio/scir-stn-cmt.
+SCIR — ATUALIZAÇÃO 1.17.0 — Leitura de e-mails e Caixa de entrada
+Base: versão 1.16.27 do repositório andradestenio/scir-stn-cmt.
 
-Este pacote contém SOMENTE os arquivos alterados. Preserve os demais arquivos do repositório.
+COMO APLICAR (site)
+1. Substitua/adicione no repositório os arquivos deste pacote, mantendo as pastas.
+   Novos: lib/zimbra-errors.js, assets/email-inbox.js, assets/vendor/scir-mail-vendor.js,
+   test/email-inbox.test.mjs.
+2. Faça commit na branch publicada e aguarde o deploy da Vercel.
+3. Recarregue o SCIR e confira a versão 1.17.0.
+Não é necessário alterar SQL, senhas, SESSION_SECRET ou a configuração do Zimbra.
 
-COMO APLICAR
-1. Extraia o ZIP.
-2. No repositório scir-stn-cmt, substitua cada arquivo correspondente, mantendo as pastas.
-3. Inclua test/statistics-live.test.mjs, que é novo.
-4. Faça commit na branch que publica o site e aguarde o deploy automático da Vercel.
-5. Recarregue o SCIR e confira a versão 1.16.27.
-Não é necessário alterar SQL, variáveis de ambiente, senhas ou configurações do Zimbra.
-ATUALIZAR.txt e VALIDACAO.txt são documentos de entrega; não precisam ir ao site.
+COMO APLICAR (conector do Chrome — necessário para a leitura pelo navegador)
+1. Substitua a pasta conector-hospub pela nova.
+2. Em chrome://extensions, clique em “Recarregar” no conector (agora “SCIR — Conector Hospub e E-mail”, v1.1.0).
+3. O Chrome pode pedir permissão para webmail.sesau.ro.gov.br: aceite.
+4. Entre no webmail (https://webmail.sesau.ro.gov.br) numa aba desse mesmo Chrome.
+5. Recarregue a aba do SCIR.
 
 O QUE MUDA
-- Estatísticas incluem o plantão em andamento junto ao histórico, por padrão.
-- Registros salvos, edições, exclusões e censos salvos recalculam os indicadores imediatamente na sessão aberta.
-- Dados do plantão ativo aparecem como parciais na tela e no Excel.
-- Novo filtro: todos, em andamento ou encerrados.
-- Encerramento transfere a fonte para o histórico sem duplicar os totais.
-- A atualização entre dispositivos mantém o mecanismo existente; não foi acrescentado novo canal de sincronização entre sessões.
+- Causa do erro “Não foi possível carregar o e-mail”: a função da Vercel (nos EUA) ficava
+  presa tentando conectar ao Zimbra na porta 993 (espera de até 90 s) e era encerrada pela
+  Vercel sem resposta. Agora:
+  • as funções rodam em São Paulo (vercel.json → regions: gru1), o que costuma liberar o
+    acesso a servidores .gov.br que bloqueiam conexões do exterior;
+  • a conexão tem limite de 12 s, e o erro real aparece na tela (senha recusada, bloqueio
+    de rede, DNS, certificado) em vez de uma mensagem genérica;
+  • “Testar e ativar” deixou de dizer “Confira a senha” quando o problema é de rede.
+- Leitura alternativa pelo navegador: se o servidor não alcançar o Zimbra, o SCIR abre o
+  e-mail automaticamente pelo webmail já logado neste Chrome (conector v1.1.0). Somente
+  leitura: nada é marcado como lido, movido, excluído ou enviado.
+- Nova tela “Caixa de entrada” (menu lateral e botão no Dashboard): 40 mensagens mais
+  recentes, busca, filtro “Só não lidos”, indicação de anexo, atualização a cada minuto.
+- Leitor: botão “Copiar texto”, aviso de qual caminho foi usado e erro detalhado.
+- Opcional: se o erro indicar certificado, cadastre na Vercel a variável ZIMBRA_TLS_CA
+  com a cadeia intermediária (PEM) fornecida pela TI da SESAU.
 
-PUBLICAÇÃO
-A alteração ainda não foi aplicada ao site. A integração GitHub retornou 403 (Resource not accessible by integration) ao tentar gravar a atualização. Nenhum commit ou publicação foi criado.
+TESTES
+npm test → 83 aprovados. 1 falha anterior a esta versão, sem relação com e-mail:
+“protege o SCIR com login único…” procura um trecho antigo do histórico de plantões.

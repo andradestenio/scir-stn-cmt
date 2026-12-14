@@ -1,5 +1,6 @@
 import {json, readJson} from "../lib/http.js";
 import {requireAuth} from "../lib/auth.js";
+import {describeZimbraError} from "../lib/zimbra-errors.js";
 import {
   configureZimbra,
   getPublicEmailIntegration
@@ -22,9 +23,8 @@ export default async function handler(req, res){
     }
     return json(res, 405, {error:"Método não permitido."});
   }catch(error){
-    console.error("Falha na configuração do Zimbra:", error?.message || error);
-    return json(res, 400, {
-      error:"Não foi possível entrar no Zimbra. Confira a senha e tente novamente."
-    });
+    console.error("Falha na configuração do Zimbra:", error?.code || "", error?.message || error);
+    const problem = describeZimbraError(error);
+    return json(res, 400, {error:problem.message, code:problem.code});
   }
 }

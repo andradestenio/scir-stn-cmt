@@ -140,3 +140,98 @@ chrome.runtime.onMessage.addListener((message,_sender,sendResponse) => {
     sendResponse({accepted:true});
   }
 });
+
+// ───────────── Leitura de e-mail pelo navegador (versão 1.1) ─────────────
+// Usa a sessão do webmail já aberta neste Chrome (cookie ZM_AUTH_TOKEN).
+// Somente leitura: nunca marca como lida, move, exclui ou envia mensagens.
+const ZIMBRA_ORIGIN = "https://webmail.sesau.ro.gov.br";
+const EMAIL_MAX_BYTES = 25 * 1024 * 1024;
+const EMAIL_LIST_LIMIT = 40;
+
+class WebmailError extends Error{
+  constructor(code,message){super(message);this.code = code;}
+}
+
+async function zimbraFetch(path){
+  let response;
+  try{
+    response = await fetch(`${ZIMBRA_ORIGIN}${path}`,{credentials:"include",cache:"no-store",redirect:"follow"});
+  }catch{
+    throw new WebmailError("network","Este computador não alcançou o webmail. Confira a rede/VPN da SESAU.");
+  }
+  if(response.status === 401 || response.status === 403){
+    throw new WebmailError("login","Entre no webmail (webmail.sesau.ro.gov.br) em outra aba deste Chrome e tente de novo.");
+  }
+  if(response.status === 404) throw new WebmailError("not_found","Mensagem não encontrada no webmail. Ela pode ter sido movida ou excluída.");
+  if(!response.ok) throw new WebmailError("http",`O webmail respondeu com erro ${response.status}.`);
+  return response;
+}
+
+async function zimbraJson(path){
+  const response = await zimbraFetch(path);
+  const text = await response.text();
+  if(!text.trim()) return {};
+  try{return JSON.parse(text);}
+  catch{throw new WebmailError("login","Entre no webmail (webmail.sesau.ro.gov.br) em outra aba deste Chrome e tente de novo.");}
+}
+
+function summarizeZimbraMessage(m){
+  const from = (m.e || []).filter(e => e.t === "f").map(e => e.p ? `${e.p} <${e.a}>` : e.a).join(", ");
+  const flags = String(m.f || "");
+  return {
+    zimbraId:String(m.id),
+    messageId:m.mid ? String(m.mid) : "",
+    from:from || "Remetente não identificado",
+    subject:m.su || "Sem assunto",
+    preview:String(m.fr || "").slice(0,200),
+    receivedAt:new Date(Number(m.d) || Date.now()).toISOString(),
+    size:Number(m.s || 0),
+    unread:flags.includes("u"),
+    hasAttachments:flags.includes("a")
+  };
+}
+
+async function listWebmailInbox(){
+  const data = await zimbraJson(`/service/home/~/inbox?fmt=json&auth=co&types=message&limit=${EMAIL_LIST_LIMIT}`);
+  const messages = (data.m || []).map(summarizeZimbraMessage)
+    .sort((a,b) => new Date(b.receivedAt) - new Date(a.receivedAt))
+    .slice(0,EMAIL_LIST_LIMIT);
+  return {source:"browser",messages};
+}
+
+async function findZimbraIdByMessageId(messageId){
+  const clean = String(messageId || "").replace(/["\\\r\n]/g,"");
+  if(!clean || clean.startsWith("zimbra:")) throw new WebmailError("not_found","Este aviso não tem identificador para busca no webmail. Use a Caixa de entrada.");
+  const data = await zimbraJson(`/service/home/~/?fmt=json&auth=co&types=message&limit=2&query=${encodeURIComponent(`msgid:"${clean}"`)}`);
+  const found = data.m || [];
+  if(found.length !== 1) throw new WebmailError("not_found","A mensagem não foi localizada no webmail. Ela pode ter sido movida ou excluída.");
+  return String(found[0].id);
+}
+
+function toBase64(buffer){
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for(let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i,i + 0x8000));
+  return btoa(binary);
+}
+
+async function readWebmailRaw({zimbraId,messageId}){
+  const id = /^\d{1,12}$/.test(String(zimbraId || "")) ? String(zimbraId) : await findZimbraIdByMessageId(messageId);
+  const response = await zimbraFetch(`/service/home/~/?auth=co&id=${encodeURIComponent(id)}`);
+  const declared = Number(response.headers.get("content-length") || 0);
+  if(declared > EMAIL_MAX_BYTES) throw new WebmailError("too_large","Mensagem acima de 25 MB. Abra pelo webmail.");
+  const buffer = await response.arrayBuffer();
+  if(buffer.byteLength > EMAIL_MAX_BYTES) throw new WebmailError("too_large","Mensagem acima de 25 MB. Abra pelo webmail.");
+  const head = new TextDecoder().decode(buffer.slice(0,400));
+  if(/<html|<!doctype/i.test(head)) throw new WebmailError("login","Entre no webmail (webmail.sesau.ro.gov.br) em outra aba deste Chrome e tente de novo.");
+  return {zimbraId:id,raw:toBase64(buffer)};
+}
+
+chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
+  if(!message || message.source !== "scir-content" || !["EMAIL_LIST","EMAIL_RAW"].includes(message.type)) return;
+  if(!sender?.url || !sender.url.startsWith("https://scir-stn-cmt.vercel.app/")) return;
+  const task = message.type === "EMAIL_LIST" ? listWebmailInbox() : readWebmailRaw(message.payload || {});
+  task.then(result => sendResponse({ok:true,result}))
+    .catch(error => sendResponse({ok:false,code:error.code || "unknown",error:error.message || "Falha ao consultar o webmail."}));
+  return true;
+});

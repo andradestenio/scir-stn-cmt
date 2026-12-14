@@ -1,5 +1,9 @@
-SCIR — CONECTOR VISUAL HOSPUB
-Versão 1.0.2
+SCIR — CONECTOR HOSPUB E E-MAIL
+Versão 1.1.0
+
+NOVO NA 1.1.0: leitura dos e-mails do NIR pelo webmail aberto neste Chrome
+(somente leitura). Entre em https://webmail.sesau.ro.gov.br numa aba e use a
+“Caixa de entrada” do SCIR. Ao recarregar, aceite a permissão para o webmail.
 
 INSTALAÇÃO NO GOOGLE CHROME
 
@@ -21,7 +25,7 @@ ATUALIZAÇÃO DA VERSÃO ANTERIOR
 
 1. Substitua os arquivos pelo conteúdo do novo pacote.
 2. Abra chrome://extensions
-3. No cartão “SCIR — Conector Visual Hospub”, clique no botão “Recarregar”.
+3. No cartão do conector (“SCIR — Conector Hospub e E-mail”), clique no botão “Recarregar”.
 4. Se você extraiu o pacote em outra pasta, remova o conector antigo e use
    “Carregar sem compactação” para selecionar a nova pasta conector-hospub.
 5. Atualize as abas do Hospub e do SCIR uma vez.

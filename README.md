@@ -8,6 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.17.0 — leitura de e-mails e Caixa de entrada
+
+- Corrige o “Não foi possível carregar o e-mail”: funções na região São Paulo (`gru1`), limite de 12 s para conectar ao Zimbra e erro real exibido (senha, rede, DNS, certificado).
+- Leitura alternativa pelo conector do Chrome (v1.1.0), usando o webmail já logado no computador quando o servidor não alcança o Zimbra. Somente leitura.
+- Nova tela **Caixa de entrada** com as 40 mensagens recentes, busca e filtro de não lidos.
+- Variável opcional `ZIMBRA_TLS_CA` para a cadeia de certificado da SESAU.
+
 ### Versão 1.16.27 — estatísticas durante o plantão
 
 - Inclui por padrão o plantão em andamento e os plantões encerrados, sem precisar encerrar para atualizar as estatísticas.
