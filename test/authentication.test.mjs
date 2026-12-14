@@ -13,6 +13,8 @@ import {
   verifySessionToken
 } from "../lib/auth.js";
 
+// Os testes não podem herdar os usuários reais do ambiente (Vercel/CI).
+for(const key of Object.keys(process.env)) if(/^ADMIN_(USERNAME|PASSWORD|PASSWORD_HASH)(_\d+)?$/.test(key)) delete process.env[key];
 process.env.ADMIN_USERNAME = "responsavel.scir";
 process.env.ADMIN_PASSWORD = "senha-segura-exclusiva-de-teste";
 process.env.SESSION_SECRET = "segredo-de-sessao-com-mais-de-32-caracteres";

@@ -4,6 +4,7 @@ import {authConfiguration, createSessionToken, verifyCredentials, verifySessionT
 import loginHandler from "../api/auth/login.js";
 
 function setUsers(){
+  for(const key of Object.keys(process.env)) if(/^ADMIN_(USERNAME|PASSWORD|PASSWORD_HASH)(_\d+)?$/.test(key)) delete process.env[key];
   process.env.ADMIN_USERNAME = "stenio";
   process.env.ADMIN_PASSWORD = "senha-do-stenio-teste";
   process.env.ADMIN_USERNAME_2 = "Maria.NIR";
