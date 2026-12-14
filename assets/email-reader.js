@@ -69,7 +69,10 @@
     listInbox:signal => request(new URLSearchParams({list:"inbox"}),signal)
   };
   function serverQuery(target){
-    if(target.eventKey) return {eventKey:target.eventKey};
+    if(target.eventKey){
+      const shiftId = target.shiftId || window.scirCurrentEmailShiftId?.() || "";
+      return shiftId ? {eventKey:target.eventKey, shiftId} : {eventKey:target.eventKey};
+    }
     if(target.uid) return {uid:String(target.uid),uidValidity:String(target.uidValidity)};
     return {zimbraId:String(target.zimbraId)};
   }

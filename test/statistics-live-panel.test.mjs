@@ -5,7 +5,7 @@ const html = fs.readFileSync(new URL("../index.html", import.meta.url),"utf8");
 
 test("estatística confere a nuvem sem substituir o estado da tela", () => {
   assert.match(html,/function statisticsSourceState\(\)/);
-  assert.match(html,/const source = statisticsSourceState\(\);/);
+  assert.match(html,/return statisticsSources\(\)\.flatMap\(source => statisticsShiftItemsFrom\(source\)\)/);
   assert.match(html,/async function refreshStatisticsFromCloud\(\)/);
   const refresh = html.slice(html.indexOf("async function refreshStatisticsFromCloud"), html.indexOf("function statisticsViewVisible"));
   assert.doesNotMatch(refresh,/\bstate\s*=/, "nunca troca o estado da tela");

@@ -1550,6 +1550,11 @@
   .standard-messages-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.standard-message-card{display:flex;flex-direction:column;min-width:0;padding:15px;border:1px solid var(--line);border-radius:11px;background:#f8fafc}.standard-message-title{margin:0 0 8px;color:var(--navy);font-size:15px;line-height:1.35}.standard-message-text{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#374151;font-size:13px;line-height:1.55}.standard-message-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0}.standard-message-actions .btn{min-height:38px;padding:8px 11px;font-size:12px}.standard-messages-empty{grid-column:1/-1;padding:24px;border:1px dashed #cbd5e1;border-radius:10px;text-align:center;color:var(--muted);font-size:13px}
   .scale-link-form{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(220px,.65fr) minmax(280px,1.5fr);gap:12px;align-items:end}.scale-link-form .actions{grid-column:1/-1;margin-top:0}.scale-links-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.scale-link-card{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc}.scale-link-title{margin:0;color:var(--navy);font-size:16px;line-height:1.35}.scale-link-reference{margin:6px 0 0;color:#475569;font-size:13px;line-height:1.45}.scale-link-address{margin:12px 0 0;padding:9px 11px;border-radius:8px;background:#e8eef6;color:#334155;font-size:12px;overflow-wrap:anywhere}.scale-link-updated{margin:9px 0 0;color:#64748b;font-size:11px}.scale-link-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:14px}.scale-link-actions .btn{min-height:38px;padding:8px 11px;font-size:12px;text-decoration:none}.scale-links-empty{grid-column:1/-1;padding:28px 18px;border:1px dashed #94a3b8;border-radius:11px;text-align:center;color:#64748b;font-size:13px;line-height:1.55}
   .statistics-panel-header{display:flex;min-width:0;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}.statistics-panel-header>div{min-width:0}.statistics-panel-header h3{margin:0 0 4px;overflow-wrap:anywhere}.statistics-panel-header p{margin:0;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.statistics-quick-periods{display:flex;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:7px}.statistics-period-button{min-height:34px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#475569;font-size:11px;font-weight:750;cursor:pointer}.statistics-period-button.active{border-color:var(--navy);background:var(--navy);color:#fff}.statistics-filters{display:grid;min-width:0;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.statistics-filter-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.statistics-filter-summary{margin-top:13px;padding:10px 12px;border:1px solid #dbe4ef;border-radius:9px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+  .user-data-switch{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06)}
+  .user-data-switch label{color:#c9d7ea;font-size:12px;margin-bottom:6px}
+  .user-data-switch select{min-height:38px;font-size:14px;background-color:#fff}
+  .viewing-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:-8px 0 18px;padding:12px 16px;border-radius:12px;background:#fff7e6;border:1px solid #f5d08a;color:#6b4e00;font-size:14px}
+  .viewing-banner button{min-height:36px}
   .statistics-live-panel{border-left:5px solid #0b6e5f}
   .statistics-live-badge{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#e3f2ee;color:#0b5e51;font-size:12px;font-weight:700;white-space:nowrap}
   .statistics-live-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:#0b6e5f}
@@ -2415,6 +2420,10 @@
     </nav>
 
     <div class="sidebar-footer-actions">
+      <div class="user-data-switch hidden" id="userDataSwitch">
+        <label for="userDataSelect">Ver dados de</label>
+        <select id="userDataSelect"></select>
+      </div>
       <div class="authorized-user" title="Usuário autenticado">
         <span class="authorized-user-icon" aria-hidden="true">●</span>
         <span id="authorizedUsername">Usuário autorizado</span>
@@ -2428,6 +2437,7 @@
   </aside>
 
   <main>
+    <div class="viewing-banner hidden" id="viewingBanner" role="status" aria-live="polite"></div>
     <div class="topbar">
       <div>
         <h2>Controle Interno de Regulações</h2>
@@ -3211,6 +3221,13 @@
               <option>Tarde/Noite — 13h00 às 07h00</option>
             </select>
           </div>
+          <div class="hidden" id="statisticsScopeField">
+            <label for="statisticsScope">Logins</label>
+            <select id="statisticsScope">
+              <option value="">Somente os dados em exibição</option>
+              <option value="all">Todos os logins</option>
+            </select>
+          </div>
           <div>
             <label for="statisticsShiftStatus">Situação do plantão</label>
             <select id="statisticsShiftStatus">
@@ -3810,13 +3827,39 @@
     pronto_atendimento:{label:"Pronto Atendimento",css:"pronto-atendimento"}
   });
 
-  const STORAGE_KEY = "nirCemetronFinalStateV2";
-  const RECOVERY_STORAGE_KEY = "nirCemetronRecoveryStateV1";
-  const LOCAL_SAVE_TIME_STORAGE_KEY = "nirCemetronLocalSavedAtV1";
-  const LAST_CLOUD_SYNC_STORAGE_KEY = "nirCemetronLastCloudSyncV1";
+  // Cópia local separada por login. O login principal mantém as chaves históricas;
+  // os demais usam as mesmas chaves com o sufixo "::<login>".
+  const STORAGE_KEY_BASE = "nirCemetronFinalStateV2";
+  const RECOVERY_STORAGE_KEY_BASE = "nirCemetronRecoveryStateV1";
+  const LOCAL_SAVE_TIME_STORAGE_KEY_BASE = "nirCemetronLocalSavedAtV1";
+  const LAST_CLOUD_SYNC_STORAGE_KEY_BASE = "nirCemetronLastCloudSyncV1";
+  let STORAGE_KEY = STORAGE_KEY_BASE;
+  let RECOVERY_STORAGE_KEY = RECOVERY_STORAGE_KEY_BASE;
+  let LOCAL_SAVE_TIME_STORAGE_KEY = LOCAL_SAVE_TIME_STORAGE_KEY_BASE;
+  let LAST_CLOUD_SYNC_STORAGE_KEY = LAST_CLOUD_SYNC_STORAGE_KEY_BASE;
+  let storageNamespace = "";
+  let storageNamespaceApplied = false;
+  let currentUserIsPrimary = false;
+  let viewingUser = null;
+  let ownStateBackup = null;
+
+  function setStorageNamespace(suffix){
+    storageNamespace = suffix || "";
+    const tail = storageNamespace ? `::${storageNamespace}` : "";
+    STORAGE_KEY = STORAGE_KEY_BASE + tail;
+    RECOVERY_STORAGE_KEY = RECOVERY_STORAGE_KEY_BASE + tail;
+    LOCAL_SAVE_TIME_STORAGE_KEY = LOCAL_SAVE_TIME_STORAGE_KEY_BASE + tail;
+    LAST_CLOUD_SYNC_STORAGE_KEY = LAST_CLOUD_SYNC_STORAGE_KEY_BASE + tail;
+    EMAIL_LAST_READ_STORAGE_KEY = EMAIL_LAST_READ_STORAGE_KEY_BASE + tail;
+  }
+
+  function userStorageSuffix(user){
+    if(user?.primary) return "";
+    return String(user?.username || "").trim().normalize("NFKC").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9._-]/g,"_");
+  }
   const BACKUP_FORMAT = "scir-nir-cemetron-backup";
   const BACKUP_VERSION = 1;
-  const SCIR_VERSION = "1.21.0";
+  const SCIR_VERSION = "1.22.0";
   const HOSPUB_APP_SOURCE = "scir-hospub-app-v1";
   const HOSPUB_CONNECTOR_SOURCE = "scir-hospub-connector-v1";
   const HOSPUB_POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -3925,6 +3968,7 @@
   }
 
   function persistStateLocally(nextState, {preserveCurrent=true}={}){
+    if(viewingUser) return; // dados de outro login: somente leitura, nunca vão para a cópia local
     const serialized = JSON.stringify(nextState);
     const current = localStorage.getItem(STORAGE_KEY);
     if(preserveCurrent && current && current !== serialized){
@@ -3991,18 +4035,45 @@
     };
   }
 
-  let state = readLocalState() || {
-    shift: null,
-    records: [],
-    history: [],
-    sbar: { operationalStatus:"", turnover:"", vacancies:"", background:"", professionalAbsence:"", assessment:"", recommendation:"" },
-    dashboardNotes: "",
-    dashboardNotesUpdatedAt: null,
-    standardMessages: [],
-    scaleLinks: [],
-    shiftCensusUpdates: [],
-    hospubCensus:emptyHospubCensus(),
-    bedCensus: {
+  function freshState(){
+    return {
+      shift: null,
+      records: [],
+      history: [],
+      sbar: { operationalStatus:"", turnover:"", vacancies:"", background:"", professionalAbsence:"", assessment:"", recommendation:"" },
+      dashboardNotes: "",
+      dashboardNotesUpdatedAt: null,
+      standardMessages: [],
+      scaleLinks: [],
+      shiftCensusUpdates: [],
+      hospubCensus:emptyHospubCensus(),
+      bedCensus: {
+        infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
+        clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
+        availableBeds:emptyBedCensusAvailableBeds(),
+        observations:"",
+        censusDate:"",
+        censusTime:"",
+        performedBy:"",
+        updatedAt:null
+      }
+    };;
+  }
+
+  let state = readLocalState() || freshState();
+
+  function normalizeStateShape(){
+    state.records = Array.isArray(state.records) ? state.records : [];
+    state.history = Array.isArray(state.history) ? state.history : [];
+    normalizeRecordCollections(state);
+    state.calendarShifts = Array.isArray(state.calendarShifts) ? state.calendarShifts : [];
+    state.dashboardNotes = typeof state.dashboardNotes === "string" ? state.dashboardNotes : "";
+    state.dashboardNotesUpdatedAt = state.dashboardNotesUpdatedAt || null;
+    state.standardMessages = Array.isArray(state.standardMessages) ? state.standardMessages : [];
+    state.scaleLinks = normalizeScaleLinks(state.scaleLinks);
+    state.shiftCensusUpdates = Array.isArray(state.shiftCensusUpdates) ? state.shiftCensusUpdates : [];
+    state.hospubCensus = normalizeHospubCensus(state.hospubCensus);
+    state.bedCensus = state.bedCensus && typeof state.bedCensus === "object" ? state.bedCensus : {
       infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
       clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
       availableBeds:emptyBedCensusAvailableBeds(),
@@ -4011,45 +4082,25 @@
       censusTime:"",
       performedBy:"",
       updatedAt:null
+    };
+    state.bedCensus.availableBeds = normalizeBedCensusAvailableBeds(state.bedCensus.availableBeds);
+    state.sbar = state.sbar || {
+      operationalStatus:"",
+      turnover:"",
+      vacancies:"",
+      background:"",
+      professionalAbsence:"",
+      assessment:"",
+      recommendation:""
+    };
+    state.sbar.professionalAbsence = typeof state.sbar.professionalAbsence === "string" ? state.sbar.professionalAbsence : "";
+
+    if(state.shift && !state.shift.status){
+      state.shift.status = "EM ANDAMENTO";
     }
-  };
-
-  state.records = Array.isArray(state.records) ? state.records : [];
-  state.history = Array.isArray(state.history) ? state.history : [];
-  normalizeRecordCollections(state);
-  state.calendarShifts = Array.isArray(state.calendarShifts) ? state.calendarShifts : [];
-  state.dashboardNotes = typeof state.dashboardNotes === "string" ? state.dashboardNotes : "";
-  state.dashboardNotesUpdatedAt = state.dashboardNotesUpdatedAt || null;
-  state.standardMessages = Array.isArray(state.standardMessages) ? state.standardMessages : [];
-  state.scaleLinks = normalizeScaleLinks(state.scaleLinks);
-  state.shiftCensusUpdates = Array.isArray(state.shiftCensusUpdates) ? state.shiftCensusUpdates : [];
-  state.hospubCensus = normalizeHospubCensus(state.hospubCensus);
-  state.bedCensus = state.bedCensus && typeof state.bedCensus === "object" ? state.bedCensus : {
-    infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
-    clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
-    availableBeds:emptyBedCensusAvailableBeds(),
-    observations:"",
-    censusDate:"",
-    censusTime:"",
-    performedBy:"",
-    updatedAt:null
-  };
-  state.bedCensus.availableBeds = normalizeBedCensusAvailableBeds(state.bedCensus.availableBeds);
-  state.sbar = state.sbar || {
-    operationalStatus:"",
-    turnover:"",
-    vacancies:"",
-    background:"",
-    professionalAbsence:"",
-    assessment:"",
-    recommendation:""
-  };
-  state.sbar.professionalAbsence = typeof state.sbar.professionalAbsence === "string" ? state.sbar.professionalAbsence : "";
-
-  if(state.shift && !state.shift.status){
-    state.shift.status = "EM ANDAMENTO";
+    seedLatestCensusForCurrentShift();
   }
-  seedLatestCensusForCurrentShift();
+  normalizeStateShape();
 
   let editingRecordId = null;
   let selectedHistoryId = null;
@@ -4058,7 +4109,8 @@
   let editingStandardMessageId = null;
   let editingScaleLinkId = null;
   let calendarCurrentDate = new Date();
-  const EMAIL_LAST_READ_STORAGE_KEY = "scirEmailLastReadAtV1";
+  const EMAIL_LAST_READ_STORAGE_KEY_BASE = "scirEmailLastReadAtV1";
+  let EMAIL_LAST_READ_STORAGE_KEY = EMAIL_LAST_READ_STORAGE_KEY_BASE;
   const EMAIL_SOUND_STORAGE_KEY = "scirEmailSoundEnabledV1";
   let emailNotifications = [];
   let emailNotificationsLoaded = false;
@@ -4116,7 +4168,95 @@
     setTimeout(() => $("loginUsername")?.focus(),80);
   }
 
+  async function setupUserDataSwitch(){
+    const box = $("userDataSwitch"), select = $("userDataSelect");
+    $("statisticsScopeField")?.classList.toggle("hidden", !currentUserIsPrimary);
+    if(!box || !select) return;
+    if(!currentUserIsPrimary){ box.classList.add("hidden"); return; }
+    try{
+      const result = await cloudRequest("/api/state?users=1");
+      const others = (result.users || []).filter(user => !user.primary);
+      if(!others.length){ box.classList.add("hidden"); return; }
+      select.innerHTML = `<option value="">Meus dados</option>${others.map(user => `<option value="${escapeHtml(user.username)}">${escapeHtml(user.username)}</option>`).join("")}`;
+      select.value = viewingUser || "";
+      box.classList.remove("hidden");
+    }catch(error){
+      box.classList.add("hidden");
+    }
+  }
+
+  function renderViewingBanner(){
+    const banner = $("viewingBanner");
+    if(!banner) return;
+    if(!viewingUser){ banner.classList.add("hidden"); banner.innerHTML = ""; return; }
+    banner.classList.remove("hidden");
+    banner.innerHTML = `<span>👁️ Você está vendo os dados de <strong>${escapeHtml(viewingUser)}</strong> — somente leitura. Nada do que for feito aqui é salvo.</span><button class="btn btn-secondary" type="button" id="leaveViewingUser">Voltar aos meus dados</button>`;
+    $("leaveViewingUser")?.addEventListener("click", () => viewUserData(""));
+  }
+
+  async function viewUserData(username){
+    if(!currentUserIsPrimary) return;
+    if(!username){
+      if(!viewingUser) return;
+      state = ownStateBackup || readLocalState() || freshState();
+      ownStateBackup = null;
+      viewingUser = null;
+      normalizeStateShape();
+      statisticsRemoteSnapshot = null;
+      if($("userDataSelect")) $("userDataSelect").value = "";
+      renderAll();
+      renderViewingBanner();
+      await loadEmailNotifications({announce:false});
+      startEmailNotificationPolling();
+      startHospubCensusPolling();
+      toast("De volta aos seus dados.");
+      return;
+    }
+    try{
+      const result = await cloudRequest(`/api/state?user=${encodeURIComponent(username)}`);
+      if(!viewingUser) ownStateBackup = state;
+      viewingUser = username;
+      stopEmailNotificationPolling();
+      stopHospubCensusPolling();
+      state = result.exists && result.state ? JSON.parse(JSON.stringify(result.state)) : freshState();
+      normalizeStateShape();
+      editingRecordId = null;
+      statisticsRemoteSnapshot = null;
+      emailNotifications = [];
+      emailNotificationsLoaded = false;
+      renderAll();
+      renderViewingBanner();
+      toast(result.exists ? `Exibindo os dados de ${username} (somente leitura).` : `${username} ainda não tem dados salvos.`);
+    }catch(error){
+      if($("userDataSelect")) $("userDataSelect").value = viewingUser || "";
+      toast(error.message || "Não foi possível carregar os dados desse login.");
+    }
+  }
+
+  document.addEventListener("change", event => {
+    if(event.target?.id === "userDataSelect") viewUserData(event.target.value);
+    if(event.target?.id === "statisticsScope") refreshStatisticsFromCloud();
+  });
+
+  function applyUserDataNamespace(user){
+    const suffix = userStorageSuffix(user);
+    currentUserIsPrimary = Boolean(user?.primary);
+    if(storageNamespaceApplied && suffix === storageNamespace) return;
+    setStorageNamespace(suffix);
+    viewingUser = null;
+    ownStateBackup = null;
+    state = readLocalState() || freshState();
+    normalizeStateShape();
+    editingRecordId = null;
+    statisticsRemoteSnapshot = null;
+    statisticsAllSnapshot = null;
+    emailNotifications = [];
+    emailNotificationsLoaded = false;
+    storageNamespaceApplied = true;
+  }
+
   async function activateAuthenticatedApplication(user){
+    applyUserDataNamespace(user);
     isAuthenticated = true;
     authenticatedUsername = String(user?.username || "Usuário autorizado");
     if($("authorizedUsername")) $("authorizedUsername").textContent = authenticatedUsername;
@@ -4129,6 +4269,7 @@
     ensureCurrentRequestTime();
     applicationStarted = true;
     await loadCloudState();
+    setupUserDataSwitch();
   }
 
   async function checkAuthenticatedSession(){
@@ -4508,7 +4649,8 @@
     $("emailNotificationPopover")?.classList.add("hidden");
     $("clearForm")?.click();
     document.querySelector('nav button[data-view="registros"]')?.click();
-    const target = info.target || (info.eventKey ? {eventKey:info.eventKey} : null);
+    const baseTarget = info.target || (info.eventKey ? {eventKey:info.eventKey} : null);
+    const target = baseTarget?.eventKey && !baseTarget.shiftId ? {...baseTarget, shiftId:currentEmailHistoryShiftId()} : baseTarget;
     pendingRecordEmailLink = {
       eventKey:info.eventKey || target?.eventKey || "",
       target,
@@ -4664,6 +4806,8 @@
       `${state.shift.date || "sem-data"}:${state.shift.type || "plantao"}:${state.shift.startedAt || ""}`
     );
   }
+
+  window.scirCurrentEmailShiftId = () => currentEmailHistoryShiftId();
 
   function currentEmailShiftId(){
     if(isShiftClosed()) return null;
@@ -4945,7 +5089,7 @@
     try{
       const result = await cloudRequest("/api/email-notification-status", {
         method:"PUT",
-        body:JSON.stringify({eventKey, action})
+        body:JSON.stringify({eventKey, action, shiftId:currentEmailHistoryShiftId()})
       });
       applyEmailStatus(
         result.eventKeys || [eventKey],
@@ -4988,7 +5132,7 @@
     try{
       const result = await cloudRequest("/api/email-notification-status", {
         method:"PUT",
-        body:JSON.stringify({eventKeys:pendingEventKeys, action:"read"})
+        body:JSON.stringify({eventKeys:pendingEventKeys, action:"read", shiftId:currentEmailHistoryShiftId()})
       });
       applyEmailStatus(
         result.eventKeys || pendingEventKeys,
@@ -5011,7 +5155,7 @@
   }
 
   function queueCloudSave(){
-    if(!isAuthenticated) return;
+    if(!isAuthenticated || viewingUser) return;
     clearTimeout(cloudSaveTimer);
     clearTimeout(cloudRetryTimer);
     setCloudStatus("Dados salvos localmente • sincronizando…");
@@ -5032,6 +5176,10 @@
   }
 
   function saveState() {
+    if(viewingUser){
+      toast(`Você está vendo os dados de ${viewingUser}: somente leitura. Nada foi salvo.`);
+      return;
+    }
     persistStateLocally(state);
     renderAll();
     queueCloudSave();
@@ -7518,10 +7666,24 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
   // outro computador salvou depois da última sincronização deste. Nunca substitui
   // o estado da tela nem os formulários.
   let statisticsRemoteSnapshot = null;
+  let statisticsAllSnapshot = null;
+
+  function statisticsScopeAll(){
+    return currentUserIsPrimary && $("statisticsScope")?.value === "all";
+  }
+
+  function statisticsSources(){
+    if(statisticsScopeAll() && Array.isArray(statisticsAllSnapshot)){
+      return statisticsAllSnapshot.map(entry =>
+        entry.primary && !viewingUser ? statisticsSourceState() : (entry.state || {}));
+    }
+    return [statisticsSourceState()];
+  }
   let statisticsRefreshTimer = null;
   let statisticsLastRefreshAt = null;
 
   function statisticsSourceState(){
+    if(viewingUser) return state;
     const snapshot = statisticsRemoteSnapshot;
     if(!snapshot?.state) return state;
     const lastSync = new Date(localStorage.getItem(LAST_CLOUD_SYNC_STORAGE_KEY) || 0).getTime() || 0;
@@ -7533,8 +7695,14 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
   async function refreshStatisticsFromCloud(){
     if(typeof isAuthenticated !== "undefined" && !isAuthenticated) return;
     try{
-      const result = await cloudRequest("/api/state");
-      if(result?.exists && result.state) statisticsRemoteSnapshot = {state:result.state, updatedAt:result.updatedAt};
+      if(statisticsScopeAll()){
+        const all = await cloudRequest("/api/state?all=1");
+        statisticsAllSnapshot = Array.isArray(all?.users) ? all.users : null;
+      }
+      if(!viewingUser){
+        const result = await cloudRequest("/api/state");
+        if(result?.exists && result.state) statisticsRemoteSnapshot = {state:result.state, updatedAt:result.updatedAt};
+      }
     }catch(error){
       console.warn("Estatísticas: usando os dados deste computador.", error?.message || error);
     }
@@ -7548,8 +7716,11 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
 
 
   function statisticsShiftItems(){
-    // Build a read-only view. Never archive an open shift to make it visible here.
-    const source = statisticsSourceState();
+    // Visão somente leitura. Nunca arquiva um plantão aberto para exibi-lo aqui.
+    return statisticsSources().flatMap(source => statisticsShiftItemsFrom(source));
+  }
+
+  function statisticsShiftItemsFrom(source){
     const archivedIds = new Set();
     const items = (Array.isArray(source.history) ? source.history : [])
       .filter(item => item?.shift?.status === "ENCERRADO")
@@ -7568,12 +7739,13 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
         const index = items.findIndex(item => String(item.id || item.shift?.id) === String(shift.id));
         if(index >= 0) items.splice(index,1);
       }
+      const isDisplayed = source === state || (state.shift && String(state.shift.id) === String(shift.id));
       items.push({
         id:shift.id || "statistics-current-shift",
         shift:{...shift,status:"EM ANDAMENTO"},
         records:Array.isArray(source.records) ? source.records : [],
         censusUpdates:Array.isArray(source.shiftCensusUpdates) ? source.shiftCensusUpdates : [],
-        emailSummary:emailNotificationsLoaded ? buildEmailProductivitySummary() : null,
+        emailSummary:isDisplayed && emailNotificationsLoaded ? buildEmailProductivitySummary() : null,
         isCurrent:true
       });
     }
@@ -7794,7 +7966,8 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     const panel = $("statisticsLivePanel");
     if(!panel) return;
     const items = statisticsShiftItems();
-    const current = items.find(item => item.isCurrent);
+    const displayedId = state.shift && state.shift.status !== "ENCERRADO" ? String(state.shift.id || "statistics-current-shift") : null;
+    const current = items.find(item => item.isCurrent && String(item.id) === displayedId) || (statisticsScopeAll() ? null : items.find(item => item.isCurrent));
     if(!current){ panel.hidden = true; return; }
     panel.hidden = false;
     const records = Array.isArray(current.records) ? current.records : [];

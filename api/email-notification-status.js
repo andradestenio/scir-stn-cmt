@@ -9,7 +9,8 @@ function validEventKey(value){
 
 export default async function handler(req, res){
   try{
-    if(!requireAuth(req,res)) return;
+    const session = requireAuth(req,res);
+    if(!session) return;
     if(req.method !== "PUT") return json(res, 405, {error:"Método não permitido."});
     const body = await readJson(req);
     const action = ["pending","read","responded","acknowledged"].includes(body.action)
@@ -20,7 +21,8 @@ export default async function handler(req, res){
     const eventKeys = [...new Set(candidates.map(validEventKey).filter(Boolean))].slice(0,30);
     if(!eventKeys.length) return json(res, 400, {error:"Notificação inválida."});
 
-    const result = await updateEmailNotificationsStatus(eventKeys, action);
+    const shiftId = typeof body.shiftId === "string" && body.shiftId.length <= 200 ? body.shiftId : null;
+    const result = await updateEmailNotificationsStatus(eventKeys, action, {shiftId, owner:session.username, primary:Boolean(session.primary)});
     if(!result.eventKeys.length) return json(res, 404, {error:"Notificação não encontrada."});
     return json(res, 200, {ok:true, ...result});
   }catch(error){

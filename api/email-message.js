@@ -26,7 +26,8 @@ export function createEmailMessageHandler({
     process.on("uncaughtException",onCrash);
     process.on("unhandledRejection",onCrash);
     try{
-      if(!authorize(req,res)) return;
+      const session = authorize(req,res);
+      if(!session) return;
       if(req.method !== "GET") return json(res,405,{error:"Método não permitido."});
       const params = new URL(req.url || "/","https://scir.local").searchParams;
 
@@ -48,8 +49,10 @@ export function createEmailMessageHandler({
       const part = params.get("attachment");
       const offset = params.get("offset") || "0";
       if(part !== null && (!/^\d{1,4}$/.test(part) || !/^\d{1,9}$/.test(offset))) throw contentError(400,"Anexo inválido.");
+      const shiftId = params.get("shiftId");
+      const access = typeof session === "object" ? {owner:session.username, primary:Boolean(session.primary)} : null;
       result = zimbraId !== null ? await readByZimbraId(zimbraId)
-        : key !== null ? await read(key) : await readByUid(Number(uid), uidValidity);
+        : key !== null ? await read(key, {shiftId:shiftId && shiftId.length <= 200 ? shiftId : null, access}) : await readByUid(Number(uid), uidValidity);
       if(part === null) return json(res,200,result.detail);
       const attachment = result.attachments[Number(part)];
       const meta = result.detail.attachments[Number(part)];

@@ -17,7 +17,7 @@ export default async function handler(req,res){
   }
   return json(res,200,{
     authenticated:true,
-    user:{username:session.username},
+    user:{username:session.username,primary:Boolean(session.primary)},
     expiresAt:new Date(session.expiresAt * 1000).toISOString()
   });
 }

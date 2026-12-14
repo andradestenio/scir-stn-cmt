@@ -1,6 +1,6 @@
 import {json, readJson} from "../lib/http.js";
 import {getState, putState} from "../lib/supabase.js";
-import {requireAuth} from "../lib/auth.js";
+import {requireAuth, configuredUsernames, userStorageKey} from "../lib/auth.js";
 
 function databaseErrorCode(error){
   if(error?.code) return error.code;
@@ -42,17 +42,46 @@ function databaseHttpStatus(code){
   return 503;
 }
 
-export default async function handler(req, res){
+export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=configuredUsernames, keyFor=userStorageKey}={}){
+  return async function handler(req, res){
   try{
-    if(!requireAuth(req,res)) return;
+    const session = authorize(req,res);
+    if(!session) return;
+    const ownKey = keyFor(session.username);
+    if(ownKey === null) return json(res, 403, {error:"Login não autorizado.", code:"AUTH_FORBIDDEN"});
+    const params = new URL(req.url || "/", "https://scir.local").searchParams;
     if(req.method === "GET"){
-      const row = await getState();
+      // Somente o login principal consulta outros logins, e apenas para leitura.
+      if(params.get("users") === "1"){
+        if(!session.primary) return json(res, 403, {error:"Apenas o login principal pode consultar outros logins.", code:"AUTH_FORBIDDEN"});
+        return json(res, 200, {users:users()});
+      }
+      if(params.get("all") === "1"){
+        if(!session.primary) return json(res, 403, {error:"Apenas o login principal pode consultar outros logins.", code:"AUTH_FORBIDDEN"});
+        const list = [];
+        for(const user of users()){
+          const row = await read(keyFor(user.username));
+          list.push({username:user.username, primary:user.primary, exists:Boolean(row), state:row?.state || null, updatedAt:row?.updated_at || null});
+        }
+        return json(res, 200, {users:list});
+      }
+      const target = params.get("user");
+      let key = ownKey;
+      if(target){
+        const targetKey = keyFor(target);
+        if(targetKey === null) return json(res, 404, {error:"Login não encontrado."});
+        if(targetKey !== ownKey && !session.primary) return json(res, 403, {error:"Apenas o login principal pode consultar outros logins.", code:"AUTH_FORBIDDEN"});
+        key = targetKey;
+      }
+      const row = await read(key);
       return json(res, 200, row ? {exists:true, state:row.state, updatedAt:row.updated_at} : {exists:false});
     }
     if(req.method === "PUT"){
+      // Cada login grava somente a própria linha, sem exceção.
+      if(params.get("user")) return json(res, 403, {error:"Os dados de outro login são somente leitura.", code:"READ_ONLY"});
       const body = await readJson(req);
       if(!body.state || typeof body.state !== "object" || Array.isArray(body.state)) return json(res, 400, {error:"Estado inválido."});
-      const row = await putState(body.state);
+      const row = await write(body.state, ownKey);
       return json(res, 200, {ok:true, updatedAt:row?.updated_at || new Date().toISOString()});
     }
     return json(res, 405, {error:"Método não permitido."});
@@ -65,3 +94,6 @@ export default async function handler(req, res){
     });
   }
 }
+}
+
+export default createStateHandler();

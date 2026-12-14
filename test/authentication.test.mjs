@@ -80,7 +80,7 @@ test("login cria cookie protegido e a rota de sessão reconhece o usuário",asyn
   const sessionResponse = responseRecorder();
   await sessionHandler(request("GET",{headers:{cookie:cookieHeaderFrom(loginResponse)}}),sessionResponse);
   assert.equal(sessionResponse.statusCode,200);
-  assert.deepEqual(JSON.parse(sessionResponse.body).user,{username:"responsavel.scir"});
+  assert.deepEqual(JSON.parse(sessionResponse.body).user,{username:"responsavel.scir",primary:true});
 });
 
 test("credencial inválida não cria cookie e devolve mensagem genérica",async () => {

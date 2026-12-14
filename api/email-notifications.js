@@ -1,6 +1,6 @@
 import {json} from "../lib/http.js";
 import {requireAuth} from "../lib/auth.js";
-import {listEmailNotifications} from "../lib/supabase.js";
+import {listEmailNotifications, canAccessNotification} from "../lib/supabase.js";
 import {
   getPublicEmailIntegration,
   syncZimbraNotifications
@@ -32,18 +32,21 @@ function requestedShiftStartedAt(req){
 
 export default async function handler(req, res){
   try{
-    if(!requireAuth(req,res)) return;
+    const session = requireAuth(req,res);
+    if(!session) return;
     if(req.method !== "GET") return json(res, 405, {error:"Método não permitido."});
 
     const shiftId = requestedShiftId(req);
     const historyShiftId = requestedHistoryShiftId(req) || shiftId;
     const shiftStartedAt = requestedShiftStartedAt(req);
     const integration = shiftId
-      ? await syncZimbraNotifications({shiftId, shiftStartedAt})
+      ? await syncZimbraNotifications({shiftId, shiftStartedAt, owner:session.username})
       : await getPublicEmailIntegration();
-    const rows = await listEmailNotifications(500);
+    const rows = historyShiftId ? await listEmailNotifications(500, historyShiftId) : [];
+    const access = {owner:session.username, primary:Boolean(session.primary)};
     const notifications = (rows || [])
       .filter(row => historyShiftId && row.shift_id === historyShiftId)
+      .filter(row => canAccessNotification(row, access))
       .map(row => ({
         eventKey:row.event_key,
         sender:row.sender,

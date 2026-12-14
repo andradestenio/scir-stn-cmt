@@ -8,6 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.22.0 — dados separados por login
+
+- Cada login tem os próprios dados: plantões, registros, relatório, SBAR, histórico, meus plantões, mensagens padrão, escalas, censo e ocupação do Hospub. No banco, o login principal continua na linha histórica (`nir-cemetron-principal`); os demais usam `nir-cemetron-principal:login:<usuário>`. Os dados existentes permanecem com o login principal, sem migração.
+- A cópia local do navegador também é separada por login (chaves com sufixo `::<usuário>`), então dois logins no mesmo computador não se misturam.
+- O login principal pode consultar os dados dos outros pelo seletor “Ver dados de”, **somente leitura** (o servidor recusa gravação em outro login), e ver a estatística de “Todos os logins”.
+- Avisos de e-mail por plantão e por login: cada plantão recebe os avisos dos e-mails chegados desde o seu início, mesmo com mais de um plantão aberto. Login comum só lista e altera avisos próprios. A caixa do NIR continua sendo uma só.
+
 ### Versão 1.21.0 — estatística ao vivo e visual mais leve
 
 - **Estatística conta o plantão em andamento sempre:** ao abrir a aba e a cada minuto com ela aberta, confere a versão mais recente na nuvem (somente leitura) e inclui registros salvos em outro computador. Nunca substitui os dados nem os formulários da tela. O plantão aberto prevalece sobre uma cópia arquivada com o mesmo id.
