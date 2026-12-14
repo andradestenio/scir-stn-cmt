@@ -110,7 +110,8 @@ test('diagnóstico aponta exatamente o passo que falhou e não expõe a senha', 
     connect:async()=>({client:{usable:false}, mailbox:{exists:12}})});
   assert.equal(good.ok,true);
   const missing = await diagnoseZimbra({...base, env:{}});
-  assert.match(missing.steps[0].detail,/SUPABASE_URL/);
+  assert.match(missing.steps.find(s=>s.name==='Configuração do servidor').detail,/SUPABASE_URL/);
+  assert.match(good.steps[0].detail,/mailparser ok/);
 });
 
 test('falha assíncrona inesperada vira resposta JSON com o motivo, nunca 500 vazio', async () => {
@@ -124,4 +125,13 @@ test('falha assíncrona inesperada vira resposta JSON com o motivo, nunca 500 va
   listeners.forEach(l=>process.on('uncaughtException',l));
   assert.equal(res.statusCode,500);
   assert.match(JSON.parse(res.body).error,/ECONNRESET socket hang up/);
+});
+
+test('postal-mime decodifica e-mail com acentos e anexo no formato do leitor', async () => {
+  const {default:PostalMime} = await import('postal-mime');
+  const raw = Buffer.from('From: CRUE <crue@x.br>\r\nSubject: =?UTF-8?B?'+Buffer.from('Regulação').toString('base64')+'?=\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSolicitação\r\n--b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=laudo.pdf\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQ=\r\n--b--\r\n');
+  const parsed = await PostalMime.parse(raw,{attachmentEncoding:'arraybuffer'});
+  assert.equal(parsed.subject,'Regulação');
+  assert.match(parsed.text,/Solicitação/);
+  assert.equal(Buffer.from(new Uint8Array(parsed.attachments[0].content)).toString(),'%PDF-1.4');
 });

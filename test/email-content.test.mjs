@@ -32,8 +32,8 @@ test('recusa corpo acima do limite antes de fazer download',async()=>{
 test('mensagem removida não retorna outra mensagem',async()=>{
   const f=fixture({missing:true});await assert.rejects(readEmailContent(key,f.deps),e=>e.status===404);assert.equal(f.calls.at(-1),'logout');
 });
-test('conteúdo ativo, imagens remotas, formulários e links são removidos',()=>{
-  const html=safeEmailHtml('<p onclick="x()">Texto<strong>normal</strong></p><script>alert(1)</script><img src="https://tracker.invalid/a"><iframe src="https://bad.invalid"></iframe><a href="javascript:alert(1)">link</a><form action="https://bad.invalid"><input></form>');
+test('conteúdo ativo, imagens remotas, formulários e links são removidos',async()=>{
+  const html=await safeEmailHtml('<p onclick="x()">Texto<strong>normal</strong></p><script>alert(1)</script><img src="https://tracker.invalid/a"><iframe src="https://bad.invalid"></iframe><a href="javascript:alert(1)">link</a><form action="https://bad.invalid"><input></form>');
   assert.match(html,/<strong>normal<\/strong>/);assert.doesNotMatch(html,/script|iframe|onclick|src=|href=|<form|<input|tracker/);
 });
 function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}};}

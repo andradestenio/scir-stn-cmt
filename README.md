@@ -8,6 +8,11 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.17.2 — leitor do servidor não derruba mais a função
+
+- A função `/api/email-message` quebrava ao carregar na Vercel (`FUNCTION_INVOCATION_FAILED`), antes mesmo de consultar o Zimbra. As bibliotecas de decodificação agora são carregadas só ao abrir um e-mail, com `postal-mime` como alternativa se o `mailparser` falhar.
+- O diagnóstico informa o estado das bibliotecas de leitura.
+
 ### Versão 1.17.1 — diagnóstico do servidor de e-mail
 
 - Botão **Diagnosticar servidor** na Caixa de entrada: testa variáveis, banco, senha protegida, DNS, porta 993, certificado e login IMAP, e mostra em qual passo para.
