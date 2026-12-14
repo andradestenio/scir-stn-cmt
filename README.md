@@ -8,6 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.18.0 — e-mail vira registro, alerta de pendência e publicação protegida
+
+- **Criar registro a partir do e-mail:** botão no leitor e nos avisos. Abre o Novo registro com horário do e-mail, origem (CRUE/CEREL quando aparece no remetente/assunto) e um resumo no status; o registro guarda o vínculo e mostra “E-mail de origem” para reabrir a mensagem. Ao salvar, o aviso pendente é marcado como lido.
+- **Alerta de e-mail sem resposta:** após 30 min sem resposta ou ciência, o aviso fica vermelho, mostra há quanto tempo está parado e toca o alerta uma vez. O Dashboard e o Relatório do plantão mostram o **tempo médio de resposta**.
+- **Publicação protegida:** a Vercel roda `npm test` antes de publicar (`ignoreCommand`); se algum teste falhar, a versão anterior continua no ar. O GitHub Actions também roda os testes a cada envio.
+- Node fixado em 22.x.
+
 ### Versão 1.17.3 — leitura pelo webmail (HTTPS) quando o IMAP está bloqueado
 
 - O diagnóstico mostrou que a SESAU aceita a conexão na porta 993, mas não responde ao TLS para a nuvem. O servidor agora usa o webmail (HTTPS, porta 443) com a mesma senha configurada, para listar, abrir e-mails e gerar os avisos do plantão. O IMAP volta a ser tentado a cada 10 minutos.

@@ -127,7 +127,7 @@
   function sourceNote(text){const node = dialog.querySelector("#readerSource");if(node){node.textContent = text;node.hidden = !text;}}
   function render(){
     const d = detail;
-    dialog.querySelector("#readerContent").innerHTML = `<section class="reader-meta"><h3>${esc(d.subject)}</h3><dl><dt>De</dt><dd>${esc(d.from)}</dd><dt>Para</dt><dd>${esc(d.to || "Não informado")}</dd>${d.cc ? `<dt>Cópia</dt><dd>${esc(d.cc)}</dd>`:""}<dt>Recebido</dt><dd>${esc(new Date(d.receivedAt).toLocaleString("pt-BR",{timeZone:"America/Porto_Velho"}))}</dd></dl></section><div class="reader-tabs"><button type="button" data-reader-mode="html" aria-pressed="${Boolean(d.html)}" ${d.html ? "":"disabled"}>Formatado</button><button type="button" data-reader-mode="text" aria-pressed="${!d.html}">Texto</button><button type="button" data-reader-copy>Copiar texto</button></div><div class="reader-body"><iframe title="Texto formatado do e-mail" sandbox referrerpolicy="no-referrer" ${d.html ? "":"hidden"}></iframe><pre ${d.html ? "hidden":""}></pre></div><section class="reader-attachments"><h3>Anexos (${d.attachments.length})</h3><div class="reader-files">${d.attachments.map(a => `<article class="reader-file"><strong>${esc(a.filename)}</strong><small>${esc(sizeLabel(a.size))} · ${esc(a.contentType)}</small><div class="reader-file-actions">${/^(application\/pdf|image\/(png|jpeg|gif|webp))$/.test(a.contentType) ? `<button type="button" data-reader-file="${a.id}" data-reader-action="preview">Visualizar</button>`:""}<button type="button" data-reader-file="${a.id}" data-reader-action="download">Baixar</button></div></article>`).join("") || "<p>Esta mensagem não contém anexos.</p>"}</div></section><section class="reader-preview" hidden></section>`;
+    dialog.querySelector("#readerContent").innerHTML = `<section class="reader-meta"><h3>${esc(d.subject)}</h3><dl><dt>De</dt><dd>${esc(d.from)}</dd><dt>Para</dt><dd>${esc(d.to || "Não informado")}</dd>${d.cc ? `<dt>Cópia</dt><dd>${esc(d.cc)}</dd>`:""}<dt>Recebido</dt><dd>${esc(new Date(d.receivedAt).toLocaleString("pt-BR",{timeZone:"America/Porto_Velho"}))}</dd></dl></section><div class="reader-tabs"><button type="button" data-reader-mode="html" aria-pressed="${Boolean(d.html)}" ${d.html ? "":"disabled"}>Formatado</button><button type="button" data-reader-mode="text" aria-pressed="${!d.html}">Texto</button><button type="button" data-reader-copy>Copiar texto</button>${typeof window.scirCreateRecordFromEmail === "function" ? '<button type="button" data-reader-create-record>Criar registro</button>' : ""}</div><div class="reader-body"><iframe title="Texto formatado do e-mail" sandbox referrerpolicy="no-referrer" ${d.html ? "":"hidden"}></iframe><pre ${d.html ? "hidden":""}></pre></div><section class="reader-attachments"><h3>Anexos (${d.attachments.length})</h3><div class="reader-files">${d.attachments.map(a => `<article class="reader-file"><strong>${esc(a.filename)}</strong><small>${esc(sizeLabel(a.size))} · ${esc(a.contentType)}</small><div class="reader-file-actions">${/^(application\/pdf|image\/(png|jpeg|gif|webp))$/.test(a.contentType) ? `<button type="button" data-reader-file="${a.id}" data-reader-action="preview">Visualizar</button>`:""}<button type="button" data-reader-file="${a.id}" data-reader-action="download">Baixar</button></div></article>`).join("") || "<p>Esta mensagem não contém anexos.</p>"}</div></section><section class="reader-preview" hidden></section>`;
     dialog.querySelector("pre").textContent = d.text || "Mensagem sem versão em texto. Consulte a visualização formatada.";
     dialog.querySelector(".reader-body iframe").srcdoc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; form-action 'none'; base-uri 'none'"><style>body{font:16px/1.6 system-ui;color:#183454;padding:12px;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%;display:block;overflow-x:auto}td,th{padding:6px;border:1px solid #dce5ef}pre{white-space:pre-wrap}blockquote{margin:12px 0;padding-left:14px;border-left:3px solid #cbd8e8}</style></head><body>${d.html || ""}</body></html>`;
     status("");
@@ -212,11 +212,19 @@
   document.addEventListener("click",event => {
     const trigger=event.target.closest("[data-email-open]");
     if(trigger)open({eventKey:decodeURIComponent(trigger.dataset.emailOpen)});
+    const linked=event.target.closest("[data-email-target]");
+    if(linked){try{open(JSON.parse(decodeURIComponent(linked.dataset.emailTarget)));}catch{}}
   });
   dialog.addEventListener("click",async event => {
     const button=event.target.closest("button");if(!button)return;
     if(button.hasAttribute("data-reader-close"))window.scirCloseEmailReader();
     if(button.hasAttribute("data-reader-retry"))open(currentTarget);
+    if(button.hasAttribute("data-reader-create-record") && detail){
+      const target = {...currentTarget};
+      window.scirCreateRecordFromEmail({eventKey:target.eventKey || "", target,
+        subject:detail.subject, from:detail.from, receivedAt:detail.receivedAt});
+      return;
+    }
     if(button.hasAttribute("data-reader-copy")){
       try{await navigator.clipboard.writeText(`${detail.subject}\nDe: ${detail.from}\n\n${detail.text || ""}`);status("Texto copiado.");setTimeout(() => status(""),2000);}
       catch{status("Não foi possível copiar automaticamente. Selecione o texto na aba Texto.");}

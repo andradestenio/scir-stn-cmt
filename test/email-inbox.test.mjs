@@ -178,3 +178,29 @@ test('postal-mime decodifica e-mail com acentos e anexo no formato do leitor', a
   assert.match(parsed.text,/Solicitação/);
   assert.equal(Buffer.from(new Uint8Array(parsed.attachments[0].content)).toString(),'%PDF-1.4');
 });
+
+test('e-mail vira registro vinculado e e-mails sem resposta geram alerta e tempo médio', () => {
+  const html = fs.readFileSync(new URL('index.html',root),'utf8');
+  assert.match(html,/window\.scirCreateRecordFromEmail = function/);
+  assert.match(html,/data-email-create-record=/);
+  assert.match(html,/sourceEmail: pendingRecordEmailLink/);
+  assert.match(html,/id="recordEmailLinkNotice"/);
+  assert.match(html,/updateSingleEmailStatus\(linkedEmail\.eventKey, "read"\)/);
+  assert.match(html,/const EMAIL_OVERDUE_MINUTES = 30;/);
+  assert.match(html,/setInterval\(checkOverdueEmails, 60 \* 1000\)/);
+  assert.match(html,/averageResponseMinutes:averageEmailHandledMinutes\(items\)/);
+  assert.match(html,/id="shiftEmailAverageTime"/);
+  const reader = fs.readFileSync(new URL('assets/email-reader.js',root),'utf8');
+  assert.match(reader,/data-reader-create-record/);
+  assert.match(reader,/data-email-target/);
+});
+
+test('publicação protegida por testes e Node fixo', () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL('package.json',root),'utf8'));
+  assert.equal(pkg.engines.node,'22.x');
+  assert.equal(pkg.dependencies['sanitize-html'],'2.17.0');
+  const config = JSON.parse(fs.readFileSync(new URL('vercel.json',root),'utf8'));
+  assert.match(config.ignoreCommand,/npm test/);
+  assert.ok(config.ignoreCommand.length <= 256, 'a Vercel limita o ignoreCommand a 256 caracteres');
+  assert.ok(fs.existsSync(new URL('.github/workflows/testes.yml',root)));
+});
