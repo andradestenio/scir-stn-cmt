@@ -8,6 +8,11 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.17.1 — diagnóstico do servidor de e-mail
+
+- Botão **Diagnosticar servidor** na Caixa de entrada: testa variáveis, banco, senha protegida, DNS, porta 993, certificado e login IMAP, e mostra em qual passo para.
+- Falhas inesperadas da função passam a responder com o motivo, em vez de um erro 500 vazio.
+
 ### Versão 1.17.0 — leitura de e-mails e Caixa de entrada
 
 - Corrige o “Não foi possível carregar o e-mail”: funções na região São Paulo (`gru1`), limite de 12 s para conectar ao Zimbra e erro real exibido (senha, rede, DNS, certificado).

@@ -64,6 +64,26 @@
       render();
     }
   }
+  async function runDiagnosis(){
+    const box = $("inboxDiagnoseReport"), button = $("inboxDiagnose");
+    if(!box) return;
+    box.hidden = false; box.innerHTML = "<p>Testando a conexão do servidor do SCIR com o Zimbra… (até 1 minuto)</p>";
+    if(button) button.disabled = true;
+    try{
+      const response = await fetch("/api/email-message?diagnose=1",{credentials:"same-origin",cache:"no-store"});
+      const body = await response.json().catch(() => null);
+      if(!body) throw new Error(`Erro ${response.status}: a função da Vercel quebrou antes de responder (o diagnóstico não chegou a rodar).`);
+      if(!response.ok) throw new Error(body.error || `Erro ${response.status}`);
+      const icon = ok => ok === true ? "✅" : ok === false ? "❌" : "⏸️";
+      box.innerHTML = `<p class="inbox-diagnose-summary ${body.ok ? "ok" : "error"}"><strong>${esc(body.summary)}</strong></p>
+        <ol>${body.steps.map(step => `<li><span aria-hidden="true">${icon(step.ok)}</span> <strong>${esc(step.name)}</strong> — ${esc(step.detail)}${Number.isFinite(step.ms) ? ` <small>(${step.ms} ms)</small>` : ""}</li>`).join("")}</ol>
+        <p class="inbox-diagnose-hint">Tire um print desta lista se precisar de ajuda. Ela não mostra senhas nem conteúdo de e-mails.</p>`;
+    }catch(error){
+      box.innerHTML = `<p class="inbox-diagnose-summary error"><strong>${esc(error.message)}</strong></p>`;
+    }finally{
+      if(button) button.disabled = false;
+    }
+  }
   function open(index){
     const m = messages[index];
     if(!m) return;
@@ -77,6 +97,7 @@
   }
   document.addEventListener("DOMContentLoaded",() => {
     $("inboxRefresh")?.addEventListener("click",load);
+    $("inboxDiagnose")?.addEventListener("click",runDiagnosis);
     $("inboxSearch")?.addEventListener("input",render);
     $("inboxOnlyUnread")?.addEventListener("change",render);
     $("inboxList")?.addEventListener("click",event => {

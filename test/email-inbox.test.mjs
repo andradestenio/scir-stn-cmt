@@ -90,3 +90,38 @@ test('caixa de entrada e leitura pelo conector estão integradas à interface', 
   assert.doesNotMatch(background,/method:\s*"(POST|PUT|DELETE)"/, 'o conector não pode alterar o e-mail');
   assert.match(background,/sender\.url\.startsWith\("https:\/\/scir-stn-cmt\.vercel\.app\/"\)/);
 });
+
+test('diagnóstico aponta exatamente o passo que falhou e não expõe a senha', async () => {
+  const {diagnoseZimbra} = await import('../lib/zimbra-diagnostics.js');
+  const env = {SUPABASE_URL:'u', SUPABASE_SECRET_KEY:'k', SESSION_SECRET:'s', VERCEL_REGION:'gru1'};
+  const base = {env, getIntegration:async()=>({password_ciphertext:'c'}), decrypt:()=> 'senha-secreta',
+    lookup:async()=>({address:'200.1.2.3'}), tlsCheck:async()=> 'certificado válido'};
+  const blocked = await diagnoseZimbra({...base,
+    tcp:async()=>{throw Object.assign(new Error('porta 993 sem resposta'),{code:'ETIMEDOUT'});},
+    connect:async()=>{throw new Error('não deveria chegar aqui');}});
+  assert.equal(blocked.ok,false);
+  assert.match(blocked.summary,/Conexão TCP/);
+  assert.equal(blocked.steps.at(-1).ok,null);
+  assert.doesNotMatch(JSON.stringify(blocked),/senha-secreta/);
+  const wrongPassword = await diagnoseZimbra({...base, tcp:async()=> 'aberta',
+    connect:async()=>{throw Object.assign(new Error('Command failed'),{authenticationFailed:true, responseText:'AUTHENTICATIONFAILED'});}});
+  assert.match(wrongPassword.steps.at(-1).detail,/recusou a senha/);
+  const good = await diagnoseZimbra({...base, tcp:async()=> 'aberta',
+    connect:async()=>({client:{usable:false}, mailbox:{exists:12}})});
+  assert.equal(good.ok,true);
+  const missing = await diagnoseZimbra({...base, env:{}});
+  assert.match(missing.steps[0].detail,/SUPABASE_URL/);
+});
+
+test('falha assíncrona inesperada vira resposta JSON com o motivo, nunca 500 vazio', async () => {
+  const handler = createEmailMessageHandler({authorize:()=>true,
+    list:()=> new Promise(()=>{ setTimeout(()=>{ throw Object.assign(new Error('socket hang up'),{code:'ECONNRESET'}); },5); })});
+  const res = response();
+  const listeners = process.listeners('uncaughtException');
+  process.removeAllListeners('uncaughtException'); // evita que o runner de testes trate o erro
+  handler({method:'GET',url:'/api/email-message?list=inbox'},res);
+  await new Promise(r=>setTimeout(r,50));
+  listeners.forEach(l=>process.on('uncaughtException',l));
+  assert.equal(res.statusCode,500);
+  assert.match(JSON.parse(res.body).error,/ECONNRESET socket hang up/);
+});

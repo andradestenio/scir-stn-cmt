@@ -31,3 +31,7 @@
 .inbox-meta{font-size:13px;color:#51647b;text-align:right;white-space:nowrap}.inbox-clip{margin-left:6px}
 .inbox-empty{padding:24px;text-align:center;color:#6b7280;background:white;border-radius:14px;border:1px dashed #d1d5db}
 @media(max-width:600px){.inbox-item{grid-template-columns:1fr}.inbox-meta{text-align:left}}
+.inbox-diagnose-report{background:white;border:1px solid #dce5ef;border-radius:14px;padding:14px 18px;margin-bottom:14px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.inbox-diagnose-report ol{margin:8px 0;padding-left:20px}.inbox-diagnose-report li{margin:4px 0}
+.inbox-diagnose-summary{margin:0 0 6px}.inbox-diagnose-summary.ok{color:#1d5d3a}.inbox-diagnose-summary.error{color:#8a1f1a}
+.inbox-diagnose-hint{color:#6b7280;margin:8px 0 0;font-size:13px}
