@@ -6,7 +6,7 @@ const root = new URL("../",import.meta.url);
 const html = fs.readFileSync(new URL("index.html",root),"utf8");
 
 test("a versão atual mantém o cabeçalho institucional do SBAR",() => {
-  assert.match(html,/const SCIR_VERSION = "1\.20\.0"/);
+  assert.match(html,/const SCIR_VERSION = "1\.20\.1"/);
   assert.match(html,/class="sbar-report-logo"/);
   assert.match(html,/class="sbar-detail-logo"/);
   assert.match(html,/RELATÓRIO DETALHADO DO PLANTÃO/);
@@ -48,7 +48,7 @@ test("o relatório detalhado segue continuamente e mantém cartões arredondados
 test("o encerramento e o rodapé seguem o texto e a disposição aprovados",() => {
   assert.match(html,/Encerramento do plantão/);
   assert.match(html,/Pendências e encaminhamentos revisados\. Favor, confirmar as vagas sinalizadas no censo atualizado e acompanhar os registros de pendências\./);
-  assert.match(html,/function sbarRegulatorFooterHtml\(issueDate="", issueTime=""\)/);
-  assert.match(html,/\$\{sbarRegulatorFooterHtml\(generatedDate, generatedTime\)\}/);
+  assert.match(html,/function sbarRegulatorFooterHtml\(issueDate="", issueTime="", info=regulatorInfoFor\(\)\)/);
+  assert.match(html,/\$\{sbarRegulatorFooterHtml\(generatedDate, generatedTime, shift\.professional \? regulatorInfoFor\(reportState\) : REGULATOR_INFO\)\}/);
   assert.match(html,/\.regulator-footer-issued\{text-align:right/);
 });

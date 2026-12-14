@@ -8,6 +8,10 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.20.1 — documentos com o plantonista do plantão
+
+- PDFs de avaliação, exame, transferência externa, autorização e negativa, seus textos copiados e o SBAR passam a identificar o **plantonista registrado no início do plantão** (nome e CRM do campo “Plantonista”), em vez do nome e CRM fixos no código. Sem plantonista informado, mantém a identificação anterior. Layout dos documentos inalterado.
+
 ### Versão 1.20.0 — nova identidade visual (somente tela)
 
 - Fonte IBM Plex Sans hospedada no próprio site (`assets/fonts`, licença OFL): 1/l/I bem distintos, zero sem corte.
