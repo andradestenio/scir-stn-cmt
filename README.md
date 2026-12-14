@@ -8,6 +8,11 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.25.0 — resumo do e-mail no WhatsApp
+
+- Cada e-mail novo vira uma mensagem com remetente, destinatário, assunto, prévia do texto (até ~450 caracteres) e nomes dos anexos. Com mais de 5 de uma vez, os demais chegam numa lista única.
+- O CallMeBot só envia texto: os arquivos anexos não são enviados (o conector 1.3 lê apenas os nomes deles).
+
 ### Versão 1.24.0 — aviso de e-mail no WhatsApp
 
 - O servidor do SCIR não alcança o Zimbra (logs: tempo esgotado nas portas 993 e 443 — a SESAU bloqueia acessos de fora). Por isso quem vigia o e-mail é o **conector do Chrome 1.2**, no computador do NIR: a cada minuto confere o webmail e informa ao SCIR só remetente e horário dos e-mails novos.

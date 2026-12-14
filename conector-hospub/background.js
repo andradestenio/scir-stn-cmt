@@ -177,13 +177,15 @@ async function zimbraJson(path){
 
 function summarizeZimbraMessage(m){
   const from = (m.e || []).filter(e => e.t === "f").map(e => e.p ? `${e.p} <${e.a}>` : e.a).join(", ");
+  const to = (m.e || []).filter(e => e.t === "t" || e.t === "c").map(e => e.p ? `${e.p} <${e.a}>` : e.a);
   const flags = String(m.f || "");
   return {
     zimbraId:String(m.id),
     messageId:m.mid ? String(m.mid) : "",
     from:from || "Remetente não identificado",
+    to,
     subject:m.su || "Sem assunto",
-    preview:String(m.fr || "").slice(0,200),
+    preview:String(m.fr || "").slice(0,1200),
     receivedAt:new Date(Number(m.d) || Date.now()).toISOString(),
     size:Number(m.s || 0),
     unread:flags.includes("u"),
@@ -238,8 +240,9 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
 
 // ───────────── Aviso de e-mail no WhatsApp (versão 1.2) ─────────────
 // A cada minuto confere o webmail deste Chrome e informa ao SCIR apenas os e-mails
-// novos (remetente e horário — nunca assunto ou conteúdo). O servidor decide se avisa:
-// só com o plantão do login principal aberto. A chave do WhatsApp fica no servidor.
+// novos com um resumo (remetente, destinatários, assunto, prévia e nomes dos anexos).
+// O servidor decide se avisa: só com o plantão do login principal aberto.
+// A chave do WhatsApp fica no servidor; os arquivos anexos não saem deste computador.
 const SCIR_RELAY_URL = "https://scir-stn-cmt.vercel.app/api/whatsapp-relay";
 const WEBMAIL_WATCH_ALARM = "scir-webmail-watch";
 const MAX_SEEN_IDS = 500;
@@ -270,6 +273,57 @@ async function postToRelay(token, payload){
 }
 
 let webmailWatchRunning = false;
+function decodeMimeWords(value){
+  return String(value || "").replace(/=\?([^?]+)\?([bqBQ])\?([^?]*)\?=/g,(whole,charset,enc,text) => {
+    try{
+      const bytes = enc.toUpperCase() === "B"
+        ? Uint8Array.from(atob(text), c => c.charCodeAt(0))
+        : Uint8Array.from(text.replace(/_/g," ").replace(/=([0-9a-f]{2})/gi,(x,h) => String.fromCharCode(parseInt(h,16))), c => c.charCodeAt(0));
+      return new TextDecoder(charset).decode(bytes);
+    }catch{return whole;}
+  }).replace(/\?=\s+=\?/g,"");
+}
+
+// Nomes dos anexos a partir do cabeçalho de cada parte MIME (só os nomes; os arquivos ficam aqui).
+function attachmentNamesFromRaw(text){
+  const names = [];
+  const re = /(?:filename\*?|name\*?)\s*=\s*(?:"([^"]+)"|([^;\r\n]+))/gi;
+  const continued = {};
+  let match;
+  while((match = re.exec(text))){
+    const key = match[0].split("=")[0].trim().toLowerCase();
+    let value = (match[1] || match[2] || "").trim();
+    if(key.endsWith("*")){
+      const parts = /^([^']*)'[^']*'(.*)$/.exec(value);
+      try{ value = parts ? decodeURIComponent(parts[2]) : decodeURIComponent(value); }catch{}
+    }
+    value = decodeMimeWords(value).trim();
+    if(value && !continued[value.toLowerCase()]){ continued[value.toLowerCase()] = true; names.push(value); }
+  }
+  // filename*0= / filename*1= (nomes longos divididos)
+  const pieces = [...text.matchAll(/filename\*(\d+)\*?\s*=\s*"?([^";\r\n]+)"?/gi)];
+  if(pieces.length){
+    let joined = pieces.sort((a,b) => a[1] - b[1]).map(p => p[2]).join("");
+    const parts = /^([^']*)'[^']*'(.*)$/.exec(joined);
+    try{ joined = decodeURIComponent(parts ? parts[2] : joined); }catch{}
+    if(joined && !continued[joined.toLowerCase()]) names.push(joined);
+  }
+  return names.filter(name => !/^\d+$/.test(name)).slice(0,20);
+}
+
+async function attachmentNames(zimbraId){
+  try{
+    const response = await zimbraFetch(`/service/home/~/?auth=co&id=${encodeURIComponent(zimbraId)}`);
+    const buffer = await response.arrayBuffer();
+    // Basta ler os cabeçalhos; o corpo dos anexos é ignorado.
+    const text = new TextDecoder("latin1").decode(buffer.slice(0, Math.min(buffer.byteLength, EMAIL_MAX_BYTES)));
+    const headers = text.split(/\r?\n/).filter(line => /^(content-|\s)/i.test(line) || /name\*?\d*\*?=/i.test(line)).join("\n");
+    return attachmentNamesFromRaw(headers);
+  }catch{
+    return [];
+  }
+}
+
 async function watchWebmail(){
   if(webmailWatchRunning) return;
   webmailWatchRunning = true;
@@ -291,14 +345,21 @@ async function watchWebmail(){
     const fresh = firstRun ? [] : messages.filter(message => !seen.has(message.zimbraId));
     const nextSeen = [...new Set([...(firstRun ? [] : seenIds), ...messages.map(message => message.zimbraId)])].slice(-MAX_SEEN_IDS);
     await chrome.storage.local.set({seenIds:nextSeen, lastWatchAt:new Date().toISOString()});
-    await postToRelay(relayToken, {
-      webmailOk:true,
-      messages:fresh.map(message => ({
+    const detailed = [];
+    for(const message of fresh.slice(0,10)){
+      detailed.push({
         id:message.messageId || `zimbra:${message.zimbraId}`,
         sender:message.from,
+        to:message.to,
+        subject:message.subject,
+        preview:message.preview,
+        hasAttachments:message.hasAttachments,
+        attachments:message.hasAttachments ? await attachmentNames(message.zimbraId) : [],
         receivedAt:message.receivedAt
-      }))
-    });
+      });
+    }
+    for(const message of fresh.slice(10)) detailed.push({id:message.messageId || `zimbra:${message.zimbraId}`, sender:message.from, subject:message.subject, receivedAt:message.receivedAt});
+    await postToRelay(relayToken, {webmailOk:true, messages:detailed});
   }finally{
     webmailWatchRunning = false;
   }

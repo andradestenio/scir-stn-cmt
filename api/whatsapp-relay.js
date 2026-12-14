@@ -3,7 +3,7 @@ import {requireAuth} from "../lib/auth.js";
 import {getState, getControlRow, putControlRow} from "../lib/supabase.js";
 import {
   WHATSAPP_CONTROL_ID, whatsappSettings, relayToken, relayTokenMatches,
-  composeWhatsappText, sendWhatsapp, selectMessagesToNotify, rememberSent
+  composeWhatsappText, planWhatsappMessages, sendWhatsapp, selectMessagesToNotify, rememberSent
 } from "../lib/whatsapp.js";
 
 // GET  ?config=1  (login principal) → token do conector e situação da configuração
@@ -36,7 +36,7 @@ export function createWhatsappRelayHandler({
         // Registra antes de enviar: na dúvida, prefere não repetir o aviso.
         await writeControl({...control, sent:rememberSent(control.sent, selected.map(m => m.id)), lastAttemptAt:new Date().toISOString()});
         try{
-          await send(composeWhatsappText(selected), {settings:config});
+          for(const text of planWhatsappMessages(selected)) await send(text, {settings:config});
           await writeControl({...control, sent:rememberSent(control.sent, selected.map(m => m.id)), lastSentAt:new Date().toISOString(), lastError:null});
           return json(res,200,{sent:selected.length, reason:"ok"});
         }catch(error){

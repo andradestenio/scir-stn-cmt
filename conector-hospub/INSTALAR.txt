@@ -1,9 +1,13 @@
 SCIR — CONECTOR HOSPUB E E-MAIL
-Versão 1.2.0
+Versão 1.3.0
 
-NOVO NA 1.2.0: aviso no WhatsApp. Com o Chrome aberto e logado no webmail, o
+NOVO NA 1.3.0: o aviso no WhatsApp traz um resumo de cada e-mail (remetente,
+destinatário, assunto, prévia do texto e nomes dos anexos). Os arquivos
+anexos não saem deste computador.
+
+DESDE A 1.2.0: aviso no WhatsApp. Com o Chrome aberto e logado no webmail, o
 conector confere a caixa do NIR a cada minuto e avisa o SCIR dos e-mails novos
-(só remetente e horário). O SCIR envia o WhatsApp durante o plantão do login
+(resumo de cada e-mail). O SCIR envia o WhatsApp durante o plantão do login
 principal. Ativação: abra o SCIR no login principal neste Chrome. Um "!" vermelho
 no ícone do conector indica que é preciso entrar no webmail.
 

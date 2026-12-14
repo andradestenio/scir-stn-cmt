@@ -24,12 +24,24 @@ async function relay(handler, messages, token=relayToken()){
 }
 const open = {id:"s1",status:"EM ANDAMENTO",startedAt:"2026-12-14T11:00:00Z"};
 
-test("mensagem traz só o remetente e o horário, nunca o assunto", () => {
-  const text = composeWhatsappText([{sender:"UTI CEREL CEREL <uticerel4@gmail.com>", subject:"Re: MANOEL MESSIAS", receivedAt:"2026-12-14T18:52:00Z"}]);
-  assert.match(text,/Novo e-mail de UTI CEREL CEREL às 14h52/);
-  assert.doesNotMatch(text,/MANOEL|gmail/);
+test("resumo traz remetente, destinatário, assunto, prévia e anexos", async () => {
+  const {composeEmailSummary, planWhatsappMessages} = await import("../lib/whatsapp.js");
+  const text = composeEmailSummary({sender:"UTI CEREL CEREL <uticerel4@gmail.com>", to:["NIR CEMETRON <nir@sesau.ro.gov.br>"], subject:"Re: vaga UTI", preview:"Segue a vaga liberada para o leito 4.", attachments:["laudo.pdf","exames.jpg"], receivedAt:"2026-12-14T18:52:00Z"});
+  assert.match(text,/Novo e-mail no NIR\* · 14h52/);
+  assert.match(text,/\*De:\* UTI CEREL CEREL/);
+  assert.match(text,/\*Para:\* NIR CEMETRON/);
+  assert.match(text,/\*Assunto:\* Re: vaga UTI/);
+  assert.match(text,/leito 4/);
+  assert.match(text,/Anexos \(2\):\* laudo\.pdf, exames\.jpg/);
+  assert.doesNotMatch(text,/gmail/);
+  const long = composeEmailSummary({sender:"A",subject:"x",preview:"palavra ".repeat(200),receivedAt:"2026-12-14T12:00:00Z"});
+  assert.ok(long.length < 800);
   assert.equal(senderLabel("crue@sesau.ro.gov.br"),"crue@sesau.ro.gov.br");
-  assert.match(composeWhatsappText([{sender:"A <a@x>",receivedAt:"2026-12-14T12:00:00Z"},{sender:"B <b@x>",receivedAt:"2026-12-14T12:01:00Z"}]),/2 novos e-mails \(de: A, B\)/);
+  const many = Array.from({length:7},(_,i) => ({sender:`S${i} <s@x>`,subject:`Assunto ${i}`,receivedAt:"2026-12-14T12:00:00Z"}));
+  const plan = planWhatsappMessages(many);
+  assert.equal(plan.length,6);
+  assert.match(plan[5],/2 novos e-mails no NIR\*\n• S5: Assunto 5\n• S6: Assunto 6/);
+  assert.match(composeWhatsappText([many[0],many[1]]),/2 novos e-mails/);
 });
 
 test("só avisa com plantão aberto, só depois do início e sem repetir", async () => {

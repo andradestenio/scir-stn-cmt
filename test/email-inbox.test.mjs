@@ -92,7 +92,9 @@ test('caixa de entrada e leitura pelo conector estão integradas à interface', 
   assert.equal((background.match(/method:\s*"(POST|PUT|DELETE)"/g) || []).length, 1, 'o único envio é o aviso ao SCIR');
   assert.match(background,/fetch\(SCIR_RELAY_URL, \{\n      method:"POST"/);
   const relayPayload = background.slice(background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true'), background.indexOf('}finally{', background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true')));
-  assert.doesNotMatch(relayPayload,/subject|preview/, 'o aviso ao SCIR não leva assunto nem trecho do e-mail');
+  assert.match(background,/subject:message\.subject,\n\s+preview:message\.preview/, 'o aviso leva assunto e prévia para o resumo');
+  const watch = background.slice(background.indexOf('async function attachmentNames'), background.indexOf('chrome.alarms.onAlarm'));
+  assert.doesNotMatch(watch,/toBase64|raw:/, 'os arquivos anexos não são enviados ao SCIR, só os nomes');
   assert.match(background,/sender\.url\.startsWith\("https:\/\/scir-stn-cmt\.vercel\.app\/"\)/);
 });
 
