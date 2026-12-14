@@ -8,6 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.21.0 — estatística ao vivo e visual mais leve
+
+- **Estatística conta o plantão em andamento sempre:** ao abrir a aba e a cada minuto com ela aberta, confere a versão mais recente na nuvem (somente leitura) e inclui registros salvos em outro computador. Nunca substitui os dados nem os formulários da tela. O plantão aberto prevalece sobre uma cópia arquivada com o mesmo id.
+- **Painel “Plantão em andamento — agora”:** registros (com média dos plantões encerrados nos últimos 30 dias), pendências, transferências aguardando, decisões, avaliações/exames, e-mails sem resposta, tempo médio de resposta, duração do plantão e último registro.
+- **Novos indicadores no resumo executivo:** tempo médio de resposta a e-mails e horário de pico das solicitações.
+- **Visual mais leve:** menos negrito, censo e totais com cabeçalhos claros, indicadores sem maiúsculas nem enfeites, e-mail atrasado só com faixa lateral. Funções e PDFs inalterados.
+
 ### Versão 1.20.1 — documentos com o plantonista do plantão
 
 - PDFs de avaliação, exame, transferência externa, autorização e negativa, seus textos copiados e o SBAR passam a identificar o **plantonista registrado no início do plantão** (nome e CRM do campo “Plantonista”), em vez do nome e CRM fixos no código. Sem plantonista informado, mantém a identificação anterior. Layout dos documentos inalterado.

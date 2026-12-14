@@ -13,6 +13,7 @@
 
 
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url("/assets/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url("/assets/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url("/assets/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:700;font-display:swap;src:url("/assets/fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2")}
 
@@ -234,4 +235,75 @@
   @media (prefers-reduced-motion:reduce){
     *{transition:none!important}
   }
+}
+
+/* ───── Versão mais leve (1.21) ─────
+   Menos negrito, menos blocos escuros, sem enfeites. Mesma identidade. */
+@media screen{
+  :root{--line:#e3e8ee}
+  body{color:#1c2b42}
+
+  /* Peso tipográfico: títulos 600, rótulos 500 */
+  h1,h2,h3,h4,.panel h3,.topbar h2{font-weight:600}
+  .topbar h2{font-size:26px}
+  .panel h3{font-size:18px}
+  label,.stat .label,.statistics-kpi span{font-weight:500}
+  strong,b{font-weight:600}
+  nav button,nav .sidebar-link{font-weight:500}
+  nav button.active{font-weight:600}
+
+  /* Superfícies: borda clara, sombra quase imperceptível */
+  .panel{border-color:var(--line);box-shadow:none}
+  .stat,.shift-chip,.statistics-card,.statistics-kpi,.statistics-live-metric,
+  .statistics-mini-kpi,.statistics-census-card,.statistics-bed-summary-card,
+  .data-security-card,.hospub-summary-card{border-color:var(--line);box-shadow:none}
+
+  /* Menu lateral um pouco mais leve */
+  aside{background:#0e2545}
+  nav button,nav .sidebar-link{color:#d3deec}
+
+  /* Contadores: faixa fina, sem degradê */
+  .stat:has(#countYellow),.stat:has(#countTransfer),.stat:has(#countBlue),
+  .stat:has(#countGreen),.stat:has(#countRed){border-top-width:4px;background:#fff}
+  .stat .value,.dashboard-record-stats .stat .value{font-weight:600}
+  .total-records-stat{background:#f3f6fa!important;border-color:var(--line)!important}
+  .total-records-stat .label{color:var(--muted)!important}
+  .total-records-stat .value{color:var(--navy)!important}
+
+  /* Censo: cabeçalhos claros no lugar dos blocos azul-escuros */
+  .bed-census-overview-card{border-color:var(--line)}
+  .bed-census-overview-card h4{background:#f3f6fa;color:var(--navy);font-weight:600;border-bottom:1px solid var(--line)}
+  .bed-census-overview-table th{text-transform:none;letter-spacing:0;font-weight:600;font-size:12.5px;color:#5a6b80;background:#fff}
+  .bed-census-overview-table tfoot td{text-transform:none;font-weight:600;background:#f7f9fb;border-top:1px solid #cfd8e3}
+  .hospub-total-number{background:#eef3f9;border-color:#d4deea;color:var(--navy);font-weight:600}
+  .bed-census-grand-total{font-weight:500}
+  .bed-census-grand-total strong{background:#eef3f9;color:var(--navy);border:1px solid #d4deea;font-weight:600}
+
+  /* Indicadores da estatística: sem maiúsculas, sem círculos, faixa fina */
+  .statistics-kpi{background:#fff;border-top-width:3px}
+  .statistics-kpi::after{display:none}
+  .statistics-kpi span,.statistics-bed-summary-card span,.statistics-latest-metric span{
+    text-transform:none;font-size:13px;letter-spacing:0;color:#5a6b80}
+  .statistics-kpi strong{font-weight:600;font-size:28px}
+  .statistics-kpi small{font-size:12px}
+  .statistics-bed-summary-card{background:#fff;border-top-width:3px}
+  .statistics-card-tag,#statisticsSourceTag{font-weight:600;text-transform:none;letter-spacing:0;font-size:12px}
+  .statistics-card h4{font-weight:600}
+  .statistics-live-metric strong{font-weight:600}
+
+  /* Tabela de registros: cabeçalho mais discreto */
+  .records-table th{font-weight:600;border-bottom-width:1px;border-bottom-color:#c9d4e0}
+  .type-cell{font-weight:600}
+
+  /* E-mail atrasado: só faixa lateral vermelha, cartão claro */
+  .email-notification-item.overdue{background:#fff;box-shadow:inset 4px 0 0 #d9534f}
+  .email-notification-item.pending{background:#fffdf5}
+  .email-summary-tag{font-weight:500}
+  .email-summary-tag strong{font-weight:700}
+
+  /* Etiquetas de status mais finas */
+  .email-status-tag,.status-pill,.shift-status{font-weight:600;letter-spacing:0}
+
+  /* Censo: "Não informado" em uma linha só */
+  .bed-availability-tag.not-informed,.bed-available-list.empty{white-space:nowrap;font-weight:500;font-size:12px}
 }
