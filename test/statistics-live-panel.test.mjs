@@ -35,3 +35,10 @@ test("tela de estatística objetiva, em tempo real e com relatório para a gest�
   const report = html.slice(html.indexOf("function buildManagementReportHtml"), html.indexOf("async function openManagementReport"));
   assert.doesNotMatch(report,/record\.patient\b/, "o relatório gerencial não usa nome de paciente");
 });
+
+test("relatório para a gestão traz gráficos legíveis impressos e sem depender só da cor", () => {
+  for(const fn of ["managementBars","managementColumns","managementDecisionBar"]) assert.match(html,new RegExp(`function ${fn}\\(`));
+  for(const title of ["Demanda por dia","Registros por tipo","Origem da solicitação","Perfil dos pacientes","Principais unidades de origem","Principais destinos","Por plantonista","Solicitações por hora do dia"]) assert.match(html,new RegExp(`"${title}"`));
+  assert.match(html,/repeating-linear-gradient\(135deg,#d9534f/, "negativas com hachura");
+  assert.match(html,/class="hbar-value"/, "valor escrito ao lado de cada barra");
+});

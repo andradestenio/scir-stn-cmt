@@ -8,6 +8,10 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.23.1 — gráficos no relatório para a gestão
+
+- O relatório passa a ter gráficos: demanda por dia, registros por tipo (cores dos módulos), decisões regulatórias (negativas com hachura), origem da solicitação, perfil, unidades de origem, destinos, turno, plantonista e solicitações por hora do dia (pico destacado). Cada barra traz nome, quantidade e percentual escritos, legíveis impressos e por quem tem daltonismo.
+
 ### Versão 1.23.0 — estatística objetiva, em tempo real e relatório para a gestão
 
 - Atualização automática a cada 20 segundos com a aba aberta e ao voltar para ela; indicador “Ao vivo” com o horário da última conferência.

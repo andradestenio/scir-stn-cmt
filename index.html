@@ -3882,7 +3882,7 @@
   }
   const BACKUP_FORMAT = "scir-nir-cemetron-backup";
   const BACKUP_VERSION = 1;
-  const SCIR_VERSION = "1.23.0";
+  const SCIR_VERSION = "1.23.1";
   const HOSPUB_APP_SOURCE = "scir-hospub-app-v1";
   const HOSPUB_CONNECTOR_SOURCE = "scir-hospub-connector-v1";
   const HOSPUB_POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -7877,6 +7877,57 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
   }
 
   const MANAGEMENT_MODULE_LABELS = {yellow:"Pendências", transfer:"Transferências externas", blue:"Avaliações e exames", green:"Autorizações", red:"Negativas"};
+  // Cores dos módulos (identidade do NIR). Verde/vermelho se confundem em daltonismo e o
+  // amarelo é claro: por isso todo gráfico traz nome e valor escritos, negativas têm hachura
+  // e barras amarelas ganham contorno.
+  const MANAGEMENT_MODULE_COLORS = {yellow:"#f6c945", transfer:"#8b5cf6", blue:"#4f8edc", green:"#4caf72", red:"#d9534f"};
+  const MANAGEMENT_INK = "#1a3d68";
+
+  // Barras horizontais em HTML: rótulo, barra e valor (com %), legíveis impressas.
+  function managementBars(title, entries, total, {limit=8, colorFor=null, subtitle=""}={}){
+    if(!entries.length) return `<section class="chart"><h2>${escapeHtml(title)}</h2><p class="empty">Sem dados no período.</p></section>`;
+    const shown = entries.slice(0,limit);
+    const max = Math.max(1,...shown.map(([,count]) => count));
+    return `<section class="chart"><h2>${escapeHtml(title)}</h2>${subtitle ? `<p class="note">${escapeHtml(subtitle)}</p>` : ""}<div class="hbars">${
+      shown.map(([label,count,key]) => {
+        const color = colorFor ? colorFor(key ?? label) : MANAGEMENT_INK;
+        const outline = color === MANAGEMENT_MODULE_COLORS.yellow ? "box-shadow:inset 0 0 0 1px #b8891a;" : "";
+        return `<div class="hbar"><span class="hbar-label">${escapeHtml(label)}</span><span class="hbar-track"><span class="hbar-fill" style="width:${Math.max(2,(count / max) * 100).toFixed(1)}%;background:${color};${outline}"></span></span><span class="hbar-value">${count}${total ? ` <small>${statisticsFormatNumber(statisticsPercent(count,total),0)}%</small>` : ""}</span></div>`;
+      }).join("")
+    }</div>${entries.length > limit ? `<p class="note">Mostrando os ${limit} principais de ${entries.length}.</p>` : ""}</section>`;
+  }
+
+  // Colunas verticais em SVG (demanda por dia, faixa horária). Rótulos seletivos.
+  function managementColumns(title, entries, {subtitle="", highlightMax=true, labelEvery=1}={}){
+    if(!entries.some(([,count]) => count)) return `<section class="chart wide"><h2>${escapeHtml(title)}</h2><p class="empty">Sem dados no período.</p></section>`;
+    const width = 760, height = 190, top = 22, bottom = 26, left = 8, right = 8;
+    const plotH = height - top - bottom;
+    const max = Math.max(1,...entries.map(([,count]) => count));
+    const slot = (width - left - right) / entries.length;
+    const barW = Math.max(3, Math.min(34, slot - 2));
+    const maxIndex = entries.findIndex(([,count]) => count === max);
+    const labelAll = entries.length <= 24;
+    const bars = entries.map(([label,count],index) => {
+      const h = count ? Math.max(2,(count / max) * plotH) : 0;
+      const x = left + index * slot + (slot - barW) / 2;
+      const y = top + plotH - h;
+      const isMax = highlightMax && index === maxIndex;
+      const value = count && (labelAll || isMax) ? `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="v${isMax ? " max" : ""}">${count}</text>` : "";
+      const tick = index % labelEvery === 0 ? `<text x="${(x + barW / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" class="t">${escapeHtml(label)}</text>` : "";
+      return `${h ? `<path d="M${x.toFixed(1)},${(top + plotH).toFixed(1)} V${(y + 3).toFixed(1)} q0,-3 3,-3 H${(x + barW - 3).toFixed(1)} q3,0 3,3 V${(top + plotH).toFixed(1)} Z" fill="${isMax ? "#0e2545" : MANAGEMENT_INK}" opacity="${isMax ? 1 : .78}"/>` : ""}${value}${tick}`;
+    }).join("");
+    return `<section class="chart wide"><h2>${escapeHtml(title)}</h2>${subtitle ? `<p class="note">${escapeHtml(subtitle)}</p>` : ""}<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(title)}"><line x1="${left}" x2="${width - right}" y1="${top + plotH}" y2="${top + plotH}" stroke="#cbd5e1"/>${bars}</svg></section>`;
+  }
+
+  // Decisões: barra única 100% com autorizações e negativas (hachura), rotuladas.
+  function managementDecisionBar(green, red){
+    const total = green + red;
+    if(!total) return `<section class="chart"><h2>Decisões regulatórias</h2><p class="empty">Sem decisões no período.</p></section>`;
+    const gp = (green / total) * 100;
+    return `<section class="chart"><h2>Decisões regulatórias</h2><p class="note">Autorizações e negativas entre as decisões concluídas.</p>
+      <div class="decision"><span class="decision-ok" style="width:${gp.toFixed(1)}%"></span><span class="decision-no" style="width:${(100 - gp).toFixed(1)}%"></span></div>
+      <div class="decision-legend"><span><i class="sw ok"></i>Autorizações <strong>${green}</strong> (${statisticsFormatNumber(gp,1)}%)</span><span><i class="sw no"></i>Negativas <strong>${red}</strong> (${statisticsFormatNumber(100 - gp,1)}%)</span></div></section>`;
+  }
 
   function managementTable(title, entries, total, {limit=10, firstColumn="Item"}={}){
     if(!entries.length) return `<section><h2>${escapeHtml(title)}</h2><p class="empty">Sem dados no período.</p></section>`;
@@ -7919,6 +7970,20 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       byProfessional.set(name, entry);
     });
     const professionalRows = [...byProfessional.entries()].sort((a,b) => b[1].records - a[1].records);
+    const dayCounts = new Map();
+    rows.forEach(({item}) => { const day = String(item.shift?.date || ""); if(day) dayCounts.set(day,(dayCounts.get(day) || 0) + 1); });
+    const demandByDay = [];
+    if(dayCounts.size){
+      const daysSorted = [...dayCounts.keys()].sort();
+      const first = new Date(`${daysSorted[0]}T12:00:00`), last = new Date(`${daysSorted[daysSorted.length - 1]}T12:00:00`);
+      for(let d = new Date(first), guard = 0; d <= last && guard < 92; d.setDate(d.getDate() + 1), guard++){
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+        demandByDay.push([`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth() + 1).padStart(2,"0")}`, dayCounts.get(key) || 0]);
+      }
+    }
+    const hourCounts = Array.from({length:24},() => 0);
+    rows.forEach(({record}) => { const h = statisticsHour(record); if(h !== null && h >= 0 && h < 24) hourCounts[h] += 1; });
+    const hourColumns = hourCounts.map((count,h) => [`${String(h).padStart(2,"0")}h`, count]);
     const issued = getIssueDateTime();
     const headline = statisticsHeadlineParts(data).join(" ");
     return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório gerencial do NIR — ${escapeHtml(periodLabel)}</title><style>
@@ -7929,7 +7994,18 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       h2{margin:20px 0 8px;color:#0f2747;font-size:14px;border-bottom:1px solid #dbe4ef;padding-bottom:5px}
       table{width:100%;border-collapse:collapse;margin:0 0 6px}th,td{padding:7px 9px;border:1px solid #dbe4ef;text-align:left;vertical-align:top}th{background:#f1f5f9;color:#0f2747;font-size:11px}
       td.num,th.num{text-align:right;white-space:nowrap}.kpi td:first-child{width:38%;font-weight:bold;color:#0f2747}.kpi td:nth-child(2){width:18%;font-size:14px;font-weight:bold}
-      .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.note,.empty{color:#64748b;font-size:10.5px;margin:4px 0 0}
+      .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+      .chart{break-inside:avoid;page-break-inside:avoid}
+      .hbars{display:grid;gap:6px;margin-top:6px}
+      .hbar{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr) auto;align-items:center;gap:8px;font-size:11px;color:#334155}
+      .hbar-label{overflow-wrap:anywhere;line-height:1.25}
+      .hbar-track{height:12px;border-radius:0 4px 4px 0;background:#f1f5f9}
+      .hbar-fill{display:block;height:100%;border-radius:0 4px 4px 0}
+      .hbar-value{min-width:52px;text-align:right;font-weight:bold;color:#0f2747;white-space:nowrap}.hbar-value small{font-weight:normal;color:#64748b}
+      svg{display:block;width:100%;height:auto;margin-top:4px}svg .t{font-size:10px;fill:#64748b}svg .v{font-size:10.5px;fill:#334155;font-weight:bold}svg .v.max{fill:#0e2545}
+      .decision{display:flex;gap:2px;height:22px;margin:10px 0 8px}.decision span{display:block;height:100%}
+      .decision-ok{background:#4caf72;border-radius:4px 0 0 4px}.decision-no{background:repeating-linear-gradient(135deg,#d9534f 0 5px,#f2b8b5 5px 8px);border-radius:0 4px 4px 0}
+      .decision-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:11px;color:#334155}.sw{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;border-radius:3px}.sw.ok{background:#4caf72}.sw.no{background:repeating-linear-gradient(135deg,#d9534f 0 3px,#f2b8b5 3px 5px)}.note,.empty{color:#64748b;font-size:10.5px;margin:4px 0 0}
       section{break-inside:avoid;page-break-inside:avoid}
       .footer{margin-top:26px;padding-top:10px;border-top:1px solid #cbd5e1;color:#475569;font-size:10.5px;line-height:1.5}
       .screen-actions{display:flex;justify-content:center;gap:10px;margin:0 0 18px}button{padding:10px 14px;border:0;border-radius:8px;background:#0f2747;color:#fff;font-weight:700;cursor:pointer}
@@ -7941,16 +8017,18 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       <div class="meta"><div><span>Período</span><strong>${escapeHtml(periodLabel)}</strong></div><div><span>Dados</span><strong>${escapeHtml(scopeLabel)}</strong></div><div><span>Emitido em</span><strong>${escapeHtml(issued.date)} às ${escapeHtml(issued.time)}</strong></div></div>
       <p class="headline">${headline || "Sem registros no período e filtros escolhidos."}</p>
       <section><h2>Indicadores do período</h2><table class="kpi"><tbody>${kpis.map(([label,value,note]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td><td>${escapeHtml(note)}</td></tr>`).join("")}</tbody></table></section>
+      ${managementColumns("Demanda por dia", demandByDay, {subtitle:"Registros por data de plantão no período.", highlightMax:false, labelEvery:demandByDay.length > 16 ? Math.ceil(demandByDay.length / 12) : 1})}
       <div class="cols">
-        ${managementTable("Registros por tipo", Object.entries(moduleCounts).map(([key,count]) => [MANAGEMENT_MODULE_LABELS[key] || statisticsModuleLabel(key), count]).filter(([,count]) => count).sort((a,b) => b[1] - a[1]), total, {firstColumn:"Tipo"})}
-        ${managementTable("Origem da solicitação", statisticsCountBy(rows, ({record}) => requestSourceLabel(record.requestSource)), total, {firstColumn:"Origem"})}
-        ${managementTable("Perfil dos pacientes", statisticsCountBy(rows, ({record}) => patientProfileLabel(record.patientProfile)), total, {firstColumn:"Perfil"})}
-        ${managementTable("Registros por turno", statisticsCountBy(rows, ({item}) => item.shift?.type), total, {firstColumn:"Turno"})}
-        ${managementTable("Principais unidades de origem", statisticsCountBy(rows, ({record}) => String(record.origin || "").trim()), total, {limit:8, firstColumn:"Unidade"})}
-        ${managementTable("Principais destinos", statisticsCountBy(rows, ({record}) => String(record.destination || "").trim()), total, {limit:8, firstColumn:"Destino"})}
-        ${managementTable("Solicitações por faixa horária", byHour, rows.filter(({record}) => statisticsHour(record) !== null).length, {limit:6, firstColumn:"Faixa"})}
-        <section><h2>Por plantonista</h2>${professionalRows.length ? `<table><thead><tr><th>Plantonista</th><th class="num">Plantões</th><th class="num">Registros</th></tr></thead><tbody>${professionalRows.map(([name,entry]) => `<tr><td>${escapeHtml(name)}</td><td class="num">${entry.shifts}</td><td class="num">${entry.records}</td></tr>`).join("")}</tbody></table>` : '<p class="empty">Sem plantões no período.</p>'}</section>
+        ${managementBars("Registros por tipo", Object.entries(moduleCounts).map(([key,count]) => [MANAGEMENT_MODULE_LABELS[key] || statisticsModuleLabel(key), count, key]).filter(([,count]) => count).sort((a,b) => b[1] - a[1]), total, {colorFor:key => MANAGEMENT_MODULE_COLORS[key] || MANAGEMENT_INK})}
+        ${managementDecisionBar(moduleCounts.green, moduleCounts.red)}
+        ${managementBars("Origem da solicitação", statisticsCountBy(rows, ({record}) => requestSourceLabel(record.requestSource)), total)}
+        ${managementBars("Perfil dos pacientes", statisticsCountBy(rows, ({record}) => patientProfileLabel(record.patientProfile)), total)}
+        ${managementBars("Principais unidades de origem", statisticsCountBy(rows, ({record}) => String(record.origin || "").trim()), total)}
+        ${managementBars("Principais destinos", statisticsCountBy(rows, ({record}) => String(record.destination || "").trim()), total)}
+        ${managementBars("Registros por turno", statisticsCountBy(rows, ({item}) => item.shift?.type), total)}
+        ${managementBars("Por plantonista", professionalRows.map(([name,entry]) => [`${name} (${entry.shifts} plantão${entry.shifts === 1 ? "" : "es"})`, entry.records]), total, {subtitle:"Registros e número de plantões no período."})}
       </div>
+      ${managementColumns("Solicitações por hora do dia", hourColumns, {subtitle:"Pelo horário da solicitação. A coluna mais escura é o horário de pico.", labelEvery:2})}
       <div class="footer">
         Relatório gerado pelo SCIR — NIR CEMETRON a partir dos registros de regulação ${shifts.some(item => item.isCurrent) ? "(inclui dados parciais do plantão em andamento) " : ""}e dos censos completos do período. Não contém nomes de pacientes.<br>
         ${escapeHtml(statisticsFilterSummary(filters))}
