@@ -8,6 +8,12 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.17.3 — leitura pelo webmail (HTTPS) quando o IMAP está bloqueado
+
+- O diagnóstico mostrou que a SESAU aceita a conexão na porta 993, mas não responde ao TLS para a nuvem. O servidor agora usa o webmail (HTTPS, porta 443) com a mesma senha configurada, para listar, abrir e-mails e gerar os avisos do plantão. O IMAP volta a ser tentado a cada 10 minutos.
+- `sanitize-html` fixado em 2.17.0: a versão 2.18 depende de um `htmlparser2` só-ESM que quebra no Node 26 da Vercel (`ERR_REQUIRE_ESM`).
+- O diagnóstico testa também o login e a leitura pelo webmail HTTPS.
+
 ### Versão 1.17.2 — leitor do servidor não derruba mais a função
 
 - A função `/api/email-message` quebrava ao carregar na Vercel (`FUNCTION_INVOCATION_FAILED`), antes mesmo de consultar o Zimbra. As bibliotecas de decodificação agora são carregadas só ao abrir um e-mail, com `postal-mime` como alternativa se o `mailparser` falhar.

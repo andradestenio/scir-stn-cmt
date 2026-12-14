@@ -91,27 +91,70 @@ test('caixa de entrada e leitura pelo conector estão integradas à interface', 
   assert.match(background,/sender\.url\.startsWith\("https:\/\/scir-stn-cmt\.vercel\.app\/"\)/);
 });
 
-test('diagnóstico aponta exatamente o passo que falhou e não expõe a senha', async () => {
+test('diagnóstico aponta o passo que falhou, testa o webmail HTTPS e não expõe a senha', async () => {
   const {diagnoseZimbra} = await import('../lib/zimbra-diagnostics.js');
   const env = {SUPABASE_URL:'u', SUPABASE_SECRET_KEY:'k', SESSION_SECRET:'s', VERCEL_REGION:'gru1'};
   const base = {env, getIntegration:async()=>({password_ciphertext:'c'}), decrypt:()=> 'senha-secreta',
-    lookup:async()=>({address:'200.1.2.3'}), tlsCheck:async()=> 'certificado válido'};
-  const blocked = await diagnoseZimbra({...base,
-    tcp:async()=>{throw Object.assign(new Error('porta 993 sem resposta'),{code:'ETIMEDOUT'});},
+    lookup:async()=>({address:'200.1.2.3'}), tcp:async()=> 'aberta', login:async()=> 'tok', listHttps:async()=> [{},{}]};
+  const tlsBlocked = await diagnoseZimbra({...base,
+    tlsCheck:async()=>{throw Object.assign(new Error('handshake TLS sem resposta'),{code:'ETIMEDOUT'});},
     connect:async()=>{throw new Error('não deveria chegar aqui');}});
-  assert.equal(blocked.ok,false);
-  assert.match(blocked.summary,/Conexão TCP/);
-  assert.equal(blocked.steps.at(-1).ok,null);
-  assert.doesNotMatch(JSON.stringify(blocked),/senha-secreta/);
-  const wrongPassword = await diagnoseZimbra({...base, tcp:async()=> 'aberta',
-    connect:async()=>{throw Object.assign(new Error('Command failed'),{authenticationFailed:true, responseText:'AUTHENTICATIONFAILED'});}});
-  assert.match(wrongPassword.steps.at(-1).detail,/recusou a senha/);
-  const good = await diagnoseZimbra({...base, tcp:async()=> 'aberta',
-    connect:async()=>({client:{usable:false}, mailbox:{exists:12}})});
+  assert.equal(tlsBlocked.ok,true, 'HTTPS funcionando compensa o IMAP bloqueado');
+  assert.match(tlsBlocked.summary,/webmail \(HTTPS\)/);
+  assert.equal(tlsBlocked.steps.find(s=>s.name.startsWith('Login IMAP')).ok,null);
+  assert.match(tlsBlocked.steps.at(-1).detail,/2 mensagens/);
+  assert.doesNotMatch(JSON.stringify(tlsBlocked),/senha-secreta/);
+  const allBlocked = await diagnoseZimbra({...base, tlsCheck:async()=> 'ok',
+    connect:async()=>{throw Object.assign(new Error('Command failed'),{authenticationFailed:true});},
+    login:async()=>{throw Object.assign(new Error('AUTHENTICATIONFAILED (webmail)'),{authenticationFailed:true});}});
+  assert.equal(allBlocked.ok,false);
+  assert.match(allBlocked.steps.find(s=>s.name.startsWith('Login IMAP')).detail,/recusou a senha/);
+  assert.match(allBlocked.steps.find(s=>s.name.endsWith('login')).detail,/senha recusada/);
+  const good = await diagnoseZimbra({...base, tlsCheck:async()=> 'ok', connect:async()=>({client:{usable:false}, mailbox:{exists:12}})});
   assert.equal(good.ok,true);
+  assert.match(good.summary,/IMAP/);
+  assert.match(good.steps[0].detail,/mailparser ok; sanitize-html ok/);
   const missing = await diagnoseZimbra({...base, env:{}});
   assert.match(missing.steps.find(s=>s.name==='Configuração do servidor').detail,/SUPABASE_URL/);
-  assert.match(good.steps[0].detail,/mailparser ok/);
+});
+
+test('caixa de entrada usa o webmail HTTPS quando o IMAP está bloqueado', async () => {
+  const zimbra = await import('../lib/zimbra.js');
+  zimbra.resetTransportState();
+  let imapCalls = 0;
+  const deps = {getIntegration:async()=>({password_ciphertext:'c'}), decrypt:()=> 'p',
+    connect:async()=>{imapCalls++; throw Object.assign(new Error('Failed to establish connection in required time'),{code:'CONNECT_TIMEOUT'});},
+    login:async()=> 'tok', listHttps:async()=> [{zimbraId:'9', subject:'Vaga', receivedAt:'2026-12-14T12:00:00Z'}]};
+  const first = await zimbra.listInboxMessages(deps);
+  assert.equal(first.transport,'https');
+  assert.equal(first.messages[0].zimbraId,'9');
+  await zimbra.listInboxMessages(deps);
+  assert.equal(imapCalls,1,'depois de bloqueado, não espera o IMAP de novo por 10 minutos');
+  zimbra.resetTransportState();
+  await assert.rejects(zimbra.listInboxMessages({...deps, connect:async()=>{throw Object.assign(new Error('x'),{authenticationFailed:true});}}),
+    e => e.authenticationFailed, 'senha errada não aciona o desvio para HTTPS');
+});
+
+test('cliente HTTPS do webmail autentica por SOAP e lê a caixa sem alterar nada', async () => {
+  const https = await import('../lib/zimbra-https.js');
+  https.resetHttpsSession();
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({url, method:init.method, cookie:init.headers.Cookie});
+    if(url.endsWith('/service/soap/AuthRequest')) return new Response(JSON.stringify({Body:{AuthResponse:{authToken:[{_content:'TOKEN'}]}}}),{status:200});
+    if(url.includes('/inbox?fmt=json')) return new Response(JSON.stringify({m:[{id:'5', d:1765713600000, su:'Vaga UTI', f:'ua', e:[{t:'f', a:'crue@x.br', p:'CRUE'}]}]}),{status:200});
+    return new Response('From: a@x\r\nSubject: t\r\n\r\nok',{status:200});
+  };
+  const token = await https.httpsLogin('nr@x', 'p', {fetchImpl});
+  assert.equal(token,'TOKEN');
+  const list = await https.httpsListInbox(token, {fetchImpl});
+  assert.deepEqual([list[0].zimbraId, list[0].from, list[0].unread, list[0].hasAttachments],['5','CRUE <crue@x.br>',true,true]);
+  const raw = await https.httpsRawMessage(token, '5', 1000, {fetchImpl});
+  assert.match(raw.toString(),/Subject: t/);
+  assert.ok(calls.slice(1).every(c => c.method === 'GET' && c.cookie === 'ZM_AUTH_TOKEN=TOKEN'));
+  https.resetHttpsSession();
+  const fault = async () => new Response(JSON.stringify({Body:{Fault:{Detail:{Error:{Code:'account.AUTH_FAILED'}}}}}),{status:500});
+  await assert.rejects(https.httpsLogin('nr@x','errada',{fetchImpl:fault}), e => e.authenticationFailed);
 });
 
 test('falha assíncrona inesperada vira resposta JSON com o motivo, nunca 500 vazio', async () => {

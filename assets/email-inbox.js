@@ -47,7 +47,7 @@
     try{
       const result = await window.scirEmailServer.listInbox(controller.signal);
       messages = result.messages || []; source = "server";
-      diagnostic("ok","Conectado ao Zimbra pelo servidor do SCIR.",` Atualizado às ${formatDate(new Date())}.`);
+      diagnostic("ok",`Conectado ao Zimbra pelo servidor do SCIR${result.transport === "https" ? " (via webmail HTTPS — a porta IMAP está bloqueada para a nuvem)" : ""}.`,` Atualizado às ${formatDate(new Date())}.`);
     }catch(error){
       if(error.name === "AbortError" || error.code === "session"){loading = false; if(button) button.disabled = false; return;}
       serverError = error;
@@ -87,8 +87,10 @@
   function open(index){
     const m = messages[index];
     if(!m) return;
-    if(source === "browser") window.scirOpenEmail({zimbraId:m.zimbraId,messageId:m.messageId,subject:m.subject,from:m.from,receivedAt:m.receivedAt});
-    else window.scirOpenEmail({uid:m.uid,uidValidity:m.uidValidity,messageId:m.messageId});
+    const extra = {messageId:m.messageId,subject:m.subject,from:m.from,receivedAt:m.receivedAt};
+    if(source === "browser") window.scirOpenEmail({zimbraId:m.zimbraId,via:"browser",...extra});
+    else if(m.uid) window.scirOpenEmail({uid:m.uid,uidValidity:m.uidValidity,...extra});
+    else window.scirOpenEmail({zimbraId:m.zimbraId,via:"server",...extra});
   }
   function visible(){return !$("caixaEntrada")?.classList.contains("hidden");}
   function schedule(){

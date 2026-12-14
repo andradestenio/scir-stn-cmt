@@ -1,6 +1,6 @@
 import {json} from "../lib/http.js";
 import {requireAuth} from "../lib/auth.js";
-import {readEmailContent, readEmailByUid, CHUNK_BYTES, contentError} from "../lib/email-content.js";
+import {readEmailContent, readEmailByUid, readEmailByZimbraId, CHUNK_BYTES, contentError} from "../lib/email-content.js";
 import {listInboxMessages} from "../lib/zimbra.js";
 import {describeZimbraError} from "../lib/zimbra-errors.js";
 import {diagnoseZimbra} from "../lib/zimbra-diagnostics.js";
@@ -8,10 +8,11 @@ import {diagnoseZimbra} from "../lib/zimbra-diagnostics.js";
 // GET ?diagnose=1                         → diagnóstico passo a passo servidor → Zimbra
 // GET ?list=inbox                          → mensagens recentes da Caixa de entrada
 // GET ?eventKey=…                          → e-mail de um aviso do plantão
-// GET ?uid=…&uidValidity=…                 → qualquer e-mail da Caixa de entrada
+// GET ?uid=…&uidValidity=…                 → qualquer e-mail da Caixa de entrada (IMAP)
+// GET ?zimbraId=…                          → qualquer e-mail da Caixa de entrada (webmail HTTPS)
 // + &attachment=N&offset=…&sha256=…        → trecho de um anexo
 export function createEmailMessageHandler({
-  authorize=requireAuth, read=readEmailContent, readByUid=readEmailByUid, list=listInboxMessages, diagnose=diagnoseZimbra
+  authorize=requireAuth, read=readEmailContent, readByUid=readEmailByUid, readByZimbraId=readEmailByZimbraId, list=listInboxMessages, diagnose=diagnoseZimbra
 }={}){
   return async function handler(req,res){
     // Se algo quebrar fora do fluxo normal (evento assíncrono da conexão),
@@ -35,8 +36,11 @@ export function createEmailMessageHandler({
       const key = params.get("eventKey");
       const uid = params.get("uid");
       const uidValidity = params.get("uidValidity");
+      const zimbraId = params.get("zimbraId");
       let result;
-      if(key !== null){
+      if(zimbraId !== null){
+        if(!/^\d{1,12}$/.test(zimbraId)) throw contentError(400,"Identificador de e-mail inválido.");
+      }else if(key !== null){
         if(!key || key.length > 200 || /[\r\n\x00]/.test(key)) throw contentError(400,"Identificador de e-mail inválido.");
       }else if(!/^\d{1,10}$/.test(uid || "") || !/^\d{1,12}$/.test(uidValidity || "")){
         throw contentError(400,"Identificador de e-mail inválido.");
@@ -44,7 +48,8 @@ export function createEmailMessageHandler({
       const part = params.get("attachment");
       const offset = params.get("offset") || "0";
       if(part !== null && (!/^\d{1,4}$/.test(part) || !/^\d{1,9}$/.test(offset))) throw contentError(400,"Anexo inválido.");
-      result = key !== null ? await read(key) : await readByUid(Number(uid), uidValidity);
+      result = zimbraId !== null ? await readByZimbraId(zimbraId)
+        : key !== null ? await read(key) : await readByUid(Number(uid), uidValidity);
       if(part === null) return json(res,200,result.detail);
       const attachment = result.attachments[Number(part)];
       const meta = result.detail.attachments[Number(part)];

@@ -69,7 +69,9 @@
     listInbox:signal => request(new URLSearchParams({list:"inbox"}),signal)
   };
   function serverQuery(target){
-    return target.eventKey ? {eventKey:target.eventKey} : {uid:String(target.uid),uidValidity:String(target.uidValidity)};
+    if(target.eventKey) return {eventKey:target.eventKey};
+    if(target.uid) return {uid:String(target.uid),uidValidity:String(target.uidValidity)};
+    return {zimbraId:String(target.zimbraId)};
   }
 
   // ───── Leitura local (conector) ─────
@@ -86,7 +88,8 @@
   }
   async function readViaBrowser(target){
     if(!window.ScirMail?.PostalMime) throw new Error("Componente de leitura não carregado. Recarregue a página.");
-    const payload = target.zimbraId ? {zimbraId:target.zimbraId} : {messageId:target.messageId || target.eventKey};
+    const webId = /^zimbra-web:(\d+):/.exec(target.eventKey || "")?.[1];
+    const payload = target.zimbraId || webId ? {zimbraId:target.zimbraId || webId} : {messageId:target.messageId || target.eventKey};
     const result = await bridge("EMAIL_RAW",payload);
     const binary = Uint8Array.from(atob(result.raw),c => c.charCodeAt(0));
     const parsed = await new window.ScirMail.PostalMime().parse(binary);
@@ -136,7 +139,7 @@
     if(browserError) parts.push(`<p><strong>Leitura pelo navegador:</strong> ${esc(browserError.message)}</p>`);
     return `<div class="reader-error">${parts.join("")}<div class="reader-error-actions"><button type="button" data-reader-retry>Tentar novamente</button><a class="reader-link" href="https://webmail.sesau.ro.gov.br/" target="_blank" rel="noopener noreferrer">Entrar no webmail</a></div></div>`;
   }
-  // target: {eventKey} | {uid, uidValidity, messageId} | {zimbraId}
+  // target: {eventKey} | {uid, uidValidity, messageId} | {zimbraId, via:"server"|"browser"}
   async function open(target){
     if(typeof isAuthenticated !== "undefined" && !isAuthenticated) return;
     focusBefore = document.activeElement;
@@ -144,7 +147,7 @@
     const signal = controller.signal;
     shell(); if(!dialog.open) dialog.showModal();
     let serverError = null;
-    if(!target.zimbraId){
+    if(target.via !== "browser"){
       try{
         const result = await request(new URLSearchParams(serverQuery(target)),signal);
         if(signal.aborted) return;
