@@ -66,9 +66,9 @@ export default async function handler(req,res){
       });
     }
     failedAttempts.delete(key);
-    const token = createSessionToken(config.username);
+    const token = createSessionToken(verification.username);
     res.setHeader("Set-Cookie",sessionCookie(req,token));
-    return json(res,200,{ok:true,user:{username:config.username}});
+    return json(res,200,{ok:true,user:{username:verification.username}});
   }catch(error){
     console.error("Falha ao autenticar no SCIR:",error?.message || error);
     return json(res,400,{error:"Não foi possível processar o acesso."});

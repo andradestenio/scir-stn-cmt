@@ -8,6 +8,15 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.19.0 — três logins e botões padronizados
+
+- Até **três usuários** (o principal e mais dois), cada um com a própria senha, nas variáveis da Vercel:
+  `ADMIN_USERNAME` / `ADMIN_PASSWORD` (principal), `ADMIN_USERNAME_2` / `ADMIN_PASSWORD_2` e `ADMIN_USERNAME_3` / `ADMIN_PASSWORD_3`.
+  Também aceita `ADMIN_PASSWORD_HASH_2` / `_3` no lugar da senha. Usuário sem senha fica desativado.
+  Trocar a senha de um usuário encerra só as sessões dele; remover as variáveis encerra o acesso dele.
+- Cada registro mostra **quem registrou** e **quem alterou por último**.
+- Novo padrão visual único de botões (`assets/scir-buttons.css`): mesma altura, cantos, fonte e estados; a cor indica a função.
+
 ### Versão 1.18.0 — e-mail vira registro, alerta de pendência e publicação protegida
 
 - **Criar registro a partir do e-mail:** botão no leitor e nos avisos. Abre o Novo registro com horário do e-mail, origem (CRUE/CEREL quando aparece no remetente/assunto) e um resumo no status; o registro guarda o vínculo e mostra “E-mail de origem” para reabrir a mensagem. Ao salvar, o aviso pendente é marcado como lido.

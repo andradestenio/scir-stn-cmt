@@ -330,6 +330,7 @@
       border:1px solid #c9dcf5;font-size:14px;overflow-wrap:anywhere;
     }
     .email-link-notice button{min-height:36px}
+    .record-author{grid-column:1/-1;font-size:12.5px;color:#6b7280}
     .record-email-link{
       display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
       border:1px solid #c9dcf5;background:#eaf3ff;color:#183454;font:inherit;font-size:13px;cursor:pointer;
@@ -3757,6 +3758,7 @@
 </div>
 
 <link rel="stylesheet" href="/assets/email-reader.css">
+<link rel="stylesheet" href="/assets/scir-buttons.css">
 <script src="/assets/vendor/scir-mail-vendor.js" defer></script>
 <script src="/assets/email-reader.js" defer></script>
 <script src="/assets/email-inbox.js" defer></script>
@@ -3790,7 +3792,7 @@
   const LAST_CLOUD_SYNC_STORAGE_KEY = "nirCemetronLastCloudSyncV1";
   const BACKUP_FORMAT = "scir-nir-cemetron-backup";
   const BACKUP_VERSION = 1;
-  const SCIR_VERSION = "1.18.0";
+  const SCIR_VERSION = "1.19.0";
   const HOSPUB_APP_SOURCE = "scir-hospub-app-v1";
   const HOSPUB_CONNECTOR_SOURCE = "scir-hospub-connector-v1";
   const HOSPUB_POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -4500,6 +4502,14 @@
     $("patient")?.focus();
     toast("Novo registro preenchido com os dados do e-mail. Complete paciente, unidade, HD e destino.");
   };
+
+  function recordAuthorMarkup(record){
+    if(!record?.createdBy && !record?.updatedBy) return "";
+    const parts = [];
+    if(record.createdBy) parts.push(`Registrado por <strong>${escapeHtml(record.createdBy)}</strong>${record.createdAt ? ` em ${escapeHtml(formatDateTime(record.createdAt))}` : ""}`);
+    if(record.updatedBy) parts.push(`alterado por <strong>${escapeHtml(record.updatedBy)}</strong>${record.updatedAt ? ` em ${escapeHtml(formatDateTime(record.updatedAt))}` : ""}`);
+    return `<div class="record-author">${parts.join(" · ")}</div>`;
+  }
 
   function recordEmailLinkMarkup(record){
     const link = record?.sourceEmail;
@@ -6054,6 +6064,7 @@
           <div><strong>Destino:</strong> ${escapeHtml(recordDestinationText(record))}</div>
           <div><strong>Status:</strong> ${recordStatusDocumentHtml(record)}</div>
           ${recordEmailLinkMarkup(record)}
+          ${recordAuthorMarkup(record)}
           ${record.module === "blue" && record.blueRecordType ? `<div><strong>Tipo:</strong> ${escapeHtml(blueRecordTypeLabel(record.blueRecordType))}</div>` : ""}
           ${isExternalTransferRecord(record) ? `<div class="evaluation-summary transfer-summary">
             <strong>Situação da transferência:</strong> <span class="transfer-status-tag ${escapeHtml(record.externalTransferStatus || "")}">${escapeHtml(externalTransferStatusLabel(record.externalTransferStatus))}</span><br>
@@ -8527,6 +8538,15 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       examGuidance: $("module").value === "blue" && $("blueRecordType").value === "exame" ? $("examGuidance").value.trim() : "",
       sourceEmail: pendingRecordEmailLink || (editingRecordId ? state.records.find(r => r.id === editingRecordId)?.sourceEmail || null : null)
     };
+    // Quem registrou e quem alterou por último (cada pessoa tem o próprio login).
+    const previousRecord = editingRecordId ? state.records.find(r => r.id === editingRecordId) : null;
+    const actor = authenticatedUsername && authenticatedUsername !== "Usuário autorizado" ? authenticatedUsername : "";
+    record.createdBy = previousRecord ? (previousRecord.createdBy || "") : actor;
+    record.createdAt = previousRecord ? (previousRecord.createdAt || "") : new Date().toISOString();
+    if(previousRecord){
+      record.updatedBy = actor;
+      record.updatedAt = new Date().toISOString();
+    }
 
     if(!record.patientProfile){
       alert("Selecione o perfil do paciente: Enfermaria, Isolamento, UTI ou Pronto Atendimento.");

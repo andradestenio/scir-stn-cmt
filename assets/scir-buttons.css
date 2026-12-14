@@ -1,0 +1,153 @@
+/* SCIR — padrão único de botões (v1.19)
+   Mesma altura, cantos, fonte e estados em todo o sistema.
+   A cor indica a função: azul-escuro = ação principal; branco com borda = ação
+   secundária; vermelho = excluir/encerrar; verde = Excel/sucesso; vermelho-escuro = PDF. */
+
+:root{
+  --btn-height:40px;
+  --btn-height-sm:34px;
+  --btn-radius:10px;
+  --btn-focus:0 0 0 3px rgba(64,157,242,.45);
+}
+
+/* Base comum */
+.btn,
+.email-mark-read-button,
+.email-reader button,
+.email-reader .reader-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:var(--btn-height);
+  padding:0 16px;
+  border:1px solid transparent;
+  border-radius:var(--btn-radius);
+  font-family:inherit;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:0;
+  text-align:center;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+  box-shadow:none;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .05s ease;
+}
+.btn:focus-visible,
+.email-mark-read-button:focus-visible,
+.email-reader button:focus-visible,
+.email-reader .reader-link:focus-visible,
+.email-status-editor select:focus-visible{
+  outline:none;
+  box-shadow:var(--btn-focus);
+}
+.btn:active:not(:disabled),
+.email-mark-read-button:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled,
+.email-mark-read-button:disabled,
+.email-reader button:disabled{
+  opacity:.55;
+  cursor:not-allowed;
+  transform:none;
+}
+
+/* Principal */
+.btn-primary,
+.email-mark-read-button{
+  background:#0f2747;
+  border-color:#0f2747;
+  color:#fff;
+}
+.btn-primary:hover:not(:disabled),
+.email-mark-read-button:hover:not(:disabled){
+  background:#1b3a63;
+  border-color:#1b3a63;
+  color:#fff;
+}
+
+/* Secundário (contorno) */
+.btn-secondary,
+.email-reader button,
+.email-reader .reader-link{
+  background:#fff;
+  border-color:#cbd5e1;
+  color:#0f2747;
+}
+.btn-secondary:hover:not(:disabled),
+.email-reader button:hover:not(:disabled),
+.email-reader .reader-link:hover{
+  background:#f1f5f9;
+  border-color:#94a3b8;
+}
+
+/* Editar (azul suave) */
+.btn-edit{
+  background:#eff6ff;
+  border-color:#bfdbfe;
+  color:#1e3a8a;
+}
+.btn-edit:hover:not(:disabled){background:#dbeafe;border-color:#93c5fd}
+
+/* Perigo (excluir / encerrar) */
+.btn-danger{
+  background:#fef2f2;
+  border-color:#fecaca;
+  color:#b91c1c;
+}
+.btn-danger:hover:not(:disabled){background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+
+/* Cores de identidade (arquivos e confirmações) */
+.btn-success{background:#166534;border-color:#166534;color:#fff}
+.btn-success:hover:not(:disabled){background:#14532d;border-color:#14532d}
+.btn-excel{background:#107c41;border-color:#107c41;color:#fff}
+.btn-excel:hover:not(:disabled){background:#0c6634;border-color:#0c6634}
+.btn-pdf{background:#b42318;border-color:#b42318;color:#fff}
+.btn-pdf:hover:not(:disabled){background:#912018;border-color:#912018}
+.btn-evaluation{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.btn-evaluation:hover:not(:disabled){background:#1e40af;border-color:#1e40af}
+
+/* Tamanho compacto */
+.btn-inline,
+.email-notification-actions .btn,
+.email-mark-read-button{
+  min-height:var(--btn-height-sm);
+  padding:0 12px;
+  font-size:13px;
+}
+
+/* Botão "Ciente" mantém o roxo do status, no mesmo formato */
+.email-mark-read-button.acknowledged-action{
+  background:#faf5ff;
+  border-color:#d8b4fe;
+  color:#6b21a8;
+}
+.email-mark-read-button.acknowledged-action:hover:not(:disabled){background:#f3e8ff;border-color:#c084fc;color:#6b21a8}
+
+/* Rodapé dos avisos de e-mail: etiqueta à esquerda, ações alinhadas à direita */
+.email-notification-footer{align-items:center;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.email-notification-actions{gap:8px;align-items:center;margin-left:auto}
+.email-status-editor{
+  gap:8px;
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.email-status-editor select{
+  min-height:var(--btn-height-sm);
+  border-radius:var(--btn-radius);
+  font-size:13px;
+  font-weight:600;
+  padding:0 30px 0 12px;
+}
+
+/* Barra de ferramentas da Caixa de entrada */
+.inbox-toolbar .btn{min-height:44px}
+
+@media(max-width:700px){
+  .btn{min-height:44px}
+  .email-notification-actions .btn,
+  .email-mark-read-button,
+  .email-status-editor select{min-height:40px}
+}
