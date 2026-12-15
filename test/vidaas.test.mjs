@@ -152,3 +152,19 @@ test("API signHtml: gera, assina sem carimbo extra e exige autorização", async
   await handler({method:"POST", url:"/api/vidaas?action=signHtml", headers:{}, body:{html:"<html><body>conteúdo suficiente para passar do mínimo de tamanho</body></html>"}}, r2);
   assert.equal(r2.statusCode, 401);
 });
+
+test("cadastro tenta outro formato de endereço quando o VIDaaS recusa a URI", async () => {
+  const {registerApplication} = await import("../lib/vidaas.js");
+  const sent = [];
+  const fakeFetch = async (url, opts) => {
+    const body = JSON.parse(opts.body); sent.push(body.redirect_uris);
+    if(sent.length < 2) return new Response(JSON.stringify({message:"Invalid uri parameter"}),{status:400});
+    return new Response(JSON.stringify({client_id:"cid", client_secret:"sec", status:"success"}),{status:200});
+  };
+  const app = await registerApplication({email:"a@b.co", appUrl:"https://scir-stn-cmt.vercel.app/", fetchImpl:fakeFetch, log:null});
+  assert.equal(app.clientId, "cid");
+  assert.deepEqual(sent[0], ["https://scir-stn-cmt.vercel.app/vidaas/retorno"]);
+  assert.deepEqual(sent[1], ["https://scir-stn-cmt.vercel.app"]);
+  const other = async () => new Response(JSON.stringify({message:"email invalido"}),{status:400});
+  await assert.rejects(registerApplication({email:"x", appUrl:"https://scir-stn-cmt.vercel.app/", fetchImpl:other, log:null}), /email invalido/);
+});
