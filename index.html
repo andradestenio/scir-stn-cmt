@@ -2963,6 +2963,21 @@
     </section>
 
     <section id="consultarEscalas" class="view hidden">
+      <div class="panel nir-scale-panel">
+        <div class="dashboard-panel-header">
+          <div>
+            <h3>Escala do NIR (PDF do SEI)</h3>
+            <p>Envie o PDF da escala do mês. O SCIR lê os plantões de cada colega e usa essa lista em “Passagem do plantão para” e em “Plantão recebido de”, já sugerindo quem entra e quem saiu.</p>
+          </div>
+          <div class="actions" style="margin-top:0">
+            <label class="btn btn-primary nir-scale-upload">Enviar PDF da escala<input type="file" id="nirScaleFile" accept="application/pdf,.pdf" hidden></label>
+            <button class="btn btn-secondary" id="nirScaleClear" type="button">Remover escala</button>
+          </div>
+        </div>
+        <p class="nir-scale-status" id="nirScaleStatus" role="status" aria-live="polite"></p>
+        <div class="nir-scale-table-wrap" id="nirScaleTable"></div>
+      </div>
+
       <div class="panel">
         <div class="dashboard-panel-header">
           <div>
@@ -3116,6 +3131,7 @@
                 <label for="authorizationWardBed">Leito</label>
                 <input id="authorizationWardBed" list="authorizationBedList" maxlength="160" autocomplete="off" placeholder="Escolha um leito do censo, digite outro ou deixe em branco">
                 <datalist id="authorizationBedList"></datalist>
+                <datalist id="nirScalePeople"></datalist>
                 <p class="census-bed-hint" id="authorizationCensusBedHint">Leito escolhido da lista sai do censo ao salvar. Se a autorização for excluída ou o leito trocado, ele volta.</p>
               </div>
             </div>
@@ -3959,7 +3975,7 @@
         <div class="sbar-handoff-fields">
           <div>
             <label for="sbarReceivedBy">Passagem do plantão para</label>
-            <input id="sbarReceivedBy" type="text" autocomplete="off" placeholder="Nome de quem assume — em branco, sai uma linha para assinar">
+            <input id="sbarReceivedBy" type="text" list="nirScalePeople" autocomplete="off" placeholder="Nome de quem assume — em branco, sai uma linha para assinar">
           </div>
           <div>
             <label for="sbarReceivedTime">Horário da passagem</label>
@@ -4156,6 +4172,7 @@
 <script src="/assets/census-parser.js" defer></script>
 <script src="/assets/email-patient.js" defer></script>
 <script src="/assets/record-parser.js" defer></script>
+<script src="/assets/scale-parser.js" defer></script>
 <script>
   // Ícones (Lucide, licença ISC) — mesmo conjunto na tela e nos documentos.
   const UI_ICON_PATHS = {"calendar": "<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 6v6l4 2\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"5\"/> <path d=\"M20 21a8 8 0 0 0-16 0\"/>", "bed": "<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"/> <path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"/> <path d=\"M12 4v6\"/> <path d=\"M2 18h20\"/>", "note": "<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/> <path d=\"M2 6h4\"/> <path d=\"M2 10h4\"/> <path d=\"M2 14h4\"/> <path d=\"M2 18h4\"/> <path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/>", "document": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/> <path d=\"M10 9H8\"/> <path d=\"M16 13H8\"/> <path d=\"M16 17H8\"/>", "list": "<path d=\"M13 5h8\"/> <path d=\"M13 12h8\"/> <path d=\"M13 19h8\"/> <path d=\"m3 17 2 2 4-4\"/> <path d=\"m3 7 2 2 4-4\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/>", "chart": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/> <path d=\"M18 17V9\"/> <path d=\"M13 17V5\"/> <path d=\"M8 17v-3\"/>", "warning": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/> <path d=\"M12 9v4\"/> <path d=\"M12 17h.01\"/>", "rotate": "<path d=\"m17 2 4 4-4 4\"/> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/> <path d=\"m7 22-4-4 4-4\"/> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "summary": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/> <path d=\"M12 11h4\"/> <path d=\"M12 16h4\"/> <path d=\"M8 11h.01\"/> <path d=\"M8 16h.01\"/>", "hourglass": "<path d=\"M5 22h14\"/> <path d=\"M5 2h14\"/> <path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/> <path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "transfer": "<path d=\"M10 10H6\"/> <path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/> <path d=\"M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14\"/> <path d=\"M8 8v4\"/> <path d=\"M9 18h6\"/> <circle cx=\"17\" cy=\"18\" r=\"2\"/> <circle cx=\"7\" cy=\"18\" r=\"2\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"m16 9-5.5 5.5L8 12\"/>", "x": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"m15 9-6 6\"/> <path d=\"m9 9 6 6\"/>", "mail": "<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/> <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/> <path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "send": "<path d=\"M20 18v-2a4 4 0 0 0-4-4H4\"/> <path d=\"m9 17-5-5 5-5\"/>", "received": "<path d=\"M16 4h2a2 2 0 0 1 2 2v2.512\"/> <path d=\"M17 15.5v1.7l1 .625\"/> <path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.516\"/> <circle cx=\"17\" cy=\"17\" r=\"5\"/> <rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/>", "handoff": "<path d=\"M2 21a8 8 0 0 1 13.292-6\"/> <circle cx=\"10\" cy=\"8\" r=\"5\"/> <path d=\"m16 19 2 2 4-4\"/>", "stethoscope": "<path d=\"M11 2v2\"/> <path d=\"M5 2v2\"/> <path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/> <path d=\"M8 15a6 6 0 0 0 12 0v-3\"/> <circle cx=\"20\" cy=\"10\" r=\"2\"/>", "thumbs-up": "<path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88\"/> <path d=\"M7 10v12\"/>", "alarm": "<circle cx=\"12\" cy=\"13\" r=\"8\"/> <path d=\"M12 9v4l2 2\"/> <path d=\"M5 3 2 6\"/> <path d=\"m22 6-3-3\"/> <path d=\"M6.38 18.7 4 21\"/> <path d=\"M17.64 18.67 20 21\"/>", "timer": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/> <circle cx=\"12\" cy=\"14\" r=\"8\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "menu": "<path d=\"M4 5h16\"/> <path d=\"M4 12h16\"/> <path d=\"M4 19h16\"/>", "refresh": "<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/>", "check-all": "<path d=\"M18 6 7 17l-5-5\"/> <path d=\"m22 10-7.5 7.5L13 16\"/>", "tick": "<path d=\"M20 6 9 17l-5-5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 16v-4\"/> <path d=\"M12 8h.01\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "heart-pulse": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/> <path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>", "isolation": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/> <path d=\"M12 8v4\"/> <path d=\"M12 16h.01\"/>", "attach": "<path d=\"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\"/>", "bed-single": "<path d=\"M2 4v16\"/> <path d=\"M2 8h18a2 2 0 0 1 2 2v10\"/> <path d=\"M2 17h20\"/> <path d=\"M6 8v9\"/>"};
@@ -10060,6 +10077,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     renderScaleLinks();
     renderEmailNotifications();
     renderDashboardAttention();
+    renderNirScale();
+    applyScaleSuggestions();
     renderDashboardHandoff();
     renderDataSafety();
 
@@ -11151,6 +11170,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       if(!auto) toast(error.message || "Não foi possível buscar o plantão anterior.");
     }finally{
       handoffLoading = false;
+      if(typeof applyScaleSuggestions === "function") applyScaleSuggestions();
       if(typeof renderDashboardHandoff === "function") renderDashboardHandoff();
     }
   }
@@ -11336,6 +11356,138 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       </div>`).join("")}</div></div>`;
   }
 
+  // ───── Escala do NIR (PDF do SEI): leitura, tabela e sugestões para passagem/recepção ─────
+  const SCALE_TYPE_CLASS = code => /^FR|FC|APC|LM|LP$/.test(code) ? "off" : /^TN|^P/.test(code) ? "long" : /^N|^NE/.test(code) ? "night" : /^D|^DE/.test(code) ? "day" : /^T/.test(code) ? "afternoon" : "morning";
+  async function readPdfItems(file){
+    const pdfjs = await import("/assets/vendor/pdfjs/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "/assets/vendor/pdfjs/pdf.worker.min.mjs";
+    const doc = await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    const items = [];
+    for(let p = 1; p <= doc.numPages; p++){
+      const page = await doc.getPage(p);
+      const viewport = page.getViewport({scale:1});
+      const content = await page.getTextContent();
+      content.items.forEach(item => { if(String(item.str || "").trim()) items.push({p, s:item.str, x:item.transform[4], y:viewport.height - item.transform[5], w:item.width}); });
+    }
+    return items;
+  }
+  function scaleCrmDigits(text){ return (/(\d{3,6})/.exec(String(text || "").replace(/\./g, "")) || [""])[0]; }
+  function isMe(person){
+    const mine = scaleCrmDigits(userProfile().crm) || scaleCrmDigits(state.shift?.professional);
+    return Boolean(mine) && scaleCrmDigits(person.crm) === mine;
+  }
+  function currentShiftWindow(){
+    const shift = state.shift;
+    if(!shift?.date) return null;
+    const m = /(\d{1,2})h(\d{2})?\s*(?:às|as|a|-|–)\s*(\d{1,2})h(\d{2})?/i.exec(String(shift.type || ""));
+    if(!m) return null;
+    const [y, mo, d] = shift.date.split("-").map(Number);
+    const start = new Date(y, mo - 1, d, Number(m[1]), Number(m[2] || 0)).getTime();
+    let end = new Date(y, mo - 1, d, Number(m[3]), Number(m[4] || 0)).getTime();
+    if(end <= start) end += 24 * 3600 * 1000;
+    return {start, end};
+  }
+  function scaleShiftLabel(shift){ return `${shift.code}${shift.start ? ` ${shift.start.replace(":00","h").replace(":","h")}–${shift.end.replace(":00","h").replace(":","h")}` : ""}`; }
+  // Sugestões pela escala: quem entra quando o meu plantão termina e quem saiu quando ele começou.
+  function scaleSuggestions(){
+    const scale = state.nirScale;
+    const win = currentShiftWindow();
+    if(!scale?.people?.length || !win || !window.scirScale) return {next:null, prev:null};
+    const pick = list => list.filter(item => !isMe(item.person) && !item.shift.absence)[0] || null;
+    return {next:pick(window.scirScale.whoAt(scale, win.end)), prev:pick(window.scirScale.whoAt(scale, win.start, {ending:true}))};
+  }
+  function renderScalePeopleList(){
+    const list = $("nirScalePeople");
+    if(!list) return;
+    const people = (state.nirScale?.people || []).filter(person => !isMe(person));
+    const {next, prev} = scaleSuggestions();
+    const ordered = [next?.person, prev?.person, ...people].filter(Boolean).filter((p, i, arr) => arr.findIndex(x => x.matricula === p.matricula) === i);
+    list.innerHTML = ordered.map(person => {
+      const tag = next?.person === person ? `entra às ${next.shift.start} (${next.shift.code})` : prev?.person === person ? `saiu às ${prev.shift.end} (${prev.shift.code})` : person.role || "";
+      return `<option value="${escapeHtml(person.shortName)}" label="${escapeHtml(tag)}"></option>`;
+    }).join("");
+  }
+  // Preenche sozinho quando o campo está vazio (dá para trocar pela lista).
+  function applyScaleSuggestions(){
+    renderScalePeopleList();
+    if(!state.shift || isShiftClosed() || viewingUser) return;
+    const {next, prev} = scaleSuggestions();
+    state.sbar = state.sbar || {};
+    let changed = false;
+    if(next && !String(state.sbar.receivedBy || "").trim() && $("sbarReceivedBy") && !$("sbarReceivedBy").value.trim()){
+      $("sbarReceivedBy").value = next.person.shortName;
+      state.sbar.receivedBy = next.person.shortName;
+      changed = true;
+    }
+    if(prev && state.sbar.handoffLoaded && !String(state.sbar.receivedFrom || "").trim()){
+      state.sbar.receivedFrom = prev.person.shortName;
+      state.sbar.receivedFromInfo = `Pela escala: ${scaleShiftLabel(prev.shift)}`;
+      if($("sbarReceivedFrom")) $("sbarReceivedFrom").value = prev.person.shortName;
+      changed = true;
+    }
+    if(changed) saveState();
+  }
+  function renderNirScale(){
+    const box = $("nirScaleTable");
+    const status = $("nirScaleStatus");
+    if(!box) return;
+    const scale = state.nirScale;
+    if(!scale?.people?.length){
+      box.innerHTML = "";
+      if(status) status.textContent = "Nenhuma escala enviada ainda.";
+      return;
+    }
+    const days = new Date(scale.year, scale.month, 0).getDate();
+    const today = new Date();
+    const todayDay = today.getFullYear() === scale.year && today.getMonth() + 1 === scale.month ? today.getDate() : 0;
+    const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
+    if(status) status.textContent = `Escala de ${monthName} · ${scale.people.length} profissionais · enviada em ${formatDateTime(scale.importedAt)}${scale.fileName ? ` (${scale.fileName})` : ""}.`;
+    const head = Array.from({length:days}, (_, i) => {
+      const date = new Date(scale.year, scale.month - 1, i + 1);
+      return `<th class="${i + 1 === todayDay ? "today" : ""}${[0,6].includes(date.getDay()) ? " weekend" : ""}"><span>${i + 1}</span><small>${"DSTQQSS"[date.getDay()]}</small></th>`;
+    }).join("");
+    const rows = scale.people.map(person => {
+      const byDay = {};
+      person.shifts.forEach(shift => { (byDay[shift.day] = byDay[shift.day] || []).push(shift); });
+      const cells = Array.from({length:days}, (_, i) => {
+        const list = byDay[i + 1] || [];
+        return `<td class="${i + 1 === todayDay ? "today" : ""}">${list.map(shift => `<span class="scale-code ${SCALE_TYPE_CLASS(shift.code)}" title="${escapeHtml(shift.absence || `${shift.start} às ${shift.end}`)}">${escapeHtml(shift.code)}</span>`).join("")}</td>`;
+      }).join("");
+      return `<tr class="${isMe(person) ? "me" : ""}"><th class="scale-person"><strong>${escapeHtml(person.shortName)}</strong><small>${escapeHtml([person.crm ? `CRM ${person.crm}` : "", person.phone].filter(Boolean).join(" · "))}</small></th>${cells}</tr>`;
+    }).join("");
+    const {next, prev} = scaleSuggestions();
+    box.innerHTML = `${next || prev ? `<div class="nir-scale-today">${prev ? `<span>${uiIcon("handoff")}Recebe de: <strong>${escapeHtml(prev.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(prev.shift))})</small></span>` : ""}${next ? `<span>${uiIcon("send")}Passa para: <strong>${escapeHtml(next.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(next.shift))})</small></span>` : ""}</div>` : ""}
+      <div class="nir-scale-scroll"><table class="nir-scale-table"><thead><tr><th class="scale-person">Profissional</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="nir-scale-legend"><span class="scale-code morning">M</span> manhã <span class="scale-code afternoon">T</span> tarde <span class="scale-code day">D</span> dia 12h <span class="scale-code night">N</span> noite <span class="scale-code long">TN/P</span> 18–24h <span class="scale-code off">FR</span> férias/ausência · passe o mouse sobre o código para ver o horário.</p>`;
+  }
+  $("nirScaleFile")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if(!file) return;
+    if(viewingUser){ alert("Você está vendo os dados de outro login (somente leitura)."); return; }
+    const status = $("nirScaleStatus");
+    if(status) status.textContent = `Lendo ${file.name}…`;
+    try{
+      const items = await readPdfItems(file);
+      const result = window.scirScale.parseScale(items);
+      if(!result.people.length) throw new Error("Não encontrei a tabela de plantões neste PDF. Confira se é a escala do SEI (com os dias do mês na linha de cima).");
+      state.nirScale = {...result, fileName:file.name, importedAt:new Date().toISOString()};
+      saveState();
+      renderNirScale();
+      applyScaleSuggestions();
+      toast(`Escala lida: ${result.people.length} profissionais.`);
+    }catch(error){
+      if(status) status.textContent = error.message || "Não foi possível ler o PDF.";
+    }
+  });
+  $("nirScaleClear")?.addEventListener("click", () => {
+    if(!state.nirScale || !confirm("Remover a escala do NIR deste login?")) return;
+    delete state.nirScale;
+    saveState();
+    renderNirScale();
+    renderScalePeopleList();
+  });
+
   // ───── Plantão recebido (dashboard): quem passou e as pendências, com situação de cada uma ─────
   let handoffEditing = false;
   function renderDashboardHandoff(){
@@ -11361,7 +11513,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         <div class="handoff-dash-actions"><button class="btn btn-secondary" type="button" data-handoff-edit${locked ? " disabled" : ""}>Editar</button><button class="btn btn-secondary" type="button" data-handoff-reload${locked ? " disabled" : ""}>Buscar de novo</button></div>
       </div>
       ${handoffEditing ? `<div class="handoff-dash-form">
-        <label>Plantão recebido de<input type="text" id="handoffEditFrom" value="${escapeHtml(from)}" placeholder="Nome do plantonista que passou o plantão"></label>
+        <label>Plantão recebido de<input type="text" id="handoffEditFrom" list="nirScalePeople" value="${escapeHtml(from)}" placeholder="Nome do plantonista que passou o plantão"></label>
         <label>Pendências recebidas <small>(uma por linha)</small><textarea id="handoffEditPendings" rows="5" placeholder="Ex.: PACIENTE — pendência (UTI · aguardando vaga)">${escapeHtml(String(sbar.inheritedPendings || ""))}</textarea></label>
         <div class="handoff-dash-form-actions"><button class="btn btn-primary" type="button" data-handoff-save>Salvar</button><button class="btn btn-secondary" type="button" data-handoff-cancel>Cancelar</button></div>
       </div>` : ""}

@@ -189,3 +189,35 @@
 .record-paste-icon .ui-icon{width:20px;height:20px}
 .record-paste .census-paste-list li.missing{color:#94a3b8}
 .record-paste .census-paste-count .ui-icon{width:13px;height:13px}
+
+/* ───── Escala do NIR (PDF do SEI) ───── */
+.nir-scale-upload{cursor:pointer}
+.nir-scale-status{margin:4px 0 12px;color:#475569;font-size:13px}
+.nir-scale-today{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#eef4fb;color:#183454;font-size:13px}
+.nir-scale-today span{display:inline-flex;align-items:center;gap:6px}
+.nir-scale-today .ui-icon{width:15px;height:15px;color:#4f6b8f}
+.nir-scale-today small{color:#64748b}
+.nir-scale-scroll{overflow-x:auto;border:1px solid #dfe6ef;border-radius:12px}
+.nir-scale-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+.nir-scale-table th,.nir-scale-table td{padding:4px 3px;border-bottom:1px solid #eef2f7;text-align:center;vertical-align:middle}
+.nir-scale-table thead th{position:sticky;top:0;background:#f8fafc;color:#475569;font-weight:700;min-width:30px}
+.nir-scale-table thead th span{display:block;color:#0f2747;font-size:12px}
+.nir-scale-table thead th small{display:block;color:#94a3b8;font-size:10px;font-weight:600}
+.nir-scale-table thead th.weekend small{color:#b45309}
+.nir-scale-table th.scale-person{position:sticky;left:0;z-index:1;min-width:170px;padding:6px 10px;background:#fff;text-align:left;border-right:1px solid #e2e8f0}
+.nir-scale-table thead th.scale-person{background:#f8fafc;color:#0f2747}
+.nir-scale-table th.scale-person strong{display:block;color:#0f2747;font-size:12.5px}
+.nir-scale-table th.scale-person small{display:block;color:#64748b;font-size:10.5px;font-weight:500}
+.nir-scale-table tr.me th.scale-person{background:#f3f8ff}
+.nir-scale-table tr.me th.scale-person strong::after{content:" (você)";color:#4f8edc;font-weight:600}
+.nir-scale-table .today{background:#fff7e6}
+.nir-scale-table thead th.today{background:#ffedc2}
+.nir-scale-table tbody tr:last-child td,.nir-scale-table tbody tr:last-child th{border-bottom:0}
+.scale-code{display:inline-block;min-width:26px;margin:1px 0;padding:2px 4px;border-radius:6px;font-size:11px;font-weight:800;line-height:1.3}
+.scale-code.morning{background:#dbeafe;color:#1d4ed8}
+.scale-code.afternoon{background:#fef3c7;color:#92400e}
+.scale-code.day{background:#ccfbf1;color:#0f766e}
+.scale-code.night{background:#e0e7ff;color:#3730a3}
+.scale-code.long{background:#f3e8ff;color:#6b21a8}
+.scale-code.off{background:#f1f5f9;color:#94a3b8}
+.nir-scale-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;color:#64748b;font-size:12px}
