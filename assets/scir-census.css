@@ -183,3 +183,9 @@
   .census3-row{grid-template-columns:minmax(0,1fr) 30px;row-gap:4px}
   .census3-beds{grid-column:1/-1}
 }
+/* Colar mensagem do WhatsApp no Novo registro (mesmo visual do censo) */
+.record-paste{margin:0 0 18px}
+.record-paste-icon{display:inline-grid;place-items:center;color:#1d4ed8}
+.record-paste-icon .ui-icon{width:20px;height:20px}
+.record-paste .census-paste-list li.missing{color:#94a3b8}
+.record-paste .census-paste-count .ui-icon{width:13px;height:13px}
