@@ -59,8 +59,9 @@ test("dashboard do censo: gráfico por perfil e colar mensagem", () => {
 
 test("autorização usa leito do censo: baixa ao salvar, devolve ao excluir ou trocar", () => {
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html,/id="authorizationCensusBed"/);
-  assert.match(html,/censusBed: \$\("module"\)\.value === "green" \? parseCensusBedValue/);
+  assert.match(html,/<input id="authorizationWardBed" list="authorizationBedList"/);
+  assert.doesNotMatch(html,/<select id="authorizationCensusBed"/);
+  assert.match(html,/censusBed: \$\("module"\)\.value === "green" \? resolveAuthorizationCensusBed\(/);
   assert.match(html,/applyAuthorizationCensusBed\(previousRecord, record\);/);
   assert.match(html,/if\(before\) moveCensusBed\(before, \+1, previousRecord\);\s*if\(after\) moveCensusBed\(after, -1, record\);/);
   assert.match(html,/removing\.censusBed\) moveCensusBed\(removing\.censusBed, \+1, removing\)/);

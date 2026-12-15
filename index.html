@@ -3089,13 +3089,10 @@
             </div>
             <div class="form-grid blue-record-details-grid">
               <div style="grid-column:1/-1">
-                <label for="authorizationCensusBed">Leito do censo</label>
-                <select id="authorizationCensusBed"><option value="">Digitar manualmente (fora do censo)</option></select>
-                <p class="census-bed-hint" id="authorizationCensusBedHint">Ao salvar, o leito escolhido sai do censo. Se a autorização for excluída ou o leito trocado, ele volta.</p>
-              </div>
-              <div style="grid-column:1/-1">
-                <label for="authorizationWardBed">Enfermaria/Leito</label>
-                <input id="authorizationWardBed" maxlength="160" placeholder="Ex.: Enfermaria 2 — Leito 05">
+                <label for="authorizationWardBed">Leito</label>
+                <input id="authorizationWardBed" list="authorizationBedList" maxlength="160" autocomplete="off" placeholder="Escolha um leito do censo, digite outro ou deixe em branco">
+                <datalist id="authorizationBedList"></datalist>
+                <p class="census-bed-hint" id="authorizationCensusBedHint">Leito escolhido da lista sai do censo ao salvar. Se a autorização for excluída ou o leito trocado, ele volta.</p>
               </div>
             </div>
           </div>
@@ -7437,11 +7434,9 @@
     $("blueRecordDetails")?.classList.toggle("hidden", !isBlue);
     $("externalTransferDetails")?.classList.toggle("hidden", !isExternalTransfer);
     $("authorizationLocationDetails")?.classList.toggle("hidden", !isAuthorization);
-    if(isAuthorization && $("authorizationCensusBed") && !$("authorizationCensusBed").dataset.locked){
+    if(isAuthorization && $("authorizationBedList")){
       const editing = editingRecordId ? state.records.find(r => r.id === editingRecordId) : null;
-      const keep = $("authorizationCensusBed").value;
       renderAuthorizationCensusBeds(editing?.module === "green" ? editing.censusBed || null : null);
-      if(keep && [...$("authorizationCensusBed").options].some(o => o.value === keep)) $("authorizationCensusBed").value = keep;
     }
 
     const destination = $("destination");
@@ -7485,7 +7480,6 @@
     ["authorizationWardBed"].forEach(id => {
       if($(id)) $(id).value = "";
     });
-    if($("authorizationCensusBed")) $("authorizationCensusBed").value = "";
   }
 
   // ───── Leito do censo na autorização: baixa ao autorizar, devolução ao excluir/trocar ─────
@@ -7522,24 +7516,32 @@
     return options;
   }
 
+  // Lista de leitos do censo para o campo "Leito" (só o número; sigla do setor como dica).
+  let authorizationBedChoices = [];
+  const censusBedChoiceValue = o => o.generic ? censusSectorShort(o) : o.bed;
   function renderAuthorizationCensusBeds(current=null){
-    const select = $("authorizationCensusBed");
-    if(!select) return;
+    const list = $("authorizationBedList");
+    if(!list) return;
     const options = availableCensusBeds();
-    const groups = {infectologia:"Infectologia", clinica:"Clínica Médica"};
-    const html = ['<option value="">Digitar manualmente (fora do censo)</option>'];
-    if(current) html.push(`<option value="${escapeHtml(censusBedValue(current))}">${escapeHtml(censusBedText(current))} (leito desta autorização)</option>`);
-    Object.entries(groups).forEach(([section, name]) => {
-      const items = options.filter(o => o.section === section && !(current && censusBedValue(current) === censusBedValue(o)));
-      if(!items.length) return;
-      html.push(`<optgroup label="${escapeHtml(name)}">${items.map(o => `<option value="${escapeHtml(censusBedValue(o))}">${escapeHtml(o.generic ? `${censusSectorShort(o)} · ${o.label.replace(/ - Coletivo$/,"")} — ${o.description || "sem identificação"} (${o.count} ${o.count > 1 ? "disponíveis" : "disponível"}; desconta 1)` : `${censusSectorShort(o)} ${o.bed} · ${o.label.replace(/ - Coletivo$/,"")}`)}</option>`).join("")}</optgroup>`);
-    });
-    select.innerHTML = html.join("");
-    select.value = current ? censusBedValue(current) : "";
-    const empty = !options.length && !current;
-    if($("authorizationCensusBedHint")) $("authorizationCensusBedHint").textContent = empty
-      ? "Não há leitos disponíveis no censo atual. Digite a enfermaria/leito abaixo."
-      : "Ao salvar, o leito escolhido sai do censo. Se a autorização for excluída ou o leito trocado, ele volta.";
+    const all = current && !options.some(o => censusBedValue(o) === censusBedValue(current)) ? [{...current, generic:!current.bed}, ...options] : options;
+    authorizationBedChoices = all;
+    list.innerHTML = all.map(o => {
+      const value = censusBedChoiceValue(o);
+      const hint = o.generic ? `${o.label.replace(/ - Coletivo$/,"")} · sem número${o.count ? ` (${o.count} ${o.count > 1 ? "disponíveis" : "disponível"})` : ""}` : censusSectorShort(o);
+      return `<option value="${escapeHtml(value)}" label="${escapeHtml(hint)}"></option>`;
+    }).join("");
+    if($("authorizationCensusBedHint")) $("authorizationCensusBedHint").textContent = !all.length
+      ? "Não há leitos disponíveis no censo atual. Digite o leito ou deixe em branco."
+      : "Leito escolhido da lista sai do censo ao salvar. Se a autorização for excluída ou o leito trocado, ele volta.";
+  }
+
+  // Liga o texto do campo "Leito" a um leito do censo (ou null se for digitado/fora do censo).
+  function resolveAuthorizationCensusBed(text, current=null){
+    const value = String(text || "").trim();
+    if(!value) return null;
+    const pool = current ? [current, ...availableCensusBeds()] : availableCensusBeds();
+    const hit = pool.find(o => o.bed ? (sameBedCode(value, o.bed) || sameBedCode(value, censusBedText(o))) : sameBedCode(value, censusSectorShort(o)));
+    return hit ? {section:hit.section, key:hit.key, bed:hit.bed || "", label:hit.label} : null;
   }
 
   function logCensusMovement(action, bed, record){
@@ -7567,6 +7569,11 @@
     logCensusMovement(delta < 0 ? "ocupado" : "devolvido", bed, record);
   }
 
+  function previousCensusBedForForm(){
+    const editing = editingRecordId ? state.records.find(r => r.id === editingRecordId) : null;
+    return editing?.module === "green" ? editing.censusBed || null : null;
+  }
+
   function applyAuthorizationCensusBed(previousRecord, record){
     const before = previousRecord?.module === "green" ? previousRecord.censusBed || null : null;
     const after = record.module === "green" ? record.censusBed || null : null;
@@ -7575,10 +7582,6 @@
     if(after) moveCensusBed(after, -1, record);
   }
 
-  $("authorizationCensusBed")?.addEventListener("change", () => {
-    const bed = parseCensusBedValue($("authorizationCensusBed").value);
-    if(bed && $("authorizationWardBed")) $("authorizationWardBed").value = censusBedText(bed);
-  });
 
   function buildEvaluationReportText(record){
     return [
@@ -9806,7 +9809,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     $("origin").value = record.origin || "";
     $("hd").value = record.hd || "";
     $("destination").value = record.destination || "";
-    $("authorizationWardBed").value = authorizationWardBedText(record);
+    $("authorizationWardBed").value = record.module === "green" && record.censusBed ? censusBedChoiceValue({...record.censusBed, generic:!record.censusBed.bed}) : authorizationWardBedText(record);
     renderAuthorizationCensusBeds(record.module === "green" ? record.censusBed || null : null);
     $("externalTransferStatus").value = record.externalTransferStatus || "";
     $("externalTransferRequestChannel").value = record.externalTransferRequestChannel || "";
@@ -10087,7 +10090,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       hd: $("hd").value.trim(),
       destination: $("destination").value.trim(),
       authorizationWardBed: $("module").value === "green" ? $("authorizationWardBed").value.trim() : "",
-      censusBed: $("module").value === "green" ? parseCensusBedValue($("authorizationCensusBed")?.value) : null,
+      censusBed: $("module").value === "green" ? resolveAuthorizationCensusBed($("authorizationWardBed").value, previousCensusBedForForm()) : null,
       externalTransferStatus: $("module").value === "transfer" ? $("externalTransferStatus").value : "",
       externalTransferRequestChannel: $("module").value === "transfer" && $("externalTransferStatus").value === "aguardando" ? $("externalTransferRequestChannel").value : "",
       externalTransferProtocol: $("module").value === "transfer" && $("externalTransferStatus").value === "aguardando" && $("externalTransferRequestChannel").value === "regularo" ? $("externalTransferProtocol").value.trim() : "",
