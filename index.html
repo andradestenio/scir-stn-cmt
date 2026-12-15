@@ -3944,7 +3944,8 @@
           </div>
         </div>
 
-        <div class="sbar-inherited-fields">
+        <div class="sbar-inherited-note"><span>Plantão recebido de e pendências recebidas são preenchidos no <strong>Dashboard</strong>, no quadro “Plantão recebido”.</span><button class="btn btn-secondary" type="button" data-goto-dashboard-handoff>Abrir no dashboard</button></div>
+        <div class="sbar-inherited-fields" hidden>
           <div class="sbar-inherited-head">
             <label for="sbarReceivedFrom">Plantão recebido de</label>
             <button class="btn btn-secondary" id="sbarLoadHandoff" type="button">Buscar do plantão anterior</button>
@@ -11336,6 +11337,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
 
   // ───── Plantão recebido (dashboard): quem passou e as pendências, com situação de cada uma ─────
+  let handoffEditing = false;
   function renderDashboardHandoff(){
     const box = $("dashboardHandoff");
     if(!box) return;
@@ -11356,8 +11358,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const counts = Object.keys(INHERITED_STATUS).map(value => [value, inherited.lines.filter(line => inheritedStatusOf(sbar, line) === value).length]);
     box.innerHTML = `<div class="handoff-dash-head">
         <div class="handoff-dash-title">${uiIcon("handoff")}<div><span>Plantão recebido de</span><strong>${escapeHtml(from || (sbar.handoffLoaded ? "Não encontrado" : "Buscando o plantão anterior…"))}</strong>${info ? `<small>${escapeHtml(info)}</small>` : ""}</div></div>
-        <button class="btn btn-secondary" type="button" data-handoff-reload${locked ? " disabled" : ""}>Buscar de novo</button>
+        <div class="handoff-dash-actions"><button class="btn btn-secondary" type="button" data-handoff-edit${locked ? " disabled" : ""}>Editar</button><button class="btn btn-secondary" type="button" data-handoff-reload${locked ? " disabled" : ""}>Buscar de novo</button></div>
       </div>
+      ${handoffEditing ? `<div class="handoff-dash-form">
+        <label>Plantão recebido de<input type="text" id="handoffEditFrom" value="${escapeHtml(from)}" placeholder="Nome do plantonista que passou o plantão"></label>
+        <label>Pendências recebidas <small>(uma por linha)</small><textarea id="handoffEditPendings" rows="5" placeholder="Ex.: PACIENTE — pendência (UTI · aguardando vaga)">${escapeHtml(String(sbar.inheritedPendings || ""))}</textarea></label>
+        <div class="handoff-dash-form-actions"><button class="btn btn-primary" type="button" data-handoff-save>Salvar</button><button class="btn btn-secondary" type="button" data-handoff-cancel>Cancelar</button></div>
+      </div>` : ""}
       <div class="handoff-dash-sub">${uiIcon("received")}<strong>Pendências recebidas</strong>
         ${!inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>` : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>` : counts.filter(([, n]) => n).map(([value, n]) => `<span class="sbar-handoff-tag ${value}">${n} ${INHERITED_STATUS[value].toLowerCase()}${n > 1 && value !== "monitorar" ? "s" : ""}</span>`).join("")}
       </div>
@@ -11373,6 +11380,26 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return;
     }
     if(event.target.closest("[data-handoff-reload]")) loadPreviousHandoff({auto:false}).then(renderDashboardHandoff);
+    if(event.target.closest("[data-handoff-edit]")){ handoffEditing = true; renderDashboardHandoff(); $("handoffEditFrom")?.focus(); }
+    if(event.target.closest("[data-handoff-cancel]")){ handoffEditing = false; renderDashboardHandoff(); }
+    if(event.target.closest("[data-handoff-save]")){
+      const from = ($("handoffEditFrom")?.value || "").trim();
+      const pendings = ($("handoffEditPendings")?.value || "").trim();
+      state.sbar = state.sbar || {};
+      state.sbar.receivedFrom = from;
+      state.sbar.inheritedPendings = pendings;
+      state.sbar.handoffLoaded = true;
+      if($("sbarReceivedFrom")) $("sbarReceivedFrom").value = from;
+      if($("sbarInheritedPendings")) $("sbarInheritedPendings").value = pendings;
+      saveState();
+      handoffEditing = false;
+      renderDashboardHandoff();
+      toast("Plantão recebido atualizado.");
+    }
+    if(event.target.closest("[data-goto-dashboard-handoff]")){
+      document.querySelector('nav button[data-view="dashboard"]')?.click();
+      setTimeout(() => $("dashboardHandoff")?.scrollIntoView({behavior:"smooth", block:"start"}), 120);
+    }
   });
 
   // "Atenção imediata" também no dashboard (mesma conta do SBAR), atualizada a cada minuto.

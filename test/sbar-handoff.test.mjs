@@ -123,3 +123,10 @@ test("pendências recebidas: situação (pendente/monitorar/solucionada) no dash
   assert.match(html, /inheritedStatus: state\.sbar\?\.inheritedStatus \|\| \{\},/);
   assert.match(html, /sbarInheritedRow\(line, inheritedStatusOf\(reportState\.sbar, line\)\)/);
 });
+
+test("plantão recebido e pendências recebidas são editados no dashboard; no SBAR só leitura", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<div class="sbar-inherited-fields" hidden>/);
+  assert.match(html, /data-goto-dashboard-handoff/);
+  assert.match(html, /data-handoff-save/);
+});
