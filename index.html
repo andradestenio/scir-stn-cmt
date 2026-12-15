@@ -3802,7 +3802,7 @@
 
         <div class="sbar-handoff-fields">
           <div>
-            <label for="sbarReceivedBy">Plantão recebido por</label>
+            <label for="sbarReceivedBy">Passagem do plantão para</label>
             <input id="sbarReceivedBy" type="text" autocomplete="off" placeholder="Nome de quem assume — em branco, sai uma linha para assinar">
           </div>
           <div>
@@ -9633,7 +9633,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       <div class="sbar-email-title">Produtividade de e-mails</div>
       <div class="sbar-email-grid">
         <div class="sbar-email-metric">${sbarIcon("inbox","lg")}<span>Recebidos</span><strong>${mail.received}</strong></div>
-        <div class="sbar-email-metric">${sbarIcon("eye","lg")}<span>Cientes</span><strong>${mail.acknowledged}</strong></div>
+        <div class="sbar-email-metric">${sbarIcon("thumbs-up","lg")}<span>Cientes</span><strong>${mail.acknowledged}</strong></div>
         <div class="sbar-email-metric">${sbarIcon("send","lg")}<span>Respondidos</span><strong>${mail.responded}</strong></div>
       </div>
     </div>`;
@@ -10228,7 +10228,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarHandoffMarkup(reportState){
     const name = String(reportState.sbar?.receivedBy || "").trim();
     const time = String(reportState.sbar?.receivedTime || "").trim();
-    return `<div class="sbar-handoff"><strong>Plantão recebido por:</strong>
+    return `<div class="sbar-handoff"><strong>Passagem do plantão para:</strong>
       <span class="sbar-handoff-name${name ? "" : " blank"}">${escapeHtml(name)}</span>
       <strong>às</strong><span class="sbar-handoff-time${time ? "" : " blank"}">${escapeHtml(time)}</span></div>`;
   }
@@ -10263,7 +10263,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     lines.push("");
     lines.push(census ? `*Vagas (censo):* ${census.total} leitos · UTI ${census.uti}` : `*Vagas:* ${sbarShortText(reportState.sbar?.vacancies || "não informado",120)}`);
     if(reportState.sbar?.operationalStatus) lines.push(`*Status operacional:* ${reportState.sbar.operationalStatus}`);
-    if(reportState.sbar?.receivedBy) lines.push(`*Recebido por:* ${reportState.sbar.receivedBy}${reportState.sbar.receivedTime ? ` às ${reportState.sbar.receivedTime}` : ""}`);
+    if(reportState.sbar?.receivedBy) lines.push(`*Passagem do plantão para:* ${reportState.sbar.receivedBy}${reportState.sbar.receivedTime ? ` às ${reportState.sbar.receivedTime}` : ""}`);
     return lines.join("\n");
   }
 
@@ -10343,7 +10343,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       "",
       "ENCERRAMENTO DO PLANTÃO",
       SBAR_CLOSING_TEXT,
-      `PLANTÃO RECEBIDO POR: ${reportState.sbar.receivedBy || "________________________"} ÀS ${reportState.sbar.receivedTime || "____:____"}`,
+      `PASSAGEM DO PLANTÃO PARA: ${reportState.sbar.receivedBy || "________________________"} ÀS ${reportState.sbar.receivedTime || "____:____"}`,
       "",
       regulator.name,
       regulator.crm ? `Médico Regulador | ${regulator.crm}` : "Médico Regulador",
