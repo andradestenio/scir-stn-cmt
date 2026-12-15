@@ -205,3 +205,9 @@ button.email-summary-tag{font-size:12px;font-weight:700;line-height:1.2}
 .sbar-inherited-note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 14px;border:1px solid #dbe3ec;border-radius:12px;background:#f8fafc;color:#334155;font-size:13px}
 .sbar-inherited-note .btn{min-height:32px;padding:5px 12px;font-size:12.5px;flex:0 0 auto}
 .sbar-inherited-fields[hidden]{display:none!important}
+.handoff-dash-note{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:2px 0 2px 16px}
+.handoff-dash-note span{flex:none;color:#64748b;font-size:11.5px;font-weight:700}
+.handoff-dash-note input{flex:1;min-width:0;min-height:0;padding:6px 10px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc;font-family:inherit;font-size:13px;font-weight:500;line-height:1.3;color:#0f2747;height:auto}
+.handoff-dash-note input:focus{background:#fff;border-color:#4f8edc;outline:2px solid rgba(79,142,220,.18)}
+.handoff-dash-row.is-solucionada .handoff-dash-note input{background:#f0fdf4;border-color:#bbf7d0}
+@media(max-width:760px){.handoff-dash-note{flex-direction:column;align-items:stretch;margin-left:0}}

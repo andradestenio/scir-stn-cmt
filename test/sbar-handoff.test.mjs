@@ -121,7 +121,7 @@ test("pendências recebidas: situação (pendente/monitorar/solucionada) no dash
   assert.match(html, /id="dashboardHandoff"/);
   assert.match(html, /function renderDashboardHandoff\(\)/);
   assert.match(html, /inheritedStatus: state\.sbar\?\.inheritedStatus \|\| \{\},/);
-  assert.match(html, /sbarInheritedRow\(line, inheritedStatusOf\(reportState\.sbar, line\)\)/);
+  assert.match(html, /sbarInheritedRow\(line, inheritedStatusOf\(reportState\.sbar, line\), inheritedNoteOf\(reportState\.sbar, line\)\)/);
 });
 
 test("plantão recebido e pendências recebidas são editados no dashboard; no SBAR só leitura", () => {
@@ -129,4 +129,11 @@ test("plantão recebido e pendências recebidas são editados no dashboard; no S
   assert.match(html, /<div class="sbar-inherited-fields" hidden>/);
   assert.match(html, /data-goto-dashboard-handoff/);
   assert.match(html, /data-handoff-save/);
+});
+
+test("pendências recebidas: campo 'Como foi resolvido' no dashboard aparece no SBAR", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /data-handoff-note="\$\{escapeHtml\(key\)\}"/);
+  assert.match(html, /inheritedNotes: state\.sbar\?\.inheritedNotes \|\| \{\}/);
+  assert.match(html, /class="sbar-handoff-note"><b>\$\{status === "solucionada" \? "Solucionado" : "Conduta"\}:<\/b>/);
 });

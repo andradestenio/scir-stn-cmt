@@ -1234,6 +1234,8 @@
     .sbar-handoff-main{display:flex;flex-direction:column;min-width:0;line-height:1.35}
     .sbar-handoff-main strong{color:#111827;font-size:12px}
     .sbar-handoff-main small{color:#6b7280;font-size:11px;overflow-wrap:anywhere}
+    .sbar-handoff-main small.sbar-handoff-note{color:#166534}
+    .sbar-handoff-main small.sbar-handoff-note b{font-weight:700}
     .sbar-handoff-since{color:#64748b;font-size:11px;white-space:nowrap}
     .sbar-handoff-side{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
     .sbar-handoff-tag{padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800}
@@ -11129,6 +11131,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       receivedTime: $("sbarReceivedTime")?.value || "",
       receivedDate: state.sbar?.receivedDate || "",
       inheritedStatus: state.sbar?.inheritedStatus || {},
+      inheritedNotes: state.sbar?.inheritedNotes || {},
       richHtml: Object.fromEntries(SBAR_RICH_FIELDS.map(field => [field, getRichEditorHtml(field)])),
       vacanciesFromCensus: sbarVacanciesFromCensus
     };
@@ -11190,7 +11193,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const value = sbar?.inheritedStatus?.[inheritedKey(line)];
     return INHERITED_STATUS[value] ? value : "pendente";
   }
-  function sbarInheritedRow(line, status=""){
+  // Como a pendência recebida foi resolvida (ou a conduta tomada), escrito no dashboard.
+  function inheritedNoteOf(sbar, line){ return String(sbar?.inheritedNotes?.[inheritedKey(line)] || "").trim(); }
+  function sbarInheritedRow(line, status="", note=""){
     // "PACIENTE — detalhe — desde 03:20" ou "E-mail: PACIENTE > Negado. ..." → nome em destaque + detalhe.
     const clean = String(line || "").trim();
     const since = /\s+—\s+desde\s+(\d{1,2}:\d{2})\s*$/.exec(clean);
@@ -11198,7 +11203,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const split = /\s+(?:—|>|-)\s+/.exec(body);
     const title = split ? body.slice(0, split.index) : body;
     const detail = split ? body.slice(split.index + split[0].length) : "";
-    return `<div class="sbar-handoff-row${status ? ` is-${status}` : ""}"><span class="sbar-handoff-dot"></span><span class="sbar-handoff-main"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span><span class="sbar-handoff-side">${since ? `<span class="sbar-handoff-since">desde ${escapeHtml(since[1])}</span>` : ""}${status ? `<span class="sbar-handoff-tag ${status}">${INHERITED_STATUS[status]}</span>` : ""}</span></div>`;
+    return `<div class="sbar-handoff-row${status ? ` is-${status}` : ""}"><span class="sbar-handoff-dot"></span><span class="sbar-handoff-main"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}${note ? `<small class="sbar-handoff-note"><b>${status === "solucionada" ? "Solucionado" : "Conduta"}:</b> ${escapeHtml(note)}</small>` : ""}</span><span class="sbar-handoff-side">${since ? `<span class="sbar-handoff-since">desde ${escapeHtml(since[1])}</span>` : ""}${status ? `<span class="sbar-handoff-tag ${status}">${INHERITED_STATUS[status]}</span>` : ""}</span></div>`;
   }
 
   function sbarReceivedFromMarkup(reportState){
@@ -11215,7 +11220,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       <div class="sbar-meta-cell">${sbarIcon("handoff","sm")}<div><span class="sbar-meta-label">Plantão recebido de</span><span class="sbar-meta-value">${escapeHtml(from || "Não informado")}</span>${info ? `<span class="sbar-received-info">${escapeHtml(info)}</span>` : ""}</div></div>
       <div class="sbar-handoff-pend">
         <div class="sbar-handoff-head">${sbarIcon("received","sm")}<span class="sbar-meta-label">Pendências recebidas</span>${badge}</div>
-        ${inherited.has && inherited.lines.length ? `<div class="sbar-handoff-rows">${inherited.lines.map(line => sbarInheritedRow(line, inheritedStatusOf(reportState.sbar, line))).join("")}</div>` : ""}
+        ${inherited.has && inherited.lines.length ? `<div class="sbar-handoff-rows">${inherited.lines.map(line => sbarInheritedRow(line, inheritedStatusOf(reportState.sbar, line), inheritedNoteOf(reportState.sbar, line))).join("")}</div>` : ""}
       </div>
     </div>`;
   }
@@ -11505,7 +11510,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const status = inheritedStatusOf(sbar, line);
       const key = inheritedKey(line);
       return `<div class="handoff-dash-row is-${status}">${sbarInheritedRow(line)}<div class="handoff-dash-tags" role="group" aria-label="Situação">${Object.entries(INHERITED_STATUS).map(([value, label]) =>
-        `<button type="button" class="handoff-dash-tag ${value}${value === status ? " active" : ""}" data-handoff-key="${escapeHtml(key)}" data-handoff-status="${value}" aria-pressed="${value === status}"${locked ? " disabled" : ""}>${label}</button>`).join("")}</div></div>`;
+        `<button type="button" class="handoff-dash-tag ${value}${value === status ? " active" : ""}" data-handoff-key="${escapeHtml(key)}" data-handoff-status="${value}" aria-pressed="${value === status}"${locked ? " disabled" : ""}>${label}</button>`).join("")}</div>
+        <label class="handoff-dash-note"><span>Como foi resolvido</span><input type="text" data-handoff-note="${escapeHtml(key)}" value="${escapeHtml(inheritedNoteOf(sbar, line))}" placeholder="${status === "solucionada" ? "Ex.: Vaga liberada na UTI clínica às 14h, paciente admitido" : "Ex.: Reavaliar às 16h com o HBAP / aguardando retorno"}" maxlength="300"${locked ? " disabled" : ""}></label></div>`;
     }).join("") : "";
     const counts = Object.keys(INHERITED_STATUS).map(value => [value, inherited.lines.filter(line => inheritedStatusOf(sbar, line) === value).length]);
     box.innerHTML = `<div class="handoff-dash-head">
@@ -11522,6 +11528,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       </div>
       ${rows ? `<div class="handoff-dash-rows">${rows}</div>` : ""}`;
   }
+  document.addEventListener("input", event => {
+    const field = event.target.closest?.("[data-handoff-note]");
+    if(!field || viewingUser) return;
+    state.sbar = state.sbar || {};
+    state.sbar.inheritedNotes = {...(state.sbar.inheritedNotes || {}), [field.dataset.handoffNote]:field.value};
+    saveState();
+  });
   document.addEventListener("click", event => {
     const tag = event.target.closest("[data-handoff-status]");
     if(tag){
@@ -12000,6 +12013,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-handoff-main{display:flex;flex-direction:column;min-width:0;line-height:1.25}
   .sbar-handoff-main strong{color:#111827;font-size:9px}
   .sbar-handoff-main small{color:#6b7280;font-size:8.2px;overflow-wrap:anywhere}
+  .sbar-handoff-main small.sbar-handoff-note{color:#166534}
+  .sbar-handoff-main small.sbar-handoff-note b{font-weight:700}
   .sbar-handoff-since{color:#64748b;font-size:8px;white-space:nowrap}
   .sbar-handoff-side{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
   .sbar-handoff-tag{padding:0 6px;border-radius:999px;font-size:7.8px;font-weight:800}
