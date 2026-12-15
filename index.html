@@ -2719,25 +2719,8 @@
         <article class="summary-kpi total">
           <div class="summary-kpi-head"><span class="summary-kpi-label">Registros no plantão</span></div>
           <div class="summary-kpi-value" id="countTotalRecords">0</div>
-          <div class="summary-kpi-foot"><span class="summary-stack" id="summaryStack" aria-hidden="true"></span></div>
+          <div class="summary-kpi-foot summary-kpi-foot-total"><span class="summary-stack" id="summaryStack" aria-hidden="true"></span><button class="summary-kpi-link" id="openFullShiftReport" type="button">Ver relatório completo</button></div>
         </article>
-      </div>
-
-      <div class="panel records-chart-panel summary-chart-panel">
-        <div class="summary-chart-header">
-          <div>
-            <h3>Distribuição dos registros</h3>
-            <p id="summaryChartSubtitle">Registros cadastrados no plantão atual, por tipo.</p>
-          </div>
-          <button class="btn btn-secondary" id="openFullShiftReport" type="button">Ver relatório completo</button>
-        </div>
-        <div class="summary-chart-body">
-          <div class="summary-donut" id="recordsDonut" role="img" aria-label="Distribuição dos registros por tipo">
-            <svg viewBox="0 0 180 180" id="summaryDonutSvg" aria-hidden="true"></svg>
-            <div class="summary-donut-center"><strong id="chartTotalRecords">0</strong><span>registros</span></div>
-          </div>
-          <div class="summary-legend" id="recordsChartLegend"></div>
-        </div>
       </div>
 
       <div class="panel bed-census-panel">
@@ -2754,9 +2737,9 @@
 
         <div class="census-v2-summary">
           <div class="census-v2-kpis">
-            <div class="census-v2-kpi total"><span>Leitos disponíveis</span><strong id="bedCensusGrandTotalKpi">—</strong></div>
-            <div class="census-v2-kpi"><span><i class="census-dot infecto"></i>Infectologia</span><strong id="bedCensusInfectologiaKpi">—</strong></div>
-            <div class="census-v2-kpi"><span><i class="census-dot clinica"></i>Clínica Médica</span><strong id="bedCensusClinicaKpi">—</strong></div>
+            <div class="census-v2-kpi total"><span>Leitos disponíveis</span><strong id="bedCensusGrandTotalKpi">—</strong><span class="census-kpi-stack" id="bedCensusStack" aria-hidden="true"></span></div>
+            <div class="census-v2-kpi infecto"><span><i class="census-dot infecto"></i>Infectologia</span><strong id="bedCensusInfectologiaKpi">—</strong><span class="census-kpi-foot"><span class="census-kpi-track"><i id="bedCensusInfectoBar"></i></span><small id="bedCensusInfectoShare"></small></span></div>
+            <div class="census-v2-kpi clinica"><span><i class="census-dot clinica"></i>Clínica Médica</span><strong id="bedCensusClinicaKpi">—</strong><span class="census-kpi-foot"><span class="census-kpi-track"><i id="bedCensusClinicaBar"></i></span><small id="bedCensusClinicaShare"></small></span></div>
           </div>
           <figure class="census-v2-chart" aria-labelledby="bedCensusChartTitle">
             <figcaption><strong id="bedCensusChartTitle">Disponíveis por perfil</strong>
@@ -2768,7 +2751,7 @@
 
         <div class="bed-census-overview-grid">
           <section class="bed-census-overview-card" aria-labelledby="bedCensusInfectologyTitle">
-            <h4 id="bedCensusInfectologyTitle">Infectologia</h4>
+            <h4 id="bedCensusInfectologyTitle"><span><i class="census-dot infecto"></i>Infectologia</span><span class="census-card-pill" id="bedCensusInfectologiaPill">—</span></h4>
             <div class="bed-census-overview-scroll">
               <table class="bed-census-overview-table">
                 <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
@@ -2780,7 +2763,7 @@
 
           <div class="census-v2-side">
           <section class="bed-census-overview-card" aria-labelledby="bedCensusClinicalTitle">
-            <h4 id="bedCensusClinicalTitle">Clínica Médica</h4>
+            <h4 id="bedCensusClinicalTitle"><span><i class="census-dot clinica"></i>Clínica Médica</span><span class="census-card-pill" id="bedCensusClinicaPill">—</span></h4>
             <div class="bed-census-overview-scroll">
               <table class="bed-census-overview-table">
                 <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
@@ -6341,6 +6324,17 @@
     if($("bedCensusInfectologiaKpi")) $("bedCensusInfectologiaKpi").textContent = infectologiaTotal === null ? "—" : String(infectologiaTotal);
     if($("bedCensusClinicaKpi")) $("bedCensusClinicaKpi").textContent = clinicaTotal === null ? "—" : String(clinicaTotal);
     if($("bedCensusGrandTotalKpi")) $("bedCensusGrandTotalKpi").textContent = grandTotal === null ? "—" : String(grandTotal);
+    const pill = n => n === null ? "—" : `${n} ${n === 1 ? "leito" : "leitos"}`;
+    if($("bedCensusInfectologiaPill")) $("bedCensusInfectologiaPill").textContent = pill(infectologiaTotal);
+    if($("bedCensusClinicaPill")) $("bedCensusClinicaPill").textContent = pill(clinicaTotal);
+    const shareOf = n => grandTotal ? Math.round((n || 0) / grandTotal * 100) : 0;
+    if($("bedCensusInfectoBar")) $("bedCensusInfectoBar").style.width = `${shareOf(infectologiaTotal)}%`;
+    if($("bedCensusClinicaBar")) $("bedCensusClinicaBar").style.width = `${shareOf(clinicaTotal)}%`;
+    if($("bedCensusInfectoShare")) $("bedCensusInfectoShare").textContent = grandTotal ? `${shareOf(infectologiaTotal)}% do total` : "";
+    if($("bedCensusClinicaShare")) $("bedCensusClinicaShare").textContent = grandTotal ? `${shareOf(clinicaTotal)}% do total` : "";
+    if($("bedCensusStack")) $("bedCensusStack").innerHTML = grandTotal
+      ? `${infectologiaTotal ? `<i style="flex:${infectologiaTotal};background:#14a38b"></i>` : ""}${clinicaTotal ? `<i style="flex:${clinicaTotal};background:#3b6fd8"></i>` : ""}`
+      : `<i style="flex:1;background:rgba(255,255,255,.18)"></i>`;
 
     if($("bedCensusLastUpdate")){
       if(census.censusDate && census.censusTime){
@@ -8110,46 +8104,12 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       $(`count${idn}`)?.closest(".summary-kpi")?.classList.toggle("is-zero", !counts[key]);
     });
     if($("countTotalRecords")) $("countTotalRecords").textContent = total;
-    if($("chartTotalRecords")) $("chartTotalRecords").textContent = total;
     const nonZero = KINDS.filter(([key]) => counts[key]);
     const stack = $("summaryStack");
     if(stack) stack.innerHTML = total
       ? nonZero.map(([key]) => `<i style="flex:${counts[key]};background:var(--${key})"></i>`).join("")
       : `<i style="flex:1;background:rgba(255,255,255,.18)"></i>`;
 
-    // Rosca em SVG: segmentos com um pequeno espaço entre eles.
-    const svg = $("summaryDonutSvg");
-    if(svg){
-      const r = 70, c = 2 * Math.PI * r, gap = nonZero.length > 1 ? 2.5 : 0;
-      let offset = 0;
-      svg.innerHTML = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="#eef2f7" stroke-width="20"/>` +
-        (total ? nonZero.map(([key]) => {
-          const len = counts[key] / total * c;
-          const seg = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="var(--${key})" stroke-width="20" stroke-dasharray="${Math.max(0, len - gap)} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)"/>`;
-          offset += len;
-          return seg;
-        }).join("") : "");
-    }
-    const legend = $("recordsChartLegend");
-    if(legend){
-      legend.innerHTML = KINDS.map(([key, , label]) => `<div class="summary-legend-row${counts[key] ? "" : " is-zero"}">
-        <span class="summary-swatch" style="background:var(--${key})"></span>
-        <span class="summary-legend-label">${label}</span>
-        <span class="summary-legend-track"><i style="width:${percent(counts[key])}%;background:var(--${key})"></i></span>
-        <strong>${counts[key]}</strong>
-        <span class="summary-legend-pct">${pctLabel(counts[key])}</span>
-      </div>`).join("");
-    }
-    const donut = $("recordsDonut");
-    if(donut){
-      donut.classList.toggle("empty", total === 0);
-      donut.setAttribute(
-        "aria-label",
-        total
-          ? `Total de ${total} registros: ${counts.yellow} pendências, ${counts.transfer} transferências externas, ${counts.blue} avaliações ou exames, ${counts.green} autorizações e ${counts.red} negativas.`
-          : "Nenhum registro no plantão atual."
-      );
-    }
   }
 
   function renderSbarFields(){
