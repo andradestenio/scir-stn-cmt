@@ -1210,6 +1210,32 @@
     .sbar-inherited-none{color:#166534;font-weight:700}
     .sbar-inherited-yes{color:#9a3412;font-weight:800}
     .sbar-inherited-list{margin:4px 0 0;padding-left:22px;font-size:12.5px}
+    .sbar-meta.sbar-meta-v2{display:block;padding:0;overflow:hidden;background:#fff}
+    .sbar-meta-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #e2e8f0;background:#f8fafc}
+    .sbar-meta-cell{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:11px 14px}
+    .sbar-meta-cells .sbar-meta-cell+.sbar-meta-cell{border-left:1px solid #e2e8f0}
+    .sbar-meta-cell>svg{flex:0 0 auto;width:16px;height:16px;margin-top:2px;color:#4f6b8f}
+    .sbar-meta-cell>div{display:flex;flex-direction:column;min-width:0}
+    .sbar-meta-label{color:#64748b;font-size:11.5px;font-weight:700}
+    .sbar-meta-value{color:#0f2747;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+    .sbar-meta-v2 .sbar-received-from{margin:0;padding:0;border-top:0;display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.6fr)}
+    .sbar-meta-v2 .sbar-received-info{display:block;margin-top:2px;color:#64748b;font-size:11.5px;font-weight:500}
+    .sbar-handoff-pend{min-width:0;padding:11px 14px;border-left:1px solid #e2e8f0}
+    .sbar-handoff-head{display:flex;align-items:center;gap:8px}
+    .sbar-handoff-head>svg{width:16px;height:16px;color:#4f6b8f}
+    .sbar-handoff-badge{margin-left:auto;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
+    .sbar-handoff-badge.yes{background:#ffedd5;color:#9a3412}
+    .sbar-handoff-badge.ok{background:#dcfce7;color:#166534}
+    .sbar-handoff-badge.muted{background:#f1f5f9;color:#64748b}
+    .sbar-handoff-rows{display:grid;margin-top:6px}
+    .sbar-handoff-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid #f1f5f9}
+    .sbar-handoff-row:first-child{border-top:0}
+    .sbar-handoff-dot{width:6px;height:6px;border-radius:50%;background:#f59e0b;transform:translateY(-1px)}
+    .sbar-handoff-main{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+    .sbar-handoff-main strong{color:#111827;font-size:12.5px}
+    .sbar-handoff-main small{color:#6b7280;font-size:11.5px;overflow-wrap:anywhere}
+    .sbar-handoff-since{color:#64748b;font-size:11px;white-space:nowrap}
+    @media(max-width:760px){.sbar-meta-cells,.sbar-meta-v2 .sbar-received-from{grid-template-columns:1fr}.sbar-meta-cells .sbar-meta-cell+.sbar-meta-cell,.sbar-handoff-pend{border-left:0;border-top:1px solid #e2e8f0}}
     .sbar-handoff-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:12px;margin-top:14px}
     .sbar-attention-box{margin:14px 0 4px;border:1px solid #fca5a5;border-radius:14px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
     .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
@@ -11122,16 +11148,31 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return {informed:Boolean(text), has:!none, lines:none ? [] : lines};
   }
 
+  function sbarInheritedRow(line){
+    // "PACIENTE — detalhe — desde 03:20" ou "E-mail: PACIENTE > Negado. ..." → nome em destaque + detalhe.
+    const clean = String(line || "").trim();
+    const since = /\s+—\s+desde\s+(\d{1,2}:\d{2})\s*$/.exec(clean);
+    const body = since ? clean.slice(0, since.index) : clean;
+    const split = /\s+(?:—|>|-)\s+/.exec(body);
+    const title = split ? body.slice(0, split.index) : body;
+    const detail = split ? body.slice(split.index + split[0].length) : "";
+    return `<div class="sbar-handoff-row"><span class="sbar-handoff-dot"></span><span class="sbar-handoff-main"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>${since ? `<span class="sbar-handoff-since">desde ${escapeHtml(since[1])}</span>` : ""}</div>`;
+  }
+
   function sbarReceivedFromMarkup(reportState){
     const from = String(reportState.sbar?.receivedFrom || "").trim();
     const info = String(reportState.sbar?.receivedFromInfo || "").trim();
     const inherited = sbarInheritedState(reportState);
-    const head = `<div class="sbar-received-from"><div class="sbar-title-with-icon">${sbarIcon("handoff","sm")}<span><strong>Plantão recebido de:</strong> ${escapeHtml(from || "Não informado")}${info ? ` <span class="sbar-received-info">(${escapeHtml(info)})</span>` : ""}</span></div>`;
-    const pendLabel = `<span class="sbar-title-with-icon">${sbarIcon("received","sm")}<span><strong>Pendências recebidas:</strong>`;
-    if(!inherited.informed) return `${head}<div class="sbar-inherited-line">${pendLabel} não informado</span></span></div></div>`;
-    if(!inherited.has) return `${head}<div class="sbar-inherited-line">${pendLabel} <span class="sbar-inherited-none">Não havia pendências</span></span></span></div></div>`;
-    return `${head}<div class="sbar-inherited-line">${pendLabel} <span class="sbar-inherited-yes">Sim (${inherited.lines.length})</span></span></span></div>
-      <ul class="sbar-inherited-list">${inherited.lines.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ul></div>`;
+    const badge = !inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>`
+      : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>`
+      : `<span class="sbar-handoff-badge yes">${inherited.lines.length} ${inherited.lines.length > 1 ? "itens" : "item"}</span>`;
+    return `<div class="sbar-received-from sbar-handoff-block">
+      <div class="sbar-meta-cell">${sbarIcon("handoff","sm")}<div><span class="sbar-meta-label">Plantão recebido de</span><span class="sbar-meta-value">${escapeHtml(from || "Não informado")}</span>${info ? `<span class="sbar-received-info">${escapeHtml(info)}</span>` : ""}</div></div>
+      <div class="sbar-handoff-pend">
+        <div class="sbar-handoff-head">${sbarIcon("received","sm")}<span class="sbar-meta-label">Pendências recebidas</span>${badge}</div>
+        ${inherited.has && inherited.lines.length ? `<div class="sbar-handoff-rows">${inherited.lines.map(sbarInheritedRow).join("")}</div>` : ""}
+      </div>
+    </div>`;
   }
 
   // ───── Passagem de plantão: itens em aberto, alertas e situação (calculados dos registros) ─────
@@ -11451,10 +11492,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
           <p>NIR CEMETRON • PASSAGEM DE PLANTÃO</p>
         </div>
         <div class="sbar-report-body">
-          <div class="sbar-meta">
-            <div class="sbar-title-with-icon">${sbarIcon("calendar","sm")}<span><strong>Data:</strong> ${escapeHtml(dateLabel)}</span></div>
-            <div class="sbar-title-with-icon">${sbarIcon("clock","sm")}<span><strong>Plantão:</strong> ${escapeHtml(shiftLabel)}</span></div>
-            <div class="sbar-title-with-icon">${sbarIcon("user","sm")}<span><strong>Plantonista:</strong> ${escapeHtml(plantonistaLabel)}</span></div>
+          <div class="sbar-meta sbar-meta-v2">
+            <div class="sbar-meta-cells">
+              <div class="sbar-meta-cell">${sbarIcon("calendar","sm")}<div><span class="sbar-meta-label">Data</span><span class="sbar-meta-value">${escapeHtml(dateLabel)}</span></div></div>
+              <div class="sbar-meta-cell">${sbarIcon("clock","sm")}<div><span class="sbar-meta-label">Plantão</span><span class="sbar-meta-value">${escapeHtml(shiftLabel)}</span></div></div>
+              <div class="sbar-meta-cell">${sbarIcon("user","sm")}<div><span class="sbar-meta-label">Plantonista</span><span class="sbar-meta-value">${escapeHtml(plantonistaLabel)}</span></div></div>
+            </div>
             ${sbarReceivedFromMarkup(reportState)}
           </div>
 
@@ -11683,6 +11726,31 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-inherited-none{color:#166534;font-weight:700}
   .sbar-inherited-yes{color:#9a3412;font-weight:800}
   .sbar-inherited-list{margin:1px 0 0;padding-left:16px;font-size:9.2px;line-height:1.35}
+  .sbar-meta.sbar-meta-v2{display:block;padding:0;overflow:hidden;background:#fff}
+  .sbar-meta-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #e2e8f0;background:#f8fafc}
+  .sbar-meta-cell{display:flex;align-items:flex-start;gap:6px;min-width:0;padding:5px 8px}
+  .sbar-meta-cells .sbar-meta-cell+.sbar-meta-cell{border-left:1px solid #e2e8f0}
+  .sbar-meta-cell>svg{flex:0 0 auto;width:10px;height:10px;margin-top:2px;color:#4f6b8f}
+  .sbar-meta-cell>div{display:flex;flex-direction:column;min-width:0}
+  .sbar-meta-label{color:#64748b;font-size:8.2px;font-weight:700}
+  .sbar-meta-value{color:#0f2747;font-size:10px;font-weight:700;overflow-wrap:anywhere}
+  .sbar-meta-v2 .sbar-received-from{margin:0;padding:0;border-top:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr)}
+  .sbar-meta-v2 .sbar-received-info{display:block;margin-top:1px;color:#64748b;font-size:8.2px;font-weight:500}
+  .sbar-handoff-pend{min-width:0;padding:5px 8px;border-left:1px solid #e2e8f0}
+  .sbar-handoff-head{display:flex;align-items:center;gap:5px}
+  .sbar-handoff-head>svg{width:10px;height:10px;color:#4f6b8f}
+  .sbar-handoff-badge{margin-left:auto;padding:1px 6px;border-radius:999px;font-size:8.2px;font-weight:800;white-space:nowrap}
+  .sbar-handoff-badge.yes{background:#ffedd5;color:#9a3412}
+  .sbar-handoff-badge.ok{background:#dcfce7;color:#166534}
+  .sbar-handoff-badge.muted{background:#f1f5f9;color:#64748b}
+  .sbar-handoff-rows{display:grid;margin-top:2px}
+  .sbar-handoff-row{display:grid;grid-template-columns:5px minmax(0,1fr) auto;align-items:baseline;gap:5px;padding:2px 0;border-top:1px solid #f1f5f9;break-inside:avoid}
+  .sbar-handoff-row:first-child{border-top:0}
+  .sbar-handoff-dot{width:4px;height:4px;border-radius:50%;background:#f59e0b}
+  .sbar-handoff-main{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+  .sbar-handoff-main strong{color:#111827;font-size:9px}
+  .sbar-handoff-main small{color:#6b7280;font-size:8.2px;overflow-wrap:anywhere}
+  .sbar-handoff-since{color:#64748b;font-size:8px;white-space:nowrap}
   .sbar-attention-box{margin:4px 0 3px;border:1px solid #fca5a5;border-radius:7px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
   .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
   .sbar-attention-title{display:flex;align-items:center;gap:5px;padding:3px 8px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:800}
