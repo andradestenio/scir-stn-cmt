@@ -35,3 +35,22 @@
 .inbox-diagnose-report ol{margin:8px 0;padding-left:20px}.inbox-diagnose-report li{margin:4px 0}
 .inbox-diagnose-summary{margin:0 0 6px}.inbox-diagnose-summary.ok{color:#1d5d3a}.inbox-diagnose-summary.error{color:#8a1f1a}
 .inbox-diagnose-hint{color:#6b7280;margin:8px 0 0;font-size:13px}
+.reader-reply-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.email-reader .reader-reply-btn{background:#102c50;border-color:#102c50;color:#fff;font-weight:600}
+.email-reader .reader-reply-btn:hover{background:#1a3d69}
+.reader-compose{display:grid;gap:12px;margin:0 0 16px;padding:18px 20px;border:1px solid #ccdaea;border-radius:16px;background:#fff}
+.reader-compose .compose-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.reader-compose h3{margin:0;font-size:19px;color:#102c50}
+.reader-compose label{display:grid;gap:4px;font-size:14px;font-weight:600;color:#36506f}
+.reader-compose input[type=text],.reader-compose select,.reader-compose textarea{width:100%;font:15px/1.5 system-ui,sans-serif;padding:9px 12px;border:1px solid #ccdaea;border-radius:10px;background:#fbfdff;color:#183454}
+.reader-compose textarea{min-height:260px;resize:vertical;white-space:pre-wrap}
+.reader-compose input:focus,.reader-compose select:focus,.reader-compose textarea:focus{outline:3px solid #4f8edc55;border-color:#4f8edc}
+.reader-compose .compose-check{display:flex;align-items:center;gap:8px;font-weight:500}
+.reader-compose .compose-from{margin:0;font-size:13px;color:#5d7390}
+.reader-compose .compose-warning{margin:0;padding:10px 12px;border-radius:10px;background:#fff7e6;color:#8a5b00;font-size:14px}
+.reader-compose .compose-status{margin:0;padding:10px 12px;border-radius:10px;background:#eef4fb;color:#183454;font-size:14px}
+.reader-compose .compose-status.ok{background:#ecfdf3;color:#166534}
+.reader-compose .compose-status.error{background:#fef2f2;color:#991b1b}
+.reader-compose .compose-actions{display:flex;flex-wrap:wrap;gap:8px}
+.email-reader .compose-send{background:#166534;border-color:#166534;color:#fff;font-weight:700;min-width:120px}
+.email-reader .compose-send:disabled{opacity:.5;cursor:not-allowed}

@@ -1,5 +1,12 @@
 SCIR — CONECTOR HOSPUB E E-MAIL
-Versão 1.3.0
+Versão 1.4.0
+
+NOVO NA 1.4.0: responder, responder a todos e encaminhar e-mails direto pelo
+SCIR. Ao abrir um e-mail no SCIR, use os botões "Responder", "Responder a
+todos" ou "Encaminhar", escreva e clique em "Enviar". O conector envia pelo
+webmail aberto neste Chrome (conta nr.cemetron) e o e-mail fica em "Enviados"
+do Zimbra. Nada é enviado sem o clique em "Enviar". Ao atualizar, o Chrome
+pode pedir a nova permissão de "cookies" (usada só para a sessão do webmail).
 
 NOVO NA 1.3.0: o aviso no WhatsApp traz um resumo de cada e-mail (remetente,
 destinatário, assunto, prévia do texto e nomes dos anexos). Os arquivos

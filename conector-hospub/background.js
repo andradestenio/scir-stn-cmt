@@ -143,7 +143,8 @@ chrome.runtime.onMessage.addListener((message,_sender,sendResponse) => {
 
 // ───────────── Leitura de e-mail pelo navegador (versão 1.1) ─────────────
 // Usa a sessão do webmail já aberta neste Chrome (cookie ZM_AUTH_TOKEN).
-// Somente leitura: nunca marca como lida, move, exclui ou envia mensagens.
+// Leitura: nunca marca como lida, move ou exclui mensagens. Envio só quando o plantonista
+// clica em "Enviar" numa resposta/encaminhamento do SCIR (versão 1.4).
 const ZIMBRA_ORIGIN = "https://webmail.sesau.ro.gov.br";
 const EMAIL_MAX_BYTES = 25 * 1024 * 1024;
 const EMAIL_LIST_LIMIT = 40;
@@ -229,10 +230,105 @@ async function readWebmailRaw({zimbraId,messageId}){
   return {zimbraId:id,raw:toBase64(buffer)};
 }
 
+// ───────────── Responder / encaminhar pelo SCIR (versão 1.4) ─────────────
+// O plantonista escreve no SCIR e clica em Enviar; o conector envia pelo webmail aberto neste
+// Chrome (mesma conta, aparece em "Enviados" do Zimbra). Nada é enviado sem esse clique.
+const EMAIL_ADDRESS_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
+
+function zimbraAuthCookie(){
+  return new Promise(resolve => {
+    try{
+      chrome.cookies.get({url:`${ZIMBRA_ORIGIN}/`,name:"ZM_AUTH_TOKEN"},cookie => {
+        void chrome.runtime.lastError;
+        resolve(cookie?.value || "");
+      });
+    }catch{resolve("");}
+  });
+}
+
+async function zimbraCsrfToken(){
+  try{
+    const response = await fetch(`${ZIMBRA_ORIGIN}/`,{credentials:"include",cache:"no-store"});
+    const html = await response.text();
+    return /csrfToken\s*[=:]\s*["']([^"']+)["']/.exec(html)?.[1] || "";
+  }catch{return "";}
+}
+
+function cleanAddresses(list){
+  const out = [];
+  for(const raw of Array.isArray(list) ? list : []){
+    const address = String(raw || "").trim().replace(/^.*<([^>]+)>.*$/,"$1").trim().toLowerCase();
+    if(!address) continue;
+    if(!EMAIL_ADDRESS_RE.test(address)) throw new WebmailError("invalid",`Endereço de e-mail inválido: ${raw}`);
+    if(!out.includes(address)) out.push(address);
+  }
+  return out;
+}
+
+async function sendWebmailMessage(payload){
+  const mode = ["reply","replyAll","forward","new"].includes(payload.mode) ? payload.mode : "new";
+  const to = cleanAddresses(payload.to);
+  const cc = cleanAddresses(payload.cc);
+  if(!to.length) throw new WebmailError("invalid","Informe ao menos um destinatário.");
+  if(to.length + cc.length > 30) throw new WebmailError("invalid","Máximo de 30 destinatários por envio.");
+  const subject = String(payload.subject || "").replace(/[\r\n]+/g," ").slice(0,500);
+  const body = String(payload.body || "").slice(0,200000);
+  let origId = "";
+  if(mode !== "new"){
+    origId = /^\d{1,12}$/.test(String(payload.zimbraId || "")) ? String(payload.zimbraId)
+      : payload.messageId ? await findZimbraIdByMessageId(payload.messageId) : "";
+  }
+  const m = {
+    e:[...to.map(a => ({t:"t",a})),...cc.map(a => ({t:"c",a}))],
+    su:{_content:subject},
+    mp:[{ct:"text/plain",content:{_content:body}}]
+  };
+  if(origId){
+    m.origid = origId;
+    m.rt = mode === "forward" ? "w" : "r";
+    if(mode === "forward" && payload.attachOriginal !== false) m.attach = {m:[{id:origId}]};
+  }
+  const cleanMid = String(payload.messageId || "").replace(/[\r\n]/g,"");
+  if(cleanMid && mode !== "new" && mode !== "forward") m.irt = {_content:cleanMid};
+
+  const token = await zimbraAuthCookie();
+  const context = {_jsns:"urn:zimbra",userAgent:{name:"SCIR-NIR",version:"1.4.0"}};
+  const headers = {"Content-Type":"application/json"};
+  if(token) context.authToken = {_content:token};
+  else{
+    const csrf = await zimbraCsrfToken();
+    if(!csrf) throw new WebmailError("login","Entre no webmail (webmail.sesau.ro.gov.br) em outra aba deste Chrome e tente de novo.");
+    context.csrfToken = csrf;
+    headers["X-Zimbra-Csrf-Token"] = csrf;
+  }
+  let response;
+  try{
+    response = await fetch(`${ZIMBRA_ORIGIN}/service/soap/SendMsgRequest`,{
+      method:"POST",credentials:"include",cache:"no-store",headers,
+      body:JSON.stringify({Header:{context},Body:{SendMsgRequest:{_jsns:"urn:zimbraMail",m}}})
+    });
+  }catch{
+    throw new WebmailError("network","Este computador não alcançou o webmail. Confira a rede/VPN da SESAU.");
+  }
+  const text = await response.text();
+  let data = {};
+  try{data = JSON.parse(text);}catch{}
+  const fault = data?.Body?.Fault;
+  if(fault || !response.ok){
+    const reason = fault?.Reason?.Text || fault?.Detail?.Error?.Code || `erro ${response.status}`;
+    if(/auth|expired|csrf/i.test(String(reason))) throw new WebmailError("login",`O webmail recusou o envio (${reason}). Entre no webmail em outra aba deste Chrome e tente de novo.`);
+    throw new WebmailError("send_failed",`O webmail recusou o envio: ${reason}.`);
+  }
+  const sentId = data?.Body?.SendMsgResponse?.m?.[0]?.id || "";
+  return {sent:true,sentId:String(sentId),to,cc,sentAt:new Date().toISOString()};
+}
+
 chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
-  if(!message || message.source !== "scir-content" || !["EMAIL_LIST","EMAIL_RAW"].includes(message.type)) return;
+  if(!message || message.source !== "scir-content" || !["EMAIL_LIST","EMAIL_RAW","EMAIL_SEND"].includes(message.type)) return;
   if(!sender?.url || !sender.url.startsWith("https://scir-stn-cmt.vercel.app/")) return;
-  const task = message.type === "EMAIL_LIST" ? listWebmailInbox() : readWebmailRaw(message.payload || {});
+  const task = message.type === "EMAIL_LIST" ? listWebmailInbox()
+    : message.type === "EMAIL_SEND" ? sendWebmailMessage(message.payload || {})
+    : readWebmailRaw(message.payload || {});
   task.then(result => sendResponse({ok:true,result}))
     .catch(error => sendResponse({ok:false,code:error.code || "unknown",error:error.message || "Falha ao consultar o webmail."}));
   return true;

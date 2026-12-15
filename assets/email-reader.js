@@ -17,14 +17,14 @@
   const sizeLabel = size => size < 1024 ? `${size} B` : size < 1048576 ? `${(size/1024).toFixed(1)} KB` : `${(size/1048576).toFixed(1)} MB`;
 
   // ───── Ponte com o conector do Chrome ─────
-  let connectorEmail = false;
+  let connectorEmail = false, connectorFeatures = [];
   const pending = new Map();
   window.addEventListener("message",event => {
     if(event.source !== window || event.origin !== window.location.origin) return;
     const message = event.data;
     if(!message || message.source !== CONNECTOR_SOURCE) return;
     if(message.type === "CONNECTOR_READY" && Array.isArray(message.features) && message.features.includes("email")){
-      connectorEmail = true;
+      connectorEmail = true; connectorFeatures = message.features;
       document.dispatchEvent(new CustomEvent("scir-email-connector",{detail:{available:true,version:message.version,features:message.features}}));
     }
     if(message.type === "EMAIL_RESPONSE" && pending.has(message.requestId)){
@@ -47,7 +47,9 @@
   }
   window.scirEmailBridge = {
     get available(){return connectorEmail;},
+    get canSend(){return connectorEmail && connectorFeatures.includes("email-send");},
     listInbox:() => bridge("EMAIL_LIST"),
+    sendMail:payload => bridge("EMAIL_SEND",payload),
     send:(type,payload) => bridge(type,payload)
   };
 
@@ -107,6 +109,9 @@
         contentType,size:content.byteLength,sha256:await sha256(content)});
     }
     return {
+      zimbraId:result.zimbraId || "",
+      messageId:parsed.messageId || target.messageId || "",
+      replyTo:addressList(parsed.replyTo),
       subject:parsed.subject || target.subject || "Sem assunto",
       from:addressList(parsed.from ? [parsed.from] : []) || target.from || "",
       to:addressList(parsed.to),cc:addressList(parsed.cc),
@@ -119,19 +124,19 @@
   function clear(){
     controller?.abort();
     urls.forEach(url => URL.revokeObjectURL(url)); urls.clear(); cache.clear();
-    detail = null; currentTarget = null; localFiles = []; dialog.innerHTML = "";
+    detail = null; currentTarget = null; localFiles = []; composeMode = null; dialog.innerHTML = "";
   }
   window.scirCloseEmailReader = () => {if(dialog.open) dialog.close(); clear();};
   // O evento "close" chega depois; se o leitor já foi reaberto, não apaga a nova mensagem.
   dialog.addEventListener("close",() => {if(dialog.open) return; clear();focusBefore?.focus();});
   function shell(){
-    dialog.innerHTML = `<header><div><p>NIR CEMETRON · Somente leitura</p><h2>Texto e anexos</h2></div><button type="button" data-reader-close aria-label="Fechar e-mail">Fechar</button></header><div class="reader-main"><div id="readerContent"></div><p class="reader-status" id="readerStatus" role="status" aria-live="polite">Carregando mensagem…</p><p class="reader-source" id="readerSource" hidden></p><p class="reader-note">A mensagem original permanece no Zimbra e não é marcada como lida. Imagens externas e conteúdo ativo são bloqueados. Os arquivos não são gravados no histórico do plantão.</p><a class="reader-link" href="https://webmail.sesau.ro.gov.br/" target="_blank" rel="noopener noreferrer">Abrir webmail</a></div>`;
+    dialog.innerHTML = `<header><div><p>NIR CEMETRON · nr.cemetron@sesau.ro.gov.br</p><h2>E-mail</h2></div><button type="button" data-reader-close aria-label="Fechar e-mail">Fechar</button></header><div class="reader-main"><div id="readerContent"></div><p class="reader-status" id="readerStatus" role="status" aria-live="polite">Carregando mensagem…</p><p class="reader-source" id="readerSource" hidden></p><p class="reader-note">A mensagem original permanece no Zimbra e não é marcada como lida. Imagens externas e conteúdo ativo são bloqueados. Os arquivos não são gravados no histórico do plantão.</p><a class="reader-link" href="https://webmail.sesau.ro.gov.br/" target="_blank" rel="noopener noreferrer">Abrir webmail</a></div>`;
   }
   function status(message){const node = dialog.querySelector("#readerStatus");if(node){node.textContent = message;node.hidden = !message;}}
   function sourceNote(text){const node = dialog.querySelector("#readerSource");if(node){node.textContent = text;node.hidden = !text;}}
   function render(){
     const d = detail;
-    dialog.querySelector("#readerContent").innerHTML = `<section class="reader-meta"><h3>${esc(d.subject)}</h3><dl><dt>De</dt><dd>${esc(d.from)}</dd><dt>Para</dt><dd>${esc(d.to || "Não informado")}</dd>${d.cc ? `<dt>Cópia</dt><dd>${esc(d.cc)}</dd>`:""}<dt>Recebido</dt><dd>${esc(new Date(d.receivedAt).toLocaleString("pt-BR",{timeZone:"America/Porto_Velho"}))}</dd></dl></section><div class="reader-tabs"><button type="button" data-reader-mode="html" aria-pressed="${Boolean(d.html)}" ${d.html ? "":"disabled"}>Formatado</button><button type="button" data-reader-mode="text" aria-pressed="${!d.html}">Texto</button><button type="button" data-reader-copy>Copiar texto</button>${typeof window.scirCreateRecordFromEmail === "function" ? '<button type="button" data-reader-create-record>Criar registro</button>' : ""}</div><div class="reader-body"><iframe title="Texto formatado do e-mail" sandbox referrerpolicy="no-referrer" ${d.html ? "":"hidden"}></iframe><pre ${d.html ? "hidden":""}></pre></div><section class="reader-attachments"><h3>Anexos (${d.attachments.length})</h3><div class="reader-files">${d.attachments.map(a => `<article class="reader-file"><strong>${esc(a.filename)}</strong><small>${esc(sizeLabel(a.size))} · ${esc(a.contentType)}</small><div class="reader-file-actions">${/^(application\/pdf|image\/(png|jpeg|gif|webp))$/.test(a.contentType) ? `<button type="button" data-reader-file="${a.id}" data-reader-action="preview">Visualizar</button>`:""}<button type="button" data-reader-file="${a.id}" data-reader-action="download">Baixar</button></div></article>`).join("") || "<p>Esta mensagem não contém anexos.</p>"}</div></section><section class="reader-preview" hidden></section>`;
+    dialog.querySelector("#readerContent").innerHTML = `<section class="reader-meta"><h3>${esc(d.subject)}</h3><dl><dt>De</dt><dd>${esc(d.from)}</dd><dt>Para</dt><dd>${esc(d.to || "Não informado")}</dd>${d.cc ? `<dt>Cópia</dt><dd>${esc(d.cc)}</dd>`:""}<dt>Recebido</dt><dd>${esc(new Date(d.receivedAt).toLocaleString("pt-BR",{timeZone:"America/Porto_Velho"}))}</dd></dl></section><div class="reader-tabs"><button type="button" data-reader-mode="html" aria-pressed="${Boolean(d.html)}" ${d.html ? "":"disabled"}>Formatado</button><button type="button" data-reader-mode="text" aria-pressed="${!d.html}">Texto</button><button type="button" data-reader-copy>Copiar texto</button>${typeof window.scirCreateRecordFromEmail === "function" ? '<button type="button" data-reader-create-record>Criar registro</button>' : ""}</div><div class="reader-reply-actions"><button type="button" class="reader-reply-btn" data-reader-compose="reply">Responder</button><button type="button" class="reader-reply-btn" data-reader-compose="replyAll">Responder a todos</button><button type="button" class="reader-reply-btn" data-reader-compose="forward">Encaminhar</button></div><div class="reader-body"><iframe title="Texto formatado do e-mail" sandbox referrerpolicy="no-referrer" ${d.html ? "":"hidden"}></iframe><pre ${d.html ? "hidden":""}></pre></div><section class="reader-attachments"><h3>Anexos (${d.attachments.length})</h3><div class="reader-files">${d.attachments.map(a => `<article class="reader-file"><strong>${esc(a.filename)}</strong><small>${esc(sizeLabel(a.size))} · ${esc(a.contentType)}</small><div class="reader-file-actions">${/^(application\/pdf|image\/(png|jpeg|gif|webp))$/.test(a.contentType) ? `<button type="button" data-reader-file="${a.id}" data-reader-action="preview">Visualizar</button>`:""}<button type="button" data-reader-file="${a.id}" data-reader-action="download">Baixar</button></div></article>`).join("") || "<p>Esta mensagem não contém anexos.</p>"}</div></section><section class="reader-preview" hidden></section>`;
     dialog.querySelector("pre").textContent = d.text || "Mensagem sem versão em texto. Consulte a visualização formatada.";
     dialog.querySelector(".reader-body iframe").srcdoc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; form-action 'none'; base-uri 'none'"><style>body{font:16px/1.6 system-ui;color:#183454;padding:12px;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%;display:block;overflow-x:auto}td,th{padding:6px;border:1px solid #dce5ef}pre{white-space:pre-wrap}blockquote{margin:12px 0;padding-left:14px;border-left:3px solid #cbd8e8}</style></head><body>${d.html || ""}</body></html>`;
     status("");
@@ -229,6 +234,10 @@
         subject:detail.subject, from:detail.from, receivedAt:detail.receivedAt});
       return;
     }
+    if(button.dataset.readerCompose){ openCompose(button.dataset.readerCompose); return; }
+    if(button.hasAttribute("data-compose-back")){ closeCompose(); return; }
+    if(button.hasAttribute("data-compose-send")){ sendCompose(button); return; }
+    if(button.hasAttribute("data-compose-webmail")){ openComposeInWebmail(); return; }
     if(button.hasAttribute("data-reader-copy")){
       try{await navigator.clipboard.writeText(`${detail.subject}\nDe: ${detail.from}\n\n${detail.text || ""}`);status("Texto copiado.");setTimeout(() => status(""),2000);}
       catch{status("Não foi possível copiar automaticamente. Selecione o texto na aba Texto.");}
@@ -240,4 +249,131 @@
     }
     if(button.hasAttribute("data-reader-file"))file(Number(button.dataset.readerFile),button.dataset.readerAction,button);
   });
+
+  // ───── Responder / Responder a todos / Encaminhar ─────
+  // O texto é escrito aqui e enviado pelo conector do Chrome (webmail aberto neste computador).
+  // Plano B: abrir o webmail já com a resposta pronta.
+  const OWN_ADDRESS = "nr.cemetron@sesau.ro.gov.br";
+  const WEBMAIL = "https://webmail.sesau.ro.gov.br";
+  let composeMode = null;
+  const emailsOf = text => [...String(text || "").matchAll(/[^\s<>(),;:"']+@[^\s<>(),;:"']+\.[^\s<>(),;:"']+/g)].map(m => m[0].toLowerCase());
+  const uniq = list => [...new Set(list)];
+  function withPrefix(prefix, subject){
+    const clean = String(subject || "").trim();
+    const re = prefix === "RE:" ? /^(re|res|resp)\s*:/i : /^(enc|fw|fwd|tr)\s*:/i;
+    return re.test(clean) ? clean : `${prefix} ${clean}`.trim();
+  }
+  function receivedLabel(){
+    const date = new Date(detail?.receivedAt);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("pt-BR",{timeZone:"America/Porto_Velho",dateStyle:"short",timeStyle:"short"});
+  }
+  function originalText(){ return String(detail?.text || "").replace(/\r\n/g,"\n").trim(); }
+  function composeDefaults(mode){
+    const sender = emailsOf(detail.replyTo).length ? emailsOf(detail.replyTo) : emailsOf(detail.from);
+    const signature = typeof window.scirEmailSignature === "function" ? window.scirEmailSignature() : "Atenciosamente,\nNIR CEMETRON";
+    if(mode === "forward"){
+      return {
+        to:[], cc:[], subject:withPrefix("ENC:", detail.subject),
+        body:`\n\n${signature}\n\n---------- Mensagem encaminhada ----------\nDe: ${detail.from || ""}\nData: ${receivedLabel()}\nAssunto: ${detail.subject || ""}\nPara: ${detail.to || ""}\n\n${originalText()}`
+      };
+    }
+    const to = sender.filter(a => a !== OWN_ADDRESS);
+    const cc = mode === "replyAll" ? uniq([...emailsOf(detail.to), ...emailsOf(detail.cc)]).filter(a => a !== OWN_ADDRESS && !to.includes(a)) : [];
+    const quoted = originalText().split("\n").map(line => `> ${line}`).join("\n");
+    return {
+      to, cc, subject:withPrefix("RE:", detail.subject),
+      body:`\n\n${signature}\n\nEm ${receivedLabel()}, ${detail.from || "o remetente"} escreveu:\n${quoted}`
+    };
+  }
+  function templatesMarkup(){
+    const list = typeof window.scirStandardMessages === "function" ? window.scirStandardMessages() : [];
+    if(!list.length) return "";
+    return `<label class="compose-template"><span>Mensagem padrão</span><select data-compose-template><option value="">Inserir mensagem padrão…</option>${list.map((m, i) => `<option value="${i}">${esc(m.title || `Mensagem ${i + 1}`)}</option>`).join("")}</select></label>`;
+  }
+  function openCompose(mode){
+    if(!detail) return;
+    composeMode = mode;
+    const d = composeDefaults(mode);
+    const titles = {reply:"Responder", replyAll:"Responder a todos", forward:"Encaminhar"};
+    const canSend = window.scirEmailBridge?.canSend;
+    const panel = document.createElement("section");
+    panel.className = "reader-compose";
+    panel.innerHTML = `<div class="compose-head"><h3>${titles[mode]}</h3><button type="button" data-compose-back>Voltar ao e-mail</button></div>
+      <label><span>Para</span><input data-compose-to type="text" autocomplete="off" value="${esc(d.to.join(", "))}" placeholder="email@exemplo.gov.br (separe vários por vírgula)"></label>
+      <label><span>Cópia</span><input data-compose-cc type="text" autocomplete="off" value="${esc(d.cc.join(", "))}" placeholder="Opcional"></label>
+      <label><span>Assunto</span><input data-compose-subject type="text" value="${esc(d.subject)}"></label>
+      ${templatesMarkup()}
+      <label><span>Mensagem</span><textarea data-compose-body rows="14"></textarea></label>
+      ${mode === "forward" ? `<label class="compose-check"><input type="checkbox" data-compose-attach checked> Anexar o e-mail original (com os anexos dele)</label>` : ""}
+      <p class="compose-from">Será enviado de <strong>${OWN_ADDRESS}</strong> pelo webmail aberto neste computador e ficará em "Enviados" do Zimbra.</p>
+      ${canSend ? "" : `<p class="compose-warning">Para enviar direto pelo SCIR, atualize o conector do Chrome para a versão 1.4. Enquanto isso, use "Abrir no webmail": a resposta já vai preenchida.</p>`}
+      <p class="compose-status" data-compose-status role="status" aria-live="polite" hidden></p>
+      <div class="compose-actions"><button type="button" class="compose-send" data-compose-send ${canSend ? "" : "disabled"}>Enviar</button><button type="button" data-compose-webmail>Abrir no webmail</button><button type="button" data-compose-back>Cancelar</button></div>`;
+    const main = dialog.querySelector(".reader-main");
+    dialog.querySelector(".reader-compose")?.remove();
+    main.prepend(panel);
+    main.querySelector("#readerContent").hidden = true;
+    const body = panel.querySelector("[data-compose-body]");
+    body.value = d.body;
+    panel.querySelector("[data-compose-template]")?.addEventListener("change", event => {
+      const list = window.scirStandardMessages?.() || [];
+      const item = list[Number(event.target.value)];
+      if(item){ body.value = `${String(item.text || "").trim()}\n${body.value}`; body.focus(); body.setSelectionRange(0, 0); }
+      event.target.value = "";
+    });
+    (mode === "forward" ? panel.querySelector("[data-compose-to]") : body).focus();
+    if(mode !== "forward") body.setSelectionRange(0, 0);
+    panel.scrollIntoView({block:"start"});
+  }
+  function closeCompose(){
+    dialog.querySelector(".reader-compose")?.remove();
+    const content = dialog.querySelector("#readerContent");
+    if(content) content.hidden = false;
+    composeMode = null;
+  }
+  function composeValues(){
+    const panel = dialog.querySelector(".reader-compose");
+    return {
+      mode:composeMode,
+      to:emailsOf(panel.querySelector("[data-compose-to]").value),
+      cc:emailsOf(panel.querySelector("[data-compose-cc]").value),
+      subject:panel.querySelector("[data-compose-subject]").value.trim(),
+      body:panel.querySelector("[data-compose-body]").value,
+      attachOriginal:panel.querySelector("[data-compose-attach]")?.checked !== false
+    };
+  }
+  function composeStatus(text, kind=""){
+    const node = dialog.querySelector("[data-compose-status]");
+    if(!node) return;
+    node.textContent = text; node.hidden = !text; node.className = `compose-status ${kind}`;
+  }
+  async function sendCompose(button){
+    const v = composeValues();
+    if(!v.to.length){ composeStatus("Informe ao menos um destinatário válido em \"Para\".", "error"); return; }
+    if(!v.subject){ composeStatus("Informe o assunto.", "error"); return; }
+    button.disabled = true; composeStatus("Enviando pelo webmail…");
+    try{
+      const result = await window.scirEmailBridge.sendMail({
+        ...v,
+        zimbraId:detail.zimbraId || currentTarget?.zimbraId || "",
+        messageId:detail.messageId || currentTarget?.messageId || ""
+      });
+      if(v.mode !== "forward" && typeof window.scirMarkEmailResponded === "function") window.scirMarkEmailResponded(currentTarget, detail);
+      const who = [...(result?.to || v.to), ...(result?.cc || v.cc)].join(", ");
+      composeStatus(`${v.mode === "forward" ? "Encaminhado" : "Resposta enviada"} para ${who}.${v.mode !== "forward" ? " O e-mail foi marcado como Respondido." : ""}`, "ok");
+      dialog.querySelector(".compose-actions").innerHTML = `<button type="button" data-compose-back>Voltar ao e-mail</button>`;
+    }catch(error){
+      button.disabled = false;
+      composeStatus(`${error.message || "Não foi possível enviar."} Você pode usar "Abrir no webmail" para enviar por lá.`, "error");
+    }
+  }
+  async function openComposeInWebmail(){
+    const v = composeValues();
+    try{ await navigator.clipboard.writeText(v.body); }catch{}
+    const maxBody = 1500;
+    const body = v.body.length > maxBody ? `${v.body.slice(0, maxBody)}\n[…texto completo copiado: cole com Ctrl+V]` : v.body;
+    const params = new URLSearchParams({view:"compose", to:v.to.join(","), cc:v.cc.join(","), subject:v.subject, body});
+    window.open(`${WEBMAIL}/?${params.toString()}`, "_blank", "noopener");
+    composeStatus("O webmail foi aberto com a resposta preenchida e o texto foi copiado (se faltar algo, cole com Ctrl+V). Depois de enviar lá, marque o e-mail como Respondido.", "ok");
+  }
 })();

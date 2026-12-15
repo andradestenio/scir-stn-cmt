@@ -6925,6 +6925,31 @@
     icon: name => uiIcon(name)
   };
 
+  // ───── Responder e-mails pelo SCIR: assinatura, mensagens padrão e status "Respondido" ─────
+  window.scirEmailSignature = function(){
+    const p = userProfile();
+    const name = p.name ? `${p.title ? `${p.title} ` : ""}${p.name}` : String(state.shift?.professional || "").split("|")[0].trim();
+    const crm = p.crm ? `CRM/${p.crmUf || "RO"} ${p.crm}` : (/CRM[^|]*/.exec(String(state.shift?.professional || ""))?.[0] || "").trim();
+    return ["Atenciosamente,", name, ["Médico Regulador", crm].filter(Boolean).join(" | "), "NIR CEMETRON"].filter(Boolean).join("\n");
+  };
+  window.scirStandardMessages = () => (Array.isArray(state.standardMessages) ? state.standardMessages : [])
+    .map(item => ({title:item.title || "", text:item.text || ""})).filter(item => item.text);
+  window.scirMarkEmailResponded = function(target, detail){
+    const keys = [target?.eventKey, target?.messageId, detail?.messageId,
+      (detail?.zimbraId || target?.zimbraId) ? `zimbra:${detail?.zimbraId || target?.zimbraId}` : ""].filter(Boolean);
+    const inboxKey = keys.find(key => inboxItemKey(key));
+    if(inboxKey){
+      window.scirInbox.setStatus(inboxKey, "responded");
+      document.dispatchEvent(new CustomEvent("scir-inbox-changed"));
+      return true;
+    }
+    if(target?.eventKey && emailNotifications.some(item => item.eventKey === target.eventKey)){
+      updateSingleEmailStatus(target.eventKey, "responded");
+      return true;
+    }
+    return false;
+  };
+
   // ───── Preenchimento a partir de "Meus plantões" ─────
   // Sem plantão em andamento: se houver plantão de Regulação (NIR) cadastrado para agora
   // (ou o próximo de hoje), o formulário já vem com a data, o turno e o plantonista.

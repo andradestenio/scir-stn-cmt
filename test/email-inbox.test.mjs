@@ -89,7 +89,11 @@ test('caixa de entrada e leitura pelo conector estão integradas à interface', 
   assert.match(background,/auth=co/);
   const zimbra = background.slice(background.indexOf('async function zimbraFetch'), background.indexOf('async function zimbraJson'));
   assert.doesNotMatch(zimbra,/method:/, 'o acesso ao webmail é sempre leitura (GET)');
-  assert.equal((background.match(/method:\s*"(POST|PUT|DELETE)"/g) || []).length, 1, 'o único envio é o aviso ao SCIR');
+  assert.equal((background.match(/method:\s*"(POST|PUT|DELETE)"/g) || []).length, 2, 'envios: o aviso ao SCIR e a resposta pedida pelo plantonista');
+  const send = background.slice(background.indexOf('async function sendWebmailMessage'), background.indexOf('chrome.runtime.onMessage.addListener((message,sender,sendResponse)'));
+  assert.match(send,/\/service\/soap\/SendMsgRequest/, 'a resposta só usa o envio de mensagem do Zimbra');
+  assert.doesNotMatch(send,/MsgActionRequest|ItemActionRequest|delete|move/i, 'o conector não apaga nem move e-mails');
+  assert.match(background,/message\.type === "EMAIL_SEND" \? sendWebmailMessage/);
   assert.match(background,/fetch\(SCIR_RELAY_URL, \{\n      method:"POST"/);
   const relayPayload = background.slice(background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true'), background.indexOf('}finally{', background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true')));
   assert.match(background,/subject:message\.subject,\n\s+preview:message\.preview/, 'o aviso leva assunto e prévia para o resumo');
