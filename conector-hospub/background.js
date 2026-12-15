@@ -368,7 +368,7 @@ async function sendWebmailMessage(payload){
   // 2) sessão do navegador (cookie) + token CSRF da página do webmail;
   // 3) de dentro da aba do webmail aberta neste Chrome (mesma origem, igual ao botão Enviar do Zimbra).
   const request = {Body:{SendMsgRequest:{_jsns:"urn:zimbraMail",m}}};
-  const userAgent = {name:"SCIR-NIR",version:"1.5.0"};
+  const userAgent = {name:"SCIR-NIR",version:"1.6.0"};
   const viaFetch = async (context, headers={}) => {
     let response;
     try{
@@ -468,15 +468,24 @@ function setWatchBadge(problem){
   }catch{}
 }
 
-async function postToRelay(token, payload){
+async function postToRelay(token, payload, query=""){
   try{
-    await fetch(SCIR_RELAY_URL, {
+    const response = await fetch(`${SCIR_RELAY_URL}${query}`, {
       method:"POST",
       headers:{"Content-Type":"application/json","X-SCIR-Relay-Token":token},
       body:JSON.stringify(payload),
       cache:"no-store"
     });
-  }catch{}
+    return await response.json().catch(() => ({}));
+  }catch{ return {}; }
+}
+
+// Anexos no Telegram (versão 1.6): o e-mail completo vai ao SCIR, que envia cada anexo ao bot.
+// Limite da plataforma do SCIR: ~3 MB por e-mail; acima disso vai só um aviso.
+const RELAY_RAW_MAX_BYTES = 3 * 1024 * 1024;
+async function rawMessage(zimbraId){
+  const response = await zimbraFetch(`/service/home/~/?auth=co&id=${encodeURIComponent(zimbraId)}`);
+  return response.arrayBuffer();
 }
 
 let webmailWatchRunning = false;
@@ -518,10 +527,9 @@ function attachmentNamesFromRaw(text){
   return names.filter(name => !/^\d+$/.test(name)).slice(0,20);
 }
 
-async function attachmentNames(zimbraId){
+async function attachmentNames(zimbraId, rawBuffer=null){
   try{
-    const response = await zimbraFetch(`/service/home/~/?auth=co&id=${encodeURIComponent(zimbraId)}`);
-    const buffer = await response.arrayBuffer();
+    const buffer = rawBuffer || await rawMessage(zimbraId);
     // Basta ler os cabeçalhos; o corpo dos anexos é ignorado.
     const text = new TextDecoder("latin1").decode(buffer.slice(0, Math.min(buffer.byteLength, EMAIL_MAX_BYTES)));
     const headers = text.split(/\r?\n/).filter(line => /^(content-|\s)/i.test(line) || /name\*?\d*\*?=/i.test(line)).join("\n");
@@ -552,8 +560,10 @@ async function watchWebmail(){
     const fresh = firstRun ? [] : messages.filter(message => !seen.has(message.zimbraId));
     const nextSeen = [...new Set([...(firstRun ? [] : seenIds), ...messages.map(message => message.zimbraId)])].slice(-MAX_SEEN_IDS);
     await chrome.storage.local.set({seenIds:nextSeen, lastWatchAt:new Date().toISOString()});
-    const detailed = [];
+    const detailed = [], raws = new Map();
     for(const message of fresh.slice(0,10)){
+      let raw = null;
+      if(message.hasAttachments){ try{ raw = await rawMessage(message.zimbraId); raws.set(message.messageId || `zimbra:${message.zimbraId}`, {raw, subject:message.subject}); }catch{} }
       detailed.push({
         id:message.messageId || `zimbra:${message.zimbraId}`,
         sender:message.from,
@@ -561,12 +571,18 @@ async function watchWebmail(){
         subject:message.subject,
         preview:message.preview,
         hasAttachments:message.hasAttachments,
-        attachments:message.hasAttachments ? await attachmentNames(message.zimbraId) : [],
+        attachments:message.hasAttachments ? await attachmentNames(message.zimbraId, raw) : [],
         receivedAt:message.receivedAt
       });
     }
     for(const message of fresh.slice(10)) detailed.push({id:message.messageId || `zimbra:${message.zimbraId}`, sender:message.from, subject:message.subject, receivedAt:message.receivedAt});
-    await postToRelay(relayToken, {webmailOk:true, messages:detailed});
+    const result = await postToRelay(relayToken, {webmailOk:true, messages:detailed});
+    if(result?.sent > 0){
+      for(const [id, {raw, subject}] of raws){
+        if(raw.byteLength > RELAY_RAW_MAX_BYTES) await postToRelay(relayToken, {id, subject, tooLarge:true, size:raw.byteLength}, "?attachments=1");
+        else await postToRelay(relayToken, {id, subject, raw:toBase64(raw)}, "?attachments=1");
+      }
+    }
   }finally{
     webmailWatchRunning = false;
   }

@@ -1,5 +1,8 @@
 SCIR — CONECTOR HOSPUB E E-MAIL
-Versão 1.5.0
+Versão 1.6.0
+
+NOVO NA 1.6.0: os anexos dos e-mails também chegam no Telegram (até ~3 MB por
+e-mail; acima disso chega um aviso para abrir no SCIR).
 
 NOVO NA 1.5.0: anexa o PDF da autorização (assinado com VIDaaS, se quiser) ao
 responder um e-mail pelo SCIR.

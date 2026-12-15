@@ -94,11 +94,12 @@ test('caixa de entrada e leitura pelo conector estão integradas à interface', 
   assert.match(send,/\/service\/soap\/SendMsgRequest/, 'a resposta só usa o envio de mensagem do Zimbra');
   assert.doesNotMatch(send,/MsgActionRequest|ItemActionRequest|delete|move/i, 'o conector não apaga nem move e-mails');
   assert.match(background,/message\.type === "EMAIL_SEND" \? sendWebmailMessage/);
-  assert.match(background,/fetch\(SCIR_RELAY_URL, \{\n      method:"POST"/);
+  assert.match(background,/fetch\(`\$\{SCIR_RELAY_URL\}\$\{query\}`, \{\n      method:"POST"/);
   const relayPayload = background.slice(background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true'), background.indexOf('}finally{', background.indexOf('await postToRelay(relayToken, {\n      webmailOk:true')));
   assert.match(background,/subject:message\.subject,\n\s+preview:message\.preview/, 'o aviso leva assunto e prévia para o resumo');
   const watch = background.slice(background.indexOf('async function attachmentNames'), background.indexOf('chrome.alarms.onAlarm'));
-  assert.doesNotMatch(watch,/toBase64|raw:/, 'os arquivos anexos não são enviados ao SCIR, só os nomes');
+  // Anexos (1.6): só vão ao SCIR depois que o aviso do e-mail foi aceito, e pelo endereço próprio.
+  assert.match(watch,/if\(result\?\.sent > 0\)\{[\s\S]*?"\?attachments=1"/, 'anexos só depois do aviso do e-mail');
   assert.match(background,/sender\.url\.startsWith\("https:\/\/scir-stn-cmt\.vercel\.app\/"\)/);
 });
 

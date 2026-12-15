@@ -5,7 +5,7 @@ import {
   WHATSAPP_CONTROL_ID, whatsappSettings, relayToken, relayTokenMatches,
   composeWhatsappText, planWhatsappMessages, sendWhatsapp, selectMessagesToNotify, rememberSent
 } from "../lib/whatsapp.js";
-import {telegramSettings, sendTelegram, discoverTelegramChat} from "../lib/telegram.js";
+import {telegramSettings, sendTelegram, discoverTelegramChat, sendTelegramDocument, attachmentsFromRaw} from "../lib/telegram.js";
 
 // GET  ?config=1  (login principal) → token do conector e situação da configuração
 // POST ?test=1    (login principal) → mensagem de teste
@@ -13,7 +13,8 @@ import {telegramSettings, sendTelegram, discoverTelegramChat} from "../lib/teleg
 export function createWhatsappRelayHandler({
   authorize=requireAuth, readPrimaryState=() => getState(""), readControl=() => getControlRow(WHATSAPP_CONTROL_ID),
   writeControl=state => putControlRow(WHATSAPP_CONTROL_ID, state), send=sendWhatsapp, settings=() => whatsappSettings(),
-  telegram=() => telegramSettings(), sendTg=sendTelegram, discoverTg=discoverTelegramChat
+  telegram=() => telegramSettings(), sendTg=sendTelegram, discoverTg=discoverTelegramChat,
+  sendTgDocument=sendTelegramDocument, parseAttachments=attachmentsFromRaw
 }={}){
   // Telegram (quando o token existe) tem prioridade sobre o WhatsApp/CallMeBot.
   async function telegramChat(control, tg){
@@ -42,6 +43,40 @@ export function createWhatsappRelayHandler({
     try{
       const params = new URL(req.url || "/","https://scir.local").searchParams;
       const relayHeader = req.headers?.["x-scir-relay-token"];
+      // Anexos de um e-mail que acabou de ser avisado (conector 1.6): vão como documentos no Telegram.
+      if(req.method === "POST" && relayHeader && params.get("attachments") === "1"){
+        if(!relayTokenMatches(String(relayHeader))) return json(res,401,{error:"Token do conector inválido."});
+        const tg = telegram();
+        if(!tg.configured) return json(res,200,{sent:0, reason:"telegram_off"});
+        const body = await readJson(req);
+        const id = String(body.id || "").slice(0,200);
+        let control = (await readControl()) || {};
+        if(!id || !(control.sent || []).includes(id)) return json(res,200,{sent:0, reason:"not_notified"});
+        if((control.attachmentsSent || []).includes(id)) return json(res,200,{sent:0, reason:"already_sent"});
+        const linked = await telegramChat(control, tg);
+        control = linked.control;
+        if(!linked.chatId) return json(res,200,{sent:0, reason:"not_linked"});
+        control = {...control, attachmentsSent:rememberSent(control.attachmentsSent, [id])};
+        await writeControl(control);
+        const subject = String(body.subject || "").slice(0,120);
+        if(body.tooLarge || !body.raw){
+          await sendTg(`📎 *Anexos grandes demais para o Telegram*${subject ? ` (${subject})` : ""}. Abra o e-mail no SCIR.`, {token:tg.token, chatId:linked.chatId});
+          return json(res,200,{sent:0, reason:"too_large"});
+        }
+        const raw = Buffer.from(String(body.raw), "base64");
+        const parsed = await parseAttachments(new Uint8Array(raw));
+        let sent = 0;
+        for(const file of parsed.attachments.slice(0,10)){
+          try{
+            await sendTgDocument({token:tg.token, chatId:linked.chatId, filename:file.filename, contentType:file.contentType, bytes:file.bytes,
+              caption:`📎 ${file.filename}${(parsed.subject || subject) ? `\n${String(parsed.subject || subject).slice(0,200)}` : ""}`});
+            sent += 1;
+          }catch(error){
+            console.error("Anexo no Telegram:", error?.message || error, error?.detail || "");
+          }
+        }
+        return json(res,200,{sent, reason:"ok"});
+      }
       if(req.method === "POST" && relayHeader && !params.get("test")){
         if(!relayTokenMatches(String(relayHeader))) return json(res,401,{error:"Token do conector inválido."});
         const config = settings();

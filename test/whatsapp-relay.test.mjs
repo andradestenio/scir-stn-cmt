@@ -120,3 +120,34 @@ test("Telegram: com token, avisa pelo bot (acha o chat pelo /start) e não usa o
   assert.equal(cfg.telegramLinked, true);
   assert.equal(JSON.stringify(cfg).includes("ABCDEFGHIJ"), false, "o token do bot nunca vai para o navegador");
 });
+
+test("anexos no Telegram: só de e-mail já avisado, uma vez, cada anexo como documento", async () => {
+  const {attachmentsFromRaw} = await import("../lib/telegram.js");
+  const pdf = Buffer.from("%PDF-1.4 laudo");
+  const eml = ["From: CRUE <c@x>","To: nir@x","Subject: Laudo do paciente","MIME-Version: 1.0","Content-Type: multipart/mixed; boundary=BB","",
+    "--BB","Content-Type: text/plain; charset=utf-8","","Segue.","--BB","Content-Type: application/pdf; name=laudo.pdf","Content-Disposition: attachment; filename=laudo.pdf","Content-Transfer-Encoding: base64","",pdf.toString("base64"),"--BB--",""].join("\r\n");
+  const parsed = await attachmentsFromRaw(new Uint8Array(Buffer.from(eml)));
+  assert.equal(parsed.attachments.length, 1);
+  assert.equal(parsed.attachments[0].filename, "laudo.pdf");
+  assert.equal(Buffer.from(parsed.attachments[0].bytes).toString(), "%PDF-1.4 laudo");
+
+  const docs = []; let stored = {sent:["<m1@x>"], telegramChatId:"777"};
+  const handler = createWhatsappRelayHandler({
+    readControl:async () => stored, writeControl:async s => { stored = s; },
+    telegram:() => ({configured:true, token:"123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ", chatId:""}),
+    sendTg:async () => {}, discoverTg:async () => null,
+    sendTgDocument:async doc => { docs.push(doc); }
+  });
+  const post = async body => { const r = res(); await handler({method:"POST", url:"/api/whatsapp-relay?attachments=1", headers:{"x-scir-relay-token":relayToken()}, body}, r); return JSON.parse(r.body); };
+  const raw = Buffer.from(eml).toString("base64");
+  assert.equal((await post({id:"<outro@x>", raw})).reason, "not_notified", "e-mail que não foi avisado não manda anexo");
+  const ok = await post({id:"<m1@x>", raw});
+  assert.equal(ok.sent, 1);
+  assert.equal(docs[0].chatId, "777");
+  assert.equal(docs[0].filename, "laudo.pdf");
+  assert.match(docs[0].caption, /Laudo do paciente/);
+  assert.equal((await post({id:"<m1@x>", raw})).reason, "already_sent");
+  const r = res();
+  await handler({method:"POST", url:"/api/whatsapp-relay?attachments=1", headers:{"x-scir-relay-token":"errado"}, body:{id:"<m1@x>", raw}}, r);
+  assert.equal(r.statusCode, 401);
+});
