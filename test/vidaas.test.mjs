@@ -205,3 +205,10 @@ test("API renderHtml: PDF sem assinatura (anexo de e-mail), não exige VIDaaS", 
   assert.equal(footerArg, null, "sem rodapé de assinatura");
   assert.match(Buffer.from(JSON.parse(r.body).pdf, "base64").toString("latin1"), /^%PDF/);
 });
+
+test("PDF assinado esconde o bloco do plantonista (fica só o rodapé da assinatura digital)", async () => {
+  const {prepareDocumentHtml} = await import("../lib/pdf-render.js");
+  const html = '<html><head><style>@page{size:A4;margin:18mm}</style></head><body><div class="regulator-footer">Dr</div></body></html>';
+  assert.match(prepareDocumentHtml(html, {signed:true}), /\.regulator-footer,\.document-footer\{display:none!important\}/);
+  assert.doesNotMatch(prepareDocumentHtml(html), /\.document-footer\{display:none/);
+});
