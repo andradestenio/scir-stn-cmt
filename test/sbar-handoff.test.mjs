@@ -137,3 +137,11 @@ test("pendências recebidas: campo 'Como foi resolvido' no dashboard aparece no 
   assert.match(html, /inheritedNotes: state\.sbar\?\.inheritedNotes \|\| \{\}/);
   assert.match(html, /class="sbar-handoff-note"><b>\$\{status === "solucionada" \? "Solucionado" : "Conduta"\}:<\/b>/);
 });
+
+test("pendência recebida resolvida em Novo registro vira 'Solucionada' com o desfecho copiado", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /function syncInheritedFromRecords\(\)/);
+  assert.match(html, /if\(record\.module === "green"\) return sbarFullText\(\[`Autorizado/);
+  assert.match(html, /inheritedManual = \{\.\.\.\(state\.sbar\.inheritedManual/);
+  assert.match(html, /\(pela escala\)/);
+});

@@ -11132,6 +11132,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       receivedDate: state.sbar?.receivedDate || "",
       inheritedStatus: state.sbar?.inheritedStatus || {},
       inheritedNotes: state.sbar?.inheritedNotes || {},
+      inheritedManual: state.sbar?.inheritedManual || {},
+      inheritedAutoNotes: state.sbar?.inheritedAutoNotes || {},
+      handoffSource: state.sbar?.handoffSource || null,
       richHtml: Object.fromEntries(SBAR_RICH_FIELDS.map(field => [field, getRichEditorHtml(field)])),
       vacanciesFromCensus: sbarVacanciesFromCensus
     };
@@ -11165,6 +11168,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       if(!auto || !String(fromInput?.value || "").trim()){ if(fromInput) fromInput.value = from; state.sbar.receivedFrom = from; }
       if(!auto || !String(pendInput?.value || "").trim()){ const text = handoffPendingLines(result.openItems || []); if(pendInput) pendInput.value = text; state.sbar.inheritedPendings = text; }
       state.sbar.receivedFromInfo = infoText;
+      state.sbar.handoffSource = {date:result.date || "", type:result.type || "", endedAt:result.endedAt || ""};
       if($("sbarReceivedFromInfo")) $("sbarReceivedFromInfo").textContent = infoText;
       saveState();
       if(typeof renderDashboardHandoff === "function") renderDashboardHandoff();
@@ -11430,7 +11434,41 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       if($("sbarReceivedFrom")) $("sbarReceivedFrom").value = prev.person.shortName;
       changed = true;
     }
+    if(refreshReceivedFromInfo()) changed = true;
     if(changed) saveState();
+  }
+  const scaleNameKey = text => String(text || "").split("|")[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(dra?|dr)\.?\s+/g, "").replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
+  function sameScalePerson(text, person){
+    const a = scaleNameKey(text), b = scaleNameKey(person?.shortName || person?.name);
+    const full = scaleNameKey(person?.name);
+    if(!a.length || !b.length || (a[0] !== b[0] && a[0] !== full[0])) return false;
+    return a.length === 1 || a.slice(1).some(word => b.includes(word) || full.includes(word));
+  }
+  // A linha embaixo de "Plantão recebido de" descreve o plantão que passou para mim (pela escala),
+  // e não o último plantão que essa pessoa encerrou no SCIR (que pode ser de outro dia).
+  function refreshReceivedFromInfo(){
+    const sbar = state.sbar || {};
+    const from = String(sbar.receivedFrom || "").trim();
+    const prev = scaleSuggestions().prev;
+    const win = currentShiftWindow();
+    let info = "";
+    if(prev && from && sameScalePerson(from, prev.person)){
+      const start = new Date(prev.win.start), end = new Date(prev.win.end);
+      const hour = d => `${String(d.getHours()).padStart(2,"0")}h${d.getMinutes() ? String(d.getMinutes()).padStart(2,"0") : "00"}`;
+      info = `Plantão ${prev.shift.code} — ${hour(start)} às ${hour(end)} de ${start.toLocaleDateString("pt-BR")} (pela escala)`;
+    }
+    const src = sbar.handoffSource;
+    const ended = src?.endedAt ? new Date(src.endedAt).getTime() : NaN;
+    const stale = win && Number.isFinite(ended) && Math.abs(win.start - ended) > 3 * 3600 * 1000;
+    if(stale && src.date){
+      const note = `pendências do último plantão encerrado no SCIR (${src.type ? `${src.type.split(/\s+—/)[0]} de ` : ""}${formatDate(src.date)})`;
+      info = info ? `${info} · ${note}` : `Último plantão encerrado no SCIR: ${src.type ? `${src.type} de ` : ""}${formatDate(src.date)}`;
+    }
+    if(!info || info === sbar.receivedFromInfo) return false;
+    state.sbar = sbar;
+    sbar.receivedFromInfo = info;
+    if($("sbarReceivedFromInfo")) $("sbarReceivedFromInfo").textContent = info;
+    return true;
   }
   function renderNirScale(){
     const box = $("nirScaleTable");
@@ -11495,9 +11533,63 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   // ───── Plantão recebido (dashboard): quem passou e as pendências, com situação de cada uma ─────
   let handoffEditing = false;
+  // Se a pendência recebida virou um registro deste plantão e foi resolvida (autorizada, negada,
+  // transferida, agendada), marca "Solucionada" e copia o desfecho — sem precisar digitar de novo.
+  const inheritedPatientKey = line => {
+    const body = String(line || "").replace(/^\s*[•\-*]\s*/, "").replace(/^e-?mail:\s*/i, "");
+    const split = /\s+(?:—|>|-)\s+/.exec(body);
+    return inheritedKey(split ? body.slice(0, split.index) : body).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  };
+  function resolvedNoteFromRecord(record){
+    const status = sbarFullText([recordStatusDocumentText(record)]);
+    const dest = record.module === "transfer" ? String(record.destination || "").trim() : recordDestinationText(record);
+    if(record.module === "green") return sbarFullText([`Autorizado${dest ? ` — ${dest}` : ""}`, status]);
+    if(record.module === "red") return status || "Negado";
+    if(record.module === "transfer") return sbarFullText([`Transferência externa${record.externalTransferStatus ? ` ${record.externalTransferStatus}` : ""}${dest ? ` — ${dest}` : ""}`, status]);
+    if(record.module === "blue") return sbarFullText([isEvaluationRecord(record) ? "Avaliação agendada" : "Exame agendado", status]);
+    return "";
+  }
+  function recordResolvesInherited(record){
+    if(record.module === "yellow") return false;
+    if(record.module === "transfer") return !["aguardando", "solicitada"].includes(record.externalTransferStatus);
+    return ["green", "red", "blue"].includes(record.module);
+  }
+  function syncInheritedFromRecords(){
+    const sbar = state.sbar;
+    const inherited = sbarInheritedState({sbar});
+    if(!sbar || !inherited.has || viewingUser || isShiftClosed()) return false;
+    const records = (state.records || []).filter(recordResolvesInherited);
+    let changed = false;
+    inherited.lines.forEach(line => {
+      const name = inheritedPatientKey(line);
+      if(name.length < 5) return;
+      const key = inheritedKey(line);
+      const record = records.slice().reverse().find(r => {
+        const patient = inheritedKey(r.patient).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+        return patient && (patient === name || (patient.length >= 8 && (name.includes(patient) || patient.includes(name))));
+      });
+      if(!record) return;
+      const manual = sbar.inheritedManual?.[key];
+      const note = resolvedNoteFromRecord(record);
+      const auto = sbar.inheritedAutoNotes?.[key];
+      if(!manual && sbar.inheritedStatus?.[key] !== "solucionada"){
+        sbar.inheritedStatus = {...(sbar.inheritedStatus || {}), [key]:"solucionada"};
+        changed = true;
+      }
+      const current = String(sbar.inheritedNotes?.[key] || "").trim();
+      if(note && (!current || current === auto) && current !== note){
+        sbar.inheritedNotes = {...(sbar.inheritedNotes || {}), [key]:note};
+        sbar.inheritedAutoNotes = {...(sbar.inheritedAutoNotes || {}), [key]:note};
+        changed = true;
+      }
+    });
+    if(changed) saveState();
+    return changed;
+  }
   function renderDashboardHandoff(){
     const box = $("dashboardHandoff");
     if(!box) return;
+    syncInheritedFromRecords();
     const open = state.shift && !isShiftClosed();
     box.classList.toggle("hidden", !open);
     if(!open) return;
@@ -11540,6 +11632,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(tag){
       state.sbar = state.sbar || {};
       state.sbar.inheritedStatus = {...(state.sbar.inheritedStatus || {}), [tag.dataset.handoffKey]:tag.dataset.handoffStatus};
+      state.sbar.inheritedManual = {...(state.sbar.inheritedManual || {}), [tag.dataset.handoffKey]:true};
       saveState();
       renderDashboardHandoff();
       return;
@@ -11859,6 +11952,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   $("generateSbar").addEventListener("click", () => {
     stampSbarHandoff();
+    syncInheritedFromRecords();
     state.sbar = readCurrentSbarFields();
     saveState();
     const report = buildSbarReport(state, {vacanciesFromCensus:sbarVacanciesFromCensus});
