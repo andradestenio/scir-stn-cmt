@@ -24,8 +24,8 @@
   const titleCase = text => String(text || "").toLowerCase().replace(/(^|\s)([a-zà-ÿ])/g, (m, s, c) => s + c.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
   const center = item => item.x + (item.w || 0) / 2;
 
-  function hours(code){
-    const range = LEGEND[code];
+  function hours(code, legend=LEGEND){
+    const range = legend[code];
     if(!range) return null;
     const [a, b] = range.map(t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; });
     let span = b - a; if(span <= 0) span += 24 * 60;
@@ -39,6 +39,18 @@
     const monthMatch = monthItem ? /([A-ZÇÃÉÊÍÓÚ]+)\s*\/\s*(\d{4})/i.exec(strip(monthItem.s).toUpperCase()) : null;
     const month = monthMatch ? MONTHS.indexOf(monthMatch[1]) + 1 : 0;
     const year = monthMatch ? Number(monthMatch[2]) : 0;
+
+    // Legenda do próprio PDF ("M5 | 07h as 13h"): tem prioridade sobre a padrão.
+    const legend = {...LEGEND};
+    const legendFromPdf = {};
+    const hhmm = (h, m) => `${String(Number(h) % 24).padStart(2, "0")}:${m ? String(m).padStart(2, "0") : "00"}`;
+    list.filter(i => CODE_RE.test(i.s.toUpperCase()) && !ABSENCE[i.s.toUpperCase()]).forEach(codeItem => {
+      const range = list.find(i => i.p === codeItem.p && Math.abs(i.y - codeItem.y) < 3 && i.x > codeItem.x && i.x - codeItem.x < 70 && /^\d{1,2}h(\d{2})?m?\s*(?:as|às|a)\s*\d{1,2}h(\d{2})?m?$/i.test(i.s));
+      if(!range) return;
+      const m = /^(\d{1,2})h(\d{2})?m?\s*(?:as|às|a)\s*(\d{1,2})h(\d{2})?m?$/i.exec(range.s);
+      legendFromPdf[codeItem.s.toUpperCase()] = [hhmm(m[1], m[2]), hhmm(m[3], m[4])];
+    });
+    Object.assign(legend, legendFromPdf);
 
     // Cabeçalhos "Dias do Mês": a linha com 1..31 dá a posição de cada dia (por tabela/página).
     const headers = [];
@@ -61,14 +73,17 @@
     headers.sort((a, b) => a.p - b.p || a.y - b.y);
 
     const people = [];
+    const usedRegs = new Set();
     headers.forEach((header, index) => {
-      const next = headers[index + 1] && headers[index + 1].p === header.p ? headers[index + 1].y : Infinity;
+      const situation = list.filter(i => i.p === header.p && i.y > header.y && /^SITUA[ÇC][AÃ]O$/i.test(i.s)).map(i => i.y);
+      const next = Math.min(headers[index + 1] && headers[index + 1].p === header.p ? headers[index + 1].y : Infinity, ...situation);
       const onPage = list.filter(i => i.p === header.p && i.y > header.y && i.y < next);
       const regs = onPage.filter(i => /^\d{9}$/.test(i.s)).sort((a, b) => a.y - b.y);
       const step = header.cols.length > 1 ? (header.cols[header.cols.length - 1].cx - header.cols[0].cx) / (header.cols.length - 1) : 15;
       const firstCol = header.cols[0].cx - step * 0.6;
       const lastCol = header.cols[header.cols.length - 1].cx + step * 0.6;
       regs.forEach((reg, r) => {
+        usedRegs.add(reg);
         const top = r === 0 ? reg.y - 30 : (regs[r - 1].y + reg.y) / 2;
         const bottom = r === regs.length - 1 ? reg.y + 30 : (reg.y + regs[r + 1].y) / 2;
         const band = onPage.filter(i => i.y > top && i.y <= bottom);
@@ -95,12 +110,35 @@
             shifts.push({day:col.day, code});
           });
         });
+        const total = band.find(i => /^\d{1,3}$/.test(i.s) && center(i) > lastCol + 2 && Math.abs(i.y - reg.y) < 9);
         if(!name) return;
         people.push({
+          totalHours:total ? Number(total.s) : null,
           name, matricula:reg.s, crm:council ? council.s : "", ch:ch ? ch.s : "",
           role:roleParts.map(i => i.s).join(" ").replace(/\s+/g, " ").trim(), sector:sector ? sector.s.toUpperCase() : "",
           shifts:shifts.sort((a, b) => a.day - b.day)
         });
+      });
+    });
+
+    // Quadro "SITUAÇÃO" (reduções de carga horária, complementações, férias): matrículas fora das tabelas de dias.
+    const notesByReg = {};
+    pages.forEach(p => {
+      const regs = list.filter(i => i.p === p && /^\d{9}$/.test(i.s) && ![...usedRegs].some(u => u.p === p && u.y === i.y && u.x === i.x)).sort((a, b) => a.y - b.y);
+      regs.forEach((reg, r) => {
+        const top = r === 0 ? reg.y - 12 : (regs[r - 1].y + reg.y) / 2;
+        const bottom = r === regs.length - 1 ? reg.y + 12 : (reg.y + regs[r + 1].y) / 2;
+        const council = list.find(i => i.p === p && Math.abs(i.y - reg.y) < 3 && /^\d{3,6}\/[A-Z]{2}$/.test(i.s));
+        const minX = (council ? council.x : reg.x + 88) + 100;
+        const parts = list.filter(i => i.p === p && i.y > top && i.y <= bottom && i.x >= minX && !/^Porto Velho/i.test(i.s)).sort((a, b) => a.y - b.y || a.x - b.x);
+        const lines = [];
+        parts.forEach(i => {
+          const last = lines[lines.length - 1];
+          if(last && Math.abs(last.y - i.y) < 3) last.text += ` ${i.s}`; else lines.push({y:i.y, text:i.s});
+        });
+        const text = lines.map(l => l.text).join(" ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\s+/g, " ").trim();
+        const notes = text ? text.split(/(?<!\b(?:conf|art|n[ºo°]?|inc|Sr|Sra|Dr|Dra)\.)(?<=\.)\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/).map(t => t.trim()).filter(Boolean) : [];
+        if(notes.length) notesByReg[reg.s] = (notesByReg[reg.s] || []).concat(notes);
       });
     });
 
@@ -130,9 +168,10 @@
       });
       person.shortName = contact ? contact.name : titleCase(`${person.name.split(" ")[0]} ${person.name.split(" ").slice(-1)[0]}`);
       person.phone = contact ? contact.phone : "";
-      person.shifts = person.shifts.map(s => ({...s, start:(LEGEND[s.code] || [])[0] || "", end:(LEGEND[s.code] || [])[1] || "", hours:hours(s.code), absence:ABSENCE[s.code] || ""}));
+      person.notes = notesByReg[person.matricula] || [];
+      person.shifts = person.shifts.map(s => ({...s, start:(legend[s.code] || [])[0] || "", end:(legend[s.code] || [])[1] || "", hours:hours(s.code, legend), absence:ABSENCE[s.code] || ""}));
     });
-    return {month, year, people:merged, contacts};
+    return {month, year, people:merged, contacts, legendFromPdf:Object.keys(legendFromPdf).length};
   }
 
   // Intervalo [início, fim) de um plantão em milissegundos (fim pode ir para o dia seguinte).

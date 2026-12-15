@@ -53,3 +53,15 @@ test("Consultar escalas tem o envio do PDF e as listas de passagem/recepção us
   assert.match(html, /import\("\/assets\/vendor\/pdfjs\/pdf\.min\.mjs"\)/);
   assert.ok(fs.existsSync(new URL("../assets/vendor/pdfjs/pdf.worker.min.mjs", import.meta.url)));
 });
+
+test("escala: lê a legenda do PDF, as horas do mês e o quadro de situação", () => {
+  const items = fixture();
+  items.push({p:1, s:"SITUAÇÃO", x:576, y:560, w:30}, {p:1, s:"300000001", x:184, y:600, w:31}, {p:1, s:"1111/RO", x:272, y:600, w:25}, {p:1, s:"Férias de 20 a 29/12/2026 (10 dias).", x:384, y:600, w:120});
+  items.push({p:2, s:"M5", x:49, y:100, w:9}, {p:2, s:"07h30m as 13h30m", x:65, y:100, w:55});
+  items.push({p:1, s:"78", x:783, y:284, w:8});
+  const r = parseScale(items);
+  const ana = r.people[0];
+  assert.equal(ana.shifts[0].start, "07:30");
+  assert.equal(ana.totalHours, 78);
+  assert.equal(ana.notes.join(" "), "Férias de 20 a 29/12/2026 (10 dias).");
+});

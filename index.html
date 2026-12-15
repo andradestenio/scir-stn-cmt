@@ -2968,7 +2968,7 @@
       <div class="panel nir-scale-panel">
         <div class="dashboard-panel-header">
           <div>
-            <h3>Escala do NIR (PDF do SEI)</h3>
+            <h3>Escala NIR</h3>
             <p>Envie o PDF da escala do mês. O SCIR lê os plantões de cada colega e usa essa lista em “Passagem do plantão para” e em “Plantão recebido de”, já sugerindo quem entra e quem saiu.</p>
           </div>
           <div class="actions" style="margin-top:0">
@@ -11504,6 +11504,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const {next, prev} = scaleSuggestions();
     box.innerHTML = `${next || prev ? `<div class="nir-scale-today">${prev ? `<span>${uiIcon("handoff")}Recebe de: <strong>${escapeHtml(prev.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(prev.shift))})</small></span>` : ""}${next ? `<span>${uiIcon("send")}Passa para: <strong>${escapeHtml(next.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(next.shift))})</small></span>` : ""}</div>` : ""}${scaleTableHtml(scale, {markMe:true})}`;
   }
+  const titleCaseScale = text => String(text || "").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, c) => a + c.toUpperCase());
   function scaleTableHtml(scale, {markMe=false}={}){
     const days = new Date(scale.year, scale.month, 0).getDate();
     const today = new Date();
@@ -11519,10 +11520,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         const list = byDay[i + 1] || [];
         return `<td class="${i + 1 === todayDay ? "today" : ""}">${list.map(shift => `<span class="scale-code ${SCALE_TYPE_CLASS(shift.code)}" title="${escapeHtml(shift.absence || `${shift.start} às ${shift.end}`)}">${escapeHtml(shift.code)}</span>`).join("")}</td>`;
       }).join("");
-      return `<tr class="${markMe && isMe(person) ? "me" : ""}"><th class="scale-person"><strong>${escapeHtml(person.shortName)}</strong><small>${escapeHtml([person.crm ? `CRM ${person.crm}` : "", person.phone].filter(Boolean).join(" · "))}</small></th>${cells}</tr>`;
+      const otherSector = person.sector && person.sector !== "NIR" ? `<em class="scale-sector">${escapeHtml(titleCaseScale(person.sector))}</em>` : "";
+      const notesIcon = person.notes?.length ? `<span class="scale-notes-dot" title="${escapeHtml(person.notes.join("\n"))}">i</span>` : "";
+      return `<tr class="${markMe && isMe(person) ? "me" : ""}"><th class="scale-person"><strong>${escapeHtml(person.shortName)}${otherSector}${notesIcon}</strong><small>${escapeHtml(person.crm ? `CRM ${person.crm}` : "")}</small><small>${escapeHtml([person.phone, person.totalHours ? `${person.totalHours}h no mês` : ""].filter(Boolean).join(" · "))}</small></th>${cells}</tr>`;
     }).join("");
+    const withNotes = scale.people.filter(person => person.notes?.length);
+    const notesHtml = withNotes.length ? `<details class="scale-notes"><summary>Situação dos profissionais <small>(${withNotes.length})</small></summary><ul>${withNotes.map(person => `<li><strong>${escapeHtml(person.shortName)}</strong><span>${person.notes.map(escapeHtml).join("<br>")}</span></li>`).join("")}</ul></details>` : "";
     return `<div class="nir-scale-scroll"><table class="nir-scale-table"><thead><tr><th class="scale-person">Profissional</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="nir-scale-legend"><span class="legend-item"><span class="scale-code morning">M</span>manhã</span><span class="legend-item"><span class="scale-code afternoon">T</span>tarde</span><span class="legend-item"><span class="scale-code day">D</span>dia 12h</span><span class="legend-item"><span class="scale-code night">N</span>noite</span><span class="legend-item"><span class="scale-code long">TN/P</span>18–24h</span><span class="legend-item"><span class="scale-code off">FR</span>férias/ausência</span><span class="legend-hint">Passe o mouse sobre o código para ver o horário.</span></div>`;
+      <div class="nir-scale-legend"><span class="legend-item"><span class="scale-code morning">M</span>manhã</span><span class="legend-item"><span class="scale-code afternoon">T</span>tarde</span><span class="legend-item"><span class="scale-code day">D</span>dia 12h</span><span class="legend-item"><span class="scale-code night">N</span>noite</span><span class="legend-item"><span class="scale-code long">TN/P</span>18–24h</span><span class="legend-item"><span class="scale-code off">FR</span>férias/ausência</span><span class="legend-hint">Passe o mouse sobre o código para ver o horário${scale.legendFromPdf ? " (horários da legenda do próprio PDF)" : ""}.</span></div>${notesHtml}`;
   }
   // Escalas de outros setores: só consulta (quem está de plantão agora + tabela do mês).
   function renderSectorScales(){

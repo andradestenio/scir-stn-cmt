@@ -239,3 +239,22 @@
 .sector-scale-now{color:#334155;font-size:12.5px}
 .sector-scale-now small{color:#64748b}
 .sector-scale[open] summary{margin-bottom:12px}
+.scale-sector{margin-left:6px;padding:1px 6px;border-radius:999px;background:#eef2f7;color:#475569;font-size:10px;font-style:normal;font-weight:700;vertical-align:1px}
+.scale-notes-dot{display:inline-grid;place-items:center;width:14px;height:14px;margin-left:5px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:10px;font-weight:800;font-style:normal;cursor:help;vertical-align:1px}
+.scale-notes{margin-top:12px;padding:10px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#fbfcfe}
+.scale-notes summary{cursor:pointer;color:#0f2747;font-size:13px;font-weight:700}
+.scale-notes summary small{color:#64748b;font-weight:600}
+.scale-notes ul{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.scale-notes li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:12.5px;color:#334155}
+.scale-notes li strong{color:#0f2747}
+@media(max-width:760px){.scale-notes li{grid-template-columns:1fr;gap:2px}}
+/* mês inteiro visível (31 dias) */
+.nir-scale-table{table-layout:fixed}
+.nir-scale-table thead th{min-width:0}
+.nir-scale-table th,.nir-scale-table td{padding:4px 1px}
+.nir-scale-table th.scale-person{width:165px;min-width:165px;padding:6px 8px}
+.nir-scale-table th.scale-person small{white-space:nowrap}
+.nir-scale-table .scale-code{min-width:0;padding:2px 3px;font-size:10.5px}
+@media(max-width:900px){.nir-scale-table{table-layout:auto}.nir-scale-table thead th{min-width:28px}}
+.scale-code{text-align:center;box-sizing:border-box}
+.nir-scale-legend .scale-code{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:2px 6px;font-size:11px}
