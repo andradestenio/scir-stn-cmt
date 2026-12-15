@@ -295,3 +295,4 @@
 @media(max-width:760px){.scale-source>.btn{flex:1}.scale-or{display:none}}
 .scale-source .scale-field{margin:0}
 .scale-source .scale-field input,.scale-source>.btn,.scale-or{height:44px}
+.nir-scale-warn{color:#b45309;font-weight:600}

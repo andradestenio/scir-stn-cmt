@@ -73,6 +73,24 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
         if(!result.ok) return json(res, result.status || 400, {error:result.error});
         return json(res, 200, {fileName:result.fileName, base64:result.base64});
       }
+      // Escalas compartilhadas: a escala do NIR e as dos outros setores enviadas em qualquer login
+      // (a mais recente de cada), para todos os plantonistas usarem a mesma.
+      if(params.get("scales") === "1"){
+        let nirScale = null;
+        const sectors = new Map();
+        const newer = (a, b) => new Date(a?.importedAt || 0).getTime() > new Date(b?.importedAt || 0).getTime();
+        for(const user of users()){
+          const row = await read(keyFor(user.username));
+          const st = row?.state;
+          if(st?.nirScale?.people?.length && (!nirScale || newer(st.nirScale, nirScale))) nirScale = st.nirScale;
+          (Array.isArray(st?.sectorScales) ? st.sectorScales : []).forEach(scale => {
+            if(!scale?.people?.length || !scale.sector) return;
+            const key = `${String(scale.sector).toLowerCase()}|${scale.month}|${scale.year}`;
+            if(!sectors.has(key) || newer(scale, sectors.get(key))) sectors.set(key, scale);
+          });
+        }
+        return json(res, 200, {nirScale, sectorScales:[...sectors.values()]});
+      }
       // Passagem de plantão: qualquer login vê quem passou o plantão anterior e o que ficou
       // em aberto — só isso; o restante dos dados de cada login continua separado.
       if(params.get("handoff") === "1"){

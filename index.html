@@ -3828,6 +3828,30 @@
         <div class="profile-preview" id="profilePreview"></div>
         <div class="actions"><button class="btn btn-primary" id="saveProfile" type="button">Salvar meus dados</button></div>
       </div>
+
+      <div class="panel profile-panel password-panel">
+        <h3>Trocar minha senha</h3>
+        <p class="note">Vale só para o seu login. Use pelo menos 8 caracteres, com letras e números.</p>
+        <form class="password-grid" id="passwordForm" autocomplete="on">
+          <input type="text" name="username" autocomplete="username" id="passwordUsername" hidden>
+          <div>
+            <label for="currentPassword">Senha atual</label>
+            <input id="currentPassword" type="password" autocomplete="current-password" required>
+          </div>
+          <div>
+            <label for="newPassword">Nova senha</label>
+            <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+          </div>
+          <div>
+            <label for="confirmPassword">Repita a nova senha</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+          </div>
+          <div class="password-actions">
+            <button class="btn btn-primary" id="changePassword" type="submit">Trocar senha</button>
+          </div>
+        </form>
+        <p class="password-status" id="passwordStatus" role="status" aria-live="polite"></p>
+      </div>
     </section>
 
     <section id="sbar" class="view hidden">
@@ -4774,6 +4798,7 @@
     applyUserDataNamespace(user);
     isAuthenticated = true;
     authenticatedUsername = String(user?.username || "Usuário autorizado");
+    if($("passwordUsername")) $("passwordUsername").value = authenticatedUsername;
     if($("authorizedUsername")) $("authorizedUsername").textContent = authenticatedUsername;
     updateAccountCard();
     if($("loginPassword")) $("loginPassword").value = "";
@@ -5779,6 +5804,7 @@
       }
       renderAll();
       ensureCurrentRequestTime();
+      syncSharedScales();
       await loadEmailNotifications({announce:false});
       startEmailNotificationPolling();
       startHospubCensusPolling();
@@ -11394,6 +11420,32 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       </div>`).join("")}</div></div>`;
   }
 
+  // ───── Trocar a própria senha (Configurações) ─────
+  $("passwordForm")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const status = $("passwordStatus");
+    const current = $("currentPassword").value, next = $("newPassword").value, again = $("confirmPassword").value;
+    const say = (text, ok=false) => { if(status){ status.textContent = text; status.classList.toggle("ok", ok); } };
+    if(viewingUser) return say("Volte para os seus dados antes de trocar a senha.");
+    if(next !== again) return say("A nova senha e a repetição não são iguais.");
+    if(next.length < 8 || !/[A-Za-zÀ-ÿ]/.test(next) || !/\d/.test(next)) return say("Use pelo menos 8 caracteres, com letras e números.");
+    if(next === current) return say("A nova senha precisa ser diferente da atual.");
+    $("changePassword").disabled = true;
+    say("Trocando a senha…");
+    try{
+      const response = await fetch("/api/auth/session", {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action:"changePassword", currentPassword:current, newPassword:next})});
+      const data = await response.json().catch(() => ({}));
+      if(!response.ok) throw new Error(data.error || "Não foi possível trocar a senha.");
+      $("passwordForm").reset();
+      say("Senha trocada. Use a nova senha no próximo acesso.", true);
+      toast("Senha trocada.");
+    }catch(error){
+      say(error.message || "Não foi possível trocar a senha.");
+    }finally{
+      $("changePassword").disabled = false;
+    }
+  });
+
   // ───── Escala do NIR (PDF do SEI): leitura, tabela e sugestões para passagem/recepção ─────
   const SCALE_TYPE_CLASS = code => /^FR|FC|APC|LM|LP$/.test(code) ? "off" : /^TN|^P/.test(code) ? "long" : /^N|^NE/.test(code) ? "night" : /^D|^DE/.test(code) ? "day" : /^T/.test(code) ? "afternoon" : "morning";
   async function readPdfItems(source){
@@ -11411,10 +11463,47 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return items;
   }
   function scaleCrmDigits(text){ return (/(\d{3,6})/.exec(String(text || "").replace(/\./g, "")) || [""])[0]; }
+  // Quem é o plantonista deste login na escala: pelo CRM do perfil/plantão; sem CRM, pelo nome
+  // do perfil, do plantão ou do próprio login (ex.: "Renata.moreno").
   function isMe(person){
     const mine = scaleCrmDigits(userProfile().crm) || scaleCrmDigits(state.shift?.professional);
-    return Boolean(mine) && scaleCrmDigits(person.crm) === mine;
+    if(mine) return scaleCrmDigits(person.crm) === mine;
+    const names = [userProfile().name, String(state.shift?.professional || "").split("|")[0]].filter(t => String(t || "").trim());
+    if(!names.length) names.push(String(authenticatedUsername || "").replace(/[._-]+/g, " "));
+    return names.some(name => sameScalePerson(name, person));
   }
+  // Escalas enviadas em qualquer login valem para todos (fica a mais recente de cada).
+  async function syncSharedScales(){
+    if(viewingUser || typeof cloudRequest !== "function") return;
+    try{
+      const shared = await cloudRequest("/api/state?scales=1");
+      const time = scale => new Date(scale?.importedAt || 0).getTime();
+      let changed = false;
+      if(shared?.nirScale?.people?.length && time(shared.nirScale) > time(state.nirScale) && time(shared.nirScale) > Number(state.nirScaleRemovedAt || 0)){
+        state.nirScale = shared.nirScale;
+        changed = true;
+      }
+      const removed = state.removedSectorScales || {};
+      const list = Array.isArray(state.sectorScales) ? state.sectorScales.slice() : [];
+      (shared?.sectorScales || []).forEach(scale => {
+        const key = `${String(scale.sector).toLowerCase()}|${scale.month}|${scale.year}`;
+        if(time(scale) <= Number(removed[key] || 0)) return;
+        const index = list.findIndex(item => `${String(item.sector).toLowerCase()}|${item.month}|${item.year}` === key);
+        if(index < 0){ list.push(scale); changed = true; }
+        else if(time(scale) > time(list[index])){ list[index] = {...scale, id:list[index].id}; changed = true; }
+      });
+      if(!changed) return;
+      state.sectorScales = list;
+      saveState();
+      renderNirScale();
+      renderSectorScales();
+      applyScaleSuggestions();
+      renderDashboardHandoff();
+    }catch(error){
+      console.warn("Escalas compartilhadas indisponíveis:", error);
+    }
+  }
+  function scaleMe(scale=state.nirScale){ return (scale?.people || []).find(isMe) || null; }
   function currentShiftWindow(){
     const shift = state.shift;
     if(!shift?.date) return null;
@@ -11522,7 +11611,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
     if(status) status.innerHTML = `Escala de ${escapeHtml(monthName)} · ${scale.people.length} profissionais · ${scale.sourceUrl ? "lida pelo link do Google Drive" : "enviada"} em ${escapeHtml(formatDateTime(scale.importedAt))}${scale.fileName ? ` (${escapeHtml(scale.fileName)})` : ""}.${scale.sourceUrl ? ` <button type="button" class="scale-refresh" data-nir-scale-refresh>Atualizar pelo link</button>` : ""}`;
     const {next, prev} = scaleSuggestions();
-    box.innerHTML = `${next || prev ? `<div class="nir-scale-today">${prev ? `<span>${uiIcon("handoff")}Recebe de: <strong>${escapeHtml(prev.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(prev.shift))})</small></span>` : ""}${next ? `<span>${uiIcon("send")}Passa para: <strong>${escapeHtml(next.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(next.shift))})</small></span>` : ""}</div>` : ""}${scaleTableHtml(scale, {markMe:true})}`;
+    const me = scaleMe(scale);
+    const meLine = me ? `<span>${uiIcon("user")}Você na escala: <strong>${escapeHtml(scalePersonName(me))}</strong></span>` : `<span class="nir-scale-warn">Não encontrei você nesta escala. Confira seu nome e CRM em Configurações › Meus dados de plantonista.</span>`;
+    box.innerHTML = `<div class="nir-scale-today">${meLine}${prev ? `<span>${uiIcon("handoff")}Recebe de: <strong>${escapeHtml(prev.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(prev.shift))})</small></span>` : ""}${next ? `<span>${uiIcon("send")}Passa para: <strong>${escapeHtml(next.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(next.shift))})</small></span>` : ""}</div>${scaleTableHtml(scale, {markMe:true})}`;
   }
   const titleCaseScale = text => String(text || "").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, c) => a + c.toUpperCase());
   function scaleTableHtml(scale, {markMe=false}={}){
@@ -11627,6 +11718,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!btn) return;
     event.preventDefault();
     if(viewingUser || !confirm("Remover esta escala?")) return;
+    const gone = (state.sectorScales || []).find(item => item.id === btn.dataset.sectorScaleRemove);
+    if(gone) state.removedSectorScales = {...(state.removedSectorScales || {}), [`${String(gone.sector).toLowerCase()}|${gone.month}|${gone.year}`]:Date.now()};
     state.sectorScales = (state.sectorScales || []).filter(item => item.id !== btn.dataset.sectorScaleRemove);
     saveState();
     renderSectorScales();
@@ -11707,8 +11800,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
   });
   $("nirScaleClear")?.addEventListener("click", () => {
-    if(!state.nirScale || !confirm("Remover a escala do NIR deste login?")) return;
+    if(!state.nirScale || !confirm("Remover a escala do NIR?")) return;
     delete state.nirScale;
+    state.nirScaleRemovedAt = Date.now();
     saveState();
     renderNirScale();
     renderScalePeopleList();

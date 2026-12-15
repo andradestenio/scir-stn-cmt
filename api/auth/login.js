@@ -3,8 +3,15 @@ import {
   authConfiguration,
   createSessionToken,
   sessionCookie,
-  verifyCredentials
+  verifyCredentials,
+  PASSWORD_CONTROL_ID
 } from "../../lib/auth.js";
+import {getControlRow} from "../../lib/supabase.js";
+
+async function passwordOverrides(){
+  try{ return (await getControlRow(PASSWORD_CONTROL_ID))?.users || {}; }
+  catch(error){ console.error("Senhas trocadas indisponíveis:", error?.message || error); return {}; }
+}
 
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 5;
@@ -57,7 +64,7 @@ export default async function handler(req,res){
     const body = await readJson(req);
     const username = String(body.username || "").slice(0,160);
     const password = String(body.password || "").slice(0,512);
-    const verification = verifyCredentials(username,password);
+    const verification = verifyCredentials(username,password,await passwordOverrides());
     if(!verification.ok){
       recordFailure(key);
       return json(res,401,{

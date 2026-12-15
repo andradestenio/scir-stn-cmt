@@ -215,3 +215,11 @@ button.email-summary-tag{font-size:12px;font-weight:700;line-height:1.2}
 .handoff-dash-toggle:hover{border-color:#94a3b8}
 .handoff-dash-toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .handoff-dash-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.password-panel{margin-top:16px}
+.password-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end}
+.password-grid label{display:block;margin-bottom:5px}
+.password-grid input{box-sizing:border-box;width:100%;height:44px;margin:0}
+.password-actions .btn{height:44px;margin:0;white-space:nowrap}
+.password-status{margin:10px 0 0;color:#b42318;font-size:13px;min-height:1em}
+.password-status.ok{color:#166534}
+@media(max-width:900px){.password-grid{grid-template-columns:1fr}}
