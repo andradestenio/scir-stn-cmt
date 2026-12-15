@@ -7341,7 +7341,7 @@
 
   function recordCard(record){
     return `
-      <div class="record">
+      <div class="record" data-record-id="${escapeHtml(record.id || "")}">
         <div class="record-grid">
           <div><strong>Horário da solicitação:</strong> ${escapeHtml(record.requestTime)}</div>
           <div><strong>Origem da solicitação:</strong> ${requestSourceTagHtml(record.requestSource)}</div>
@@ -11182,6 +11182,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarAttentionItems(reportState, generatedAt, openItems=sbarOpenItems(reportState, generatedAt)){
     const alerts = openItems.filter(item => item.alert).map(item => ({
       kind:item.kind,
+      recordId:item.record?.id || "",
       title:item.patient,
       detail:item.kind === "transfer" ? "Transferência sem resposta" : "Pendência",
       badge:`há ${formatMinutesLabel(item.waitMinutes)}`,
@@ -11247,9 +11248,40 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const alerts = sbarAttentionItems(state, new Date().toISOString());
       box.innerHTML = sbarAttentionMarkup(alerts);
       box.querySelector(".sbar-attention-row.email")?.setAttribute("data-inbox-filter", "overdue");
+      // Pendências e transferências: o clique leva ao registro na lista.
+      const rows = box.querySelectorAll(".sbar-attention-row");
+      alerts.forEach((alert, index) => {
+        if(alert.recordId && rows[index]){
+          rows[index].setAttribute("data-goto-record", alert.recordId);
+          rows[index].setAttribute("role", "button");
+          rows[index].setAttribute("tabindex", "0");
+          rows[index].title = "Abrir o registro";
+        }
+      });
     }catch(error){ box.innerHTML = ""; }
   }
   setInterval(renderDashboardAttention, 60 * 1000);
+
+  function gotoRecord(id){
+    document.querySelector('nav button[data-view="registros"]')?.click();
+    setTimeout(() => {
+      const card = [...document.querySelectorAll("#recordsList .record[data-record-id]")].find(el => el.dataset.recordId === id);
+      if(!card){ toast("Registro não encontrado na lista."); return; }
+      card.scrollIntoView({behavior:"smooth", block:"center"});
+      card.classList.remove("record-flash");
+      void card.offsetWidth;
+      card.classList.add("record-flash");
+      setTimeout(() => card.classList.remove("record-flash"), 3200);
+    }, 120);
+  }
+  document.addEventListener("click", event => {
+    const row = event.target.closest("[data-goto-record]");
+    if(row) gotoRecord(row.dataset.gotoRecord);
+  });
+  document.addEventListener("keydown", event => {
+    const row = event.target.closest?.("[data-goto-record]");
+    if(row && (event.key === "Enter" || event.key === " ")){ event.preventDefault(); gotoRecord(row.dataset.gotoRecord); }
+  });
 
   function sbarRecommendationsMarkup(openItems){
     if(!openItems.length) return `<div class="sbar-recommend-empty">Nenhum item em aberto para o próximo plantão.</div>`;
