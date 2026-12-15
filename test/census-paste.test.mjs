@@ -66,3 +66,19 @@ test("autorização usa leito do censo: baixa ao salvar, devolve ao excluir ou t
   assert.match(html,/removing\.censusBed\) moveCensusBed\(removing\.censusBed, \+1, removing\)/);
   assert.match(html,/o censo novo traz como disponível leito\(s\) que você já autorizou/);
 });
+
+test("caixa de entrada do plantão: status por e-mail, aviso no menu e sigla do setor na autorização", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const inbox = fs.readFileSync(new URL("../assets/email-inbox.js", import.meta.url), "utf8");
+  const css = fs.readFileSync(new URL("../assets/scir-header.css", import.meta.url), "utf8");
+  assert.match(css,/\[data-email-notifications-toggle\]\{display:none!important\}/, "sino sai do topo");
+  assert.match(html,/id="navInboxBadge"/);
+  assert.match(html,/window\.scirInbox = \{/);
+  assert.match(html,/\.\.\.inboxShiftItems\(\)\.filter/, "produtividade do SBAR inclui a caixa de entrada");
+  assert.match(inbox,/function shiftFilter\(list\)/);
+  assert.match(inbox,/data-inbox-action="acknowledged"/);
+  assert.match(inbox,/data-inbox-action="responded"/);
+  assert.match(html,/"clinica\.masc1":"CMM1"/);
+  assert.match(html,/function censusBedText\(bed\)\{ return bed \? `\$\{censusSectorShort\(bed\)\}/);
+  assert.doesNotMatch(html,/"UTI Geral - Coletivo"/);
+});

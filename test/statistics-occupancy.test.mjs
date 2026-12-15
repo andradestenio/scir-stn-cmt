@@ -20,7 +20,7 @@ test("estatísticas usam o censo manual da dashboard e 91 leitos operacionais",(
   assert.match(html,/label:"Masculina 1"[^\n]+capacity:19/);
   assert.match(html,/label:"Masculina 2"[^\n]+capacity:10/);
   assert.match(html,/label:"Masculina 3"[^\n]+capacity:14/);
-  assert.match(html,/label:"UTI Geral"[^\n]+capacity:8/);
+  assert.match(html,/label:"UTI Clínica\/Geral"[^\n]+capacity:8/);
   assert.match(html,/label:"UTI Infecto"[^\n]+capacity:10/);
 });
 

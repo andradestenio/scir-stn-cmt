@@ -77,3 +77,36 @@
   }
 
   #openShiftPopoverIcon{display:inline-flex}
+
+  /* ───── Sino sai do topo: o aviso de e-mails fica no menu "Caixa de entrada" (1.31) ───── */
+  [data-email-notifications-toggle]{display:none!important}
+  .nav-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e11d48;color:#fff;font-size:11px;font-weight:800;line-height:20px;text-align:center}
+  .nav-badge[hidden]{display:none}
+  body.sidebar-collapsed #mainSidebar .nav-badge{position:absolute;top:4px;right:6px;margin:0;min-width:16px;height:16px;line-height:16px;font-size:9.5px;padding:0 4px}
+  nav button{position:relative}
+
+  /* ───── Caixa de entrada com status por e-mail ───── */
+  #inboxShiftNote{margin:0;color:#64748b;font-size:13px}
+  .inbox-item{display:block!important;padding:0!important;text-align:left}
+  .inbox-item .inbox-open{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;width:100%;padding:12px 14px;cursor:pointer}
+  .inbox-item .inbox-open:focus-visible{outline:3px solid rgba(79,142,220,.4);outline-offset:-3px}
+  .inbox-item .inbox-preview{grid-column:1/-1}
+  .inbox-item.status-pending{border-left:4px solid #e11d48}
+  .inbox-item.status-pending .inbox-subject{font-weight:800}
+  .inbox-item.status-read{border-left:4px solid #94a3b8}
+  .inbox-item.status-acknowledged{border-left:4px solid #8b5cf6}
+  .inbox-item.status-responded{border-left:4px solid #16a34a}
+  .inbox-item.late{background:#fff7f7}
+  .inbox-clip .ui-icon{width:14px;height:14px;margin-left:6px;vertical-align:-2px}
+  .inbox-status-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 14px 10px;border-top:1px dashed #e2e8f0}
+  .inbox-status-tag,.inbox-late-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .inbox-status-tag .ui-icon,.inbox-late-tag .ui-icon,.inbox-action .ui-icon{width:13px;height:13px}
+  .inbox-status-tag.pending{background:#ffe4e6;color:#be123c}
+  .inbox-status-tag.read{background:#eef2f7;color:#475569}
+  .inbox-status-tag.acknowledged{background:#ede9fe;color:#6d28d9}
+  .inbox-status-tag.responded{background:#dcfce7;color:#166534}
+  .inbox-late-tag{background:#fee2e2;color:#b91c1c}
+  .inbox-status-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+  .inbox-action{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 10px;border:1px solid #dbe3ec;border-radius:8px;background:#fff;color:#0f2747;font-size:12px;font-weight:700;cursor:pointer}
+  .inbox-action:hover{background:#f1f5fb}
+  .inbox-status-select{width:auto!important;min-height:30px!important;padding:3px 28px 3px 8px!important;font-size:12px!important;border-radius:8px!important}

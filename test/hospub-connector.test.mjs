@@ -118,7 +118,7 @@ test("cabeçalho Hospub é simétrico e setores exibem as tags assistenciais",()
   assert.match(html,/\.hospub-connection-status\{display:inline-flex;align-items:center;justify-content:center;min-height:56px;/);
   assert.match(html,/key:"clinica-feminina",label:"Clínica Feminina",careArea:"INFECTO\/CM"/);
   assert.match(html,/key:"masculina-1",label:"Masculina 1",careArea:"CM"/);
-  assert.match(html,/key:"uti-geral",label:"UTI Geral",careArea:"CM"/);
+  assert.match(html,/key:"uti-geral",label:"UTI Clínica\/Geral",careArea:"CM"/);
   assert.match(html,/key:"uti-infecto",label:"UTI Infecto",careArea:"INFECTO"/);
   assert.match(html,/class="hospub-sector-name"/);
   assert.match(html,/class="hospub-care-tag \$\{careClass\}"/);

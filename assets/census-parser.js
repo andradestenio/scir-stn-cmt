@@ -13,7 +13,7 @@
     {section:"clinica", key:"masc1", label:"Masculina 1 - Coletivo"},
     {section:"clinica", key:"masc1Isolamento", label:"Masculina 1 - Isolamento"},
     {section:"clinica", key:"fem", label:"Feminina - Coletivo (Clínica)"},
-    {section:"clinica", key:"utiGeral", label:"UTI Geral - Coletivo"}
+    {section:"clinica", key:"utiGeral", label:"UTI Clínica/Geral - Coletivo"}
   ];
   const byId = Object.fromEntries(SECTORS.map(s => [`${s.section}.${s.key}`, s]));
 
