@@ -89,3 +89,12 @@ test("Meus plantões preenche o formulário quando não há plantão em andament
   assert.match(html,/id="calendarPrefillNote"/);
   assert.match(html,/dataset\.userEdited === "1"/, "não desfaz alteração manual");
 });
+
+test("plantão é iniciado/editado num quadro discreto a partir do cartão do topo", () => {
+  assert.doesNotMatch(html,/<h3>Iniciar ou atualizar plantão<\/h3>/, "o painel grande saiu do dashboard");
+  assert.match(html,/id="openShiftPopover"/);
+  assert.match(html,/<div class="shift-popover hidden" id="shiftPopover"/);
+  const pop = html.slice(html.indexOf('id="shiftPopover"'), html.indexOf('id="shiftPopover"') + 9000);
+  for(const id of ["shiftDate","shiftType","professional","saveShift","closeShift","shiftContact","shiftSwapWith","calendarPrefillNote"]) assert.match(pop, new RegExp(`id="${id}"`));
+  assert.match(html,/<button class="shift-chip-action" id="copyShiftGroupMessage"/);
+});

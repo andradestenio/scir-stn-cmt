@@ -2566,39 +2566,16 @@
         </button>
         <div class="shift-chip none" id="shiftChip">
           <div id="shiftInfo">Não iniciado</div>
-        </div>
-        <div class="email-notification-popover hidden" id="emailNotificationPopover" aria-label="Notificações de e-mail">
-          <div class="email-notification-popover-header">
-            <div>
-              <h3>Notificações de e-mail</h3>
-              <p>Caixa do NIR CEMETRON</p>
-            </div>
-            <div class="email-notification-header-actions">
-              <button class="email-notification-icon-button" id="openEmailSettings" type="button" aria-label="Configurar e-mail" title="Configurar e-mail">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
-              </button>
-              <button class="email-notification-icon-button" id="toggleEmailSound" type="button" aria-label="Silenciar alertas sonoros" aria-pressed="true" title="Som ativado">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5l4.5 4Z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M17.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
-              </button>
-              <button class="email-notification-icon-button" id="refreshEmailNotifications" type="button" aria-label="Atualizar notificações" title="Atualizar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/></svg></button>
-              <button class="email-notification-icon-button" id="markEmailNotificationsRead" type="button" aria-label="Marcar todas como lidas" title="Marcar todas como lidas"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/> <path d="m22 10-7.5 7.5L13 16"/></svg></button>
-              <button class="email-notification-icon-button" id="closeEmailNotifications" type="button" aria-label="Fechar notificações" title="Fechar">×</button>
-            </div>
-          </div>
-          <div class="email-notification-tabs">
-            <button class="email-notification-tab active" id="emailActiveTab" type="button">Em acompanhamento</button>
-            <button class="email-notification-tab" id="emailHistoryTab" type="button">Histórico</button>
-          </div>
-          <div class="email-notification-list" id="emailNotificationList">
-            <div class="email-notification-empty">Carregando notificações…</div>
+          <div class="shift-chip-actions">
+            <button class="shift-chip-action primary" type="button" id="openShiftPopover" aria-controls="shiftPopover" aria-expanded="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></svg><span id="openShiftPopoverLabel">Editar plantão</span></button>
+            <button class="shift-chip-action" id="copyShiftGroupMessage" type="button" title="Copiar mensagem para o grupo do WhatsApp" aria-label="Copiar mensagem para o grupo do WhatsApp"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
           </div>
         </div>
-      </div>
-    </div>
-
-    <section id="dashboard" class="view">
-      <div class="panel">
-        <h3>Iniciar ou atualizar plantão</h3>
+        <div class="shift-popover hidden" id="shiftPopover" role="dialog" aria-label="Plantão">
+          <div class="shift-popover-header">
+            <h3 id="shiftPopoverTitle">Plantão</h3>
+            <button class="email-notification-icon-button" type="button" id="closeShiftPopover" aria-label="Fechar" title="Fechar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+          </div>
         <div class="form-grid">
           <div>
             <label for="shiftDate">Data</label>
@@ -2638,14 +2615,43 @@
         <div class="actions">
           <button class="btn btn-primary" id="saveShift">Iniciar plantão</button>
           <button class="btn btn-danger" id="closeShift">Encerrar plantão</button>
-          <button class="btn btn-secondary btn-icon-only" id="copyShiftGroupMessage" type="button" title="Copiar mensagem para o grupo do WhatsApp" aria-label="Copiar mensagem para o grupo do WhatsApp"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
         </div>
         <div id="calendarPrefillNote" class="calendar-prefill-note hidden" role="status"></div>
         <div id="closedShiftNotice" class="locked-note hidden">
-          Este plantão está encerrado. Os registros permanecem disponíveis para consulta e exportação.
+          O plantão anterior foi encerrado e continua disponível no histórico. Confira os dados acima e clique em “Iniciar novo plantão”.
+        </div>
+              </div>
+
+        <div class="email-notification-popover hidden" id="emailNotificationPopover" aria-label="Notificações de e-mail">
+          <div class="email-notification-popover-header">
+            <div>
+              <h3>Notificações de e-mail</h3>
+              <p>Caixa do NIR CEMETRON</p>
+            </div>
+            <div class="email-notification-header-actions">
+              <button class="email-notification-icon-button" id="openEmailSettings" type="button" aria-label="Configurar e-mail" title="Configurar e-mail">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
+              </button>
+              <button class="email-notification-icon-button" id="toggleEmailSound" type="button" aria-label="Silenciar alertas sonoros" aria-pressed="true" title="Som ativado">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5l4.5 4Z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M17.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+              </button>
+              <button class="email-notification-icon-button" id="refreshEmailNotifications" type="button" aria-label="Atualizar notificações" title="Atualizar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/></svg></button>
+              <button class="email-notification-icon-button" id="markEmailNotificationsRead" type="button" aria-label="Marcar todas como lidas" title="Marcar todas como lidas"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/> <path d="m22 10-7.5 7.5L13 16"/></svg></button>
+              <button class="email-notification-icon-button" id="closeEmailNotifications" type="button" aria-label="Fechar notificações" title="Fechar">×</button>
+            </div>
+          </div>
+          <div class="email-notification-tabs">
+            <button class="email-notification-tab active" id="emailActiveTab" type="button">Em acompanhamento</button>
+            <button class="email-notification-tab" id="emailHistoryTab" type="button">Histórico</button>
+          </div>
+          <div class="email-notification-list" id="emailNotificationList">
+            <div class="email-notification-empty">Carregando notificações…</div>
+          </div>
         </div>
       </div>
+    </div>
 
+    <section id="dashboard" class="view">
       <div class="panel">
         <div class="dashboard-panel-header">
           <div>
@@ -6598,6 +6604,32 @@
     }
   }
 
+  // ───── Quadro flutuante do plantão (abre a partir do cartão "Plantão atual") ─────
+  function setShiftPopover(open){
+    const pop = $("shiftPopover");
+    if(!pop) return;
+    pop.classList.toggle("hidden", !open);
+    $("openShiftPopover")?.setAttribute("aria-expanded", String(open));
+    if(open){
+      const closed = !state.shift || isShiftClosed();
+      $("shiftPopoverTitle").textContent = closed ? "Iniciar plantão" : "Editar plantão";
+      setTimeout(() => (closed ? $("saveShift") : $("professional"))?.focus(), 30);
+    }
+  }
+  $("openShiftPopover")?.addEventListener("click", event => {
+    event.stopPropagation();
+    setShiftPopover($("shiftPopover")?.classList.contains("hidden"));
+  });
+  $("closeShiftPopover")?.addEventListener("click", () => setShiftPopover(false));
+  document.addEventListener("click", event => {
+    const pop = $("shiftPopover");
+    if(!pop || pop.classList.contains("hidden")) return;
+    if(pop.contains(event.target) || event.target.closest?.("#openShiftPopover")) return;
+    if(document.querySelector("dialog[open]")) return;
+    setShiftPopover(false);
+  });
+  document.addEventListener("keydown", event => { if(event.key === "Escape") setShiftPopover(false); });
+
   // ───── Mensagem de início de plantão para o grupo do WhatsApp ─────
   const SHIFT_CONTACT_KEY = "scir-shift-contact";
   let lastHandoffFillKey = null;
@@ -6667,7 +6699,11 @@
   ["shiftDate","shiftType"].forEach(id => $(id)?.addEventListener("change", event => {
     if(event.isTrusted){ $(id).dataset.userEdited = "1"; $("calendarPrefillNote")?.classList.add("hidden"); }
   }));
-  $("saveShift")?.addEventListener("click", () => setTimeout(() => ["shiftDate","shiftType"].forEach(id => { if($(id)) delete $(id).dataset.userEdited; }), 0));
+  $("saveShift")?.addEventListener("click", () => setTimeout(() => {
+    ["shiftDate","shiftType"].forEach(id => { if($(id)) delete $(id).dataset.userEdited; });
+    if(state.shift && !isShiftClosed()) setShiftPopover(false);
+  }, 0));
+  $("closeShift")?.addEventListener("click", () => setTimeout(() => { if(isShiftClosed()) setShiftPopover(false); }, 0));
   document.querySelectorAll('input[name="shiftCoverage"]').forEach(input => input.addEventListener("change", () => {
     toggleShiftSwapField();
     if(input.value === "troca" && input.checked) $("shiftSwapWith")?.focus();
@@ -6697,6 +6733,8 @@
 
   function renderShiftChip(){
     const closed = isShiftClosed();
+    if($("openShiftPopoverLabel")) $("openShiftPopoverLabel").textContent = !state.shift || closed ? "Iniciar plantão" : "Editar plantão";
+    $("openShiftPopover")?.classList.toggle("start", !state.shift || closed);
     if(state.shift){
       const statusClass = closed ? "closed" : "open";
       const info = regulatorInfoFor({shift:state.shift});
@@ -6740,8 +6778,9 @@
       renderShiftChip();
     }
 
+    // Com o plantão encerrado, o formulário serve para iniciar o próximo: fica editável.
     ["shiftDate","shiftType","professional"].forEach(id => {
-      if($(id)) $(id).disabled = closed;
+      if($(id)) $(id).disabled = false;
     });
     // Regime e contato valem para o próximo plantão quando o atual está encerrado:
     // ficam livres e só são recarregados quando muda o plantão.
