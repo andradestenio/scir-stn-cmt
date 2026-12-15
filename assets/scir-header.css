@@ -211,3 +211,7 @@ button.email-summary-tag{font-size:12px;font-weight:700;line-height:1.2}
 .handoff-dash-note input:focus{background:#fff;border-color:#4f8edc;outline:2px solid rgba(79,142,220,.18)}
 .handoff-dash-row.is-solucionada .handoff-dash-note input{background:#f0fdf4;border-color:#bbf7d0}
 @media(max-width:760px){.handoff-dash-note{flex-direction:column;align-items:stretch;margin-left:0}}
+.handoff-dash-toggle{display:inline-flex;align-items:center;gap:4px;margin-left:auto;min-height:0;padding:4px 10px;border:1px solid #dbe3ec;border-radius:999px;background:#fff;color:#334155;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.handoff-dash-toggle:hover{border-color:#94a3b8}
+.handoff-dash-toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.handoff-dash-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}

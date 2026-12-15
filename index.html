@@ -2980,6 +2980,21 @@
         <div class="nir-scale-table-wrap" id="nirScaleTable"></div>
       </div>
 
+      <div class="panel nir-scale-panel">
+        <div class="dashboard-panel-header">
+          <div>
+            <h3>Escalas de outros setores</h3>
+            <p>Envie o PDF da escala de outro setor (UTI, pronto atendimento, especialidades…) para consultar quem está de plantão. Essas escalas não entram nas listas da passagem de plantão.</p>
+          </div>
+        </div>
+        <div class="sector-scale-form">
+          <label>Setor<input type="text" id="sectorScaleName" placeholder="Ex.: UTI Clínica, Pronto Atendimento, Cardiologia" maxlength="60"></label>
+          <label class="btn btn-primary nir-scale-upload">Enviar PDF da escala<input type="file" id="sectorScaleFile" accept="application/pdf,.pdf" hidden></label>
+        </div>
+        <p class="nir-scale-status" id="sectorScaleStatus" role="status" aria-live="polite"></p>
+        <div id="sectorScaleList"></div>
+      </div>
+
       <div class="panel">
         <div class="dashboard-panel-header">
           <div>
@@ -10080,6 +10095,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     renderEmailNotifications();
     renderDashboardAttention();
     renderNirScale();
+    renderSectorScales();
     applyScaleSuggestions();
     renderDashboardHandoff();
     renderDataSafety();
@@ -11483,11 +11499,15 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       if(status) status.textContent = "Nenhuma escala enviada ainda.";
       return;
     }
+    const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
+    if(status) status.textContent = `Escala de ${monthName} · ${scale.people.length} profissionais · enviada em ${formatDateTime(scale.importedAt)}${scale.fileName ? ` (${scale.fileName})` : ""}.`;
+    const {next, prev} = scaleSuggestions();
+    box.innerHTML = `${next || prev ? `<div class="nir-scale-today">${prev ? `<span>${uiIcon("handoff")}Recebe de: <strong>${escapeHtml(prev.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(prev.shift))})</small></span>` : ""}${next ? `<span>${uiIcon("send")}Passa para: <strong>${escapeHtml(next.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(next.shift))})</small></span>` : ""}</div>` : ""}${scaleTableHtml(scale, {markMe:true})}`;
+  }
+  function scaleTableHtml(scale, {markMe=false}={}){
     const days = new Date(scale.year, scale.month, 0).getDate();
     const today = new Date();
     const todayDay = today.getFullYear() === scale.year && today.getMonth() + 1 === scale.month ? today.getDate() : 0;
-    const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
-    if(status) status.textContent = `Escala de ${monthName} · ${scale.people.length} profissionais · enviada em ${formatDateTime(scale.importedAt)}${scale.fileName ? ` (${scale.fileName})` : ""}.`;
     const head = Array.from({length:days}, (_, i) => {
       const date = new Date(scale.year, scale.month - 1, i + 1);
       return `<th class="${i + 1 === todayDay ? "today" : ""}${[0,6].includes(date.getDay()) ? " weekend" : ""}"><span>${i + 1}</span><small>${"DSTQQSS"[date.getDay()]}</small></th>`;
@@ -11499,13 +11519,59 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         const list = byDay[i + 1] || [];
         return `<td class="${i + 1 === todayDay ? "today" : ""}">${list.map(shift => `<span class="scale-code ${SCALE_TYPE_CLASS(shift.code)}" title="${escapeHtml(shift.absence || `${shift.start} às ${shift.end}`)}">${escapeHtml(shift.code)}</span>`).join("")}</td>`;
       }).join("");
-      return `<tr class="${isMe(person) ? "me" : ""}"><th class="scale-person"><strong>${escapeHtml(person.shortName)}</strong><small>${escapeHtml([person.crm ? `CRM ${person.crm}` : "", person.phone].filter(Boolean).join(" · "))}</small></th>${cells}</tr>`;
+      return `<tr class="${markMe && isMe(person) ? "me" : ""}"><th class="scale-person"><strong>${escapeHtml(person.shortName)}</strong><small>${escapeHtml([person.crm ? `CRM ${person.crm}` : "", person.phone].filter(Boolean).join(" · "))}</small></th>${cells}</tr>`;
     }).join("");
-    const {next, prev} = scaleSuggestions();
-    box.innerHTML = `${next || prev ? `<div class="nir-scale-today">${prev ? `<span>${uiIcon("handoff")}Recebe de: <strong>${escapeHtml(prev.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(prev.shift))})</small></span>` : ""}${next ? `<span>${uiIcon("send")}Passa para: <strong>${escapeHtml(next.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(next.shift))})</small></span>` : ""}</div>` : ""}
-      <div class="nir-scale-scroll"><table class="nir-scale-table"><thead><tr><th class="scale-person">Profissional</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="nir-scale-legend"><span class="scale-code morning">M</span> manhã <span class="scale-code afternoon">T</span> tarde <span class="scale-code day">D</span> dia 12h <span class="scale-code night">N</span> noite <span class="scale-code long">TN/P</span> 18–24h <span class="scale-code off">FR</span> férias/ausência · passe o mouse sobre o código para ver o horário.</p>`;
+    return `<div class="nir-scale-scroll"><table class="nir-scale-table"><thead><tr><th class="scale-person">Profissional</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="nir-scale-legend"><span class="legend-item"><span class="scale-code morning">M</span>manhã</span><span class="legend-item"><span class="scale-code afternoon">T</span>tarde</span><span class="legend-item"><span class="scale-code day">D</span>dia 12h</span><span class="legend-item"><span class="scale-code night">N</span>noite</span><span class="legend-item"><span class="scale-code long">TN/P</span>18–24h</span><span class="legend-item"><span class="scale-code off">FR</span>férias/ausência</span><span class="legend-hint">Passe o mouse sobre o código para ver o horário.</span></div>`;
   }
+  // Escalas de outros setores: só consulta (quem está de plantão agora + tabela do mês).
+  function renderSectorScales(){
+    const box = $("sectorScaleList");
+    if(!box) return;
+    const list = Array.isArray(state.sectorScales) ? state.sectorScales : [];
+    if(!list.length){ box.innerHTML = `<p class="nir-scale-status">Nenhuma escala de outro setor enviada.</p>`; return; }
+    const now = Date.now();
+    box.innerHTML = list.map(scale => {
+      const onDuty = window.scirScale ? window.scirScale.whoAt(scale, now).filter(item => !item.shift.absence) : [];
+      const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
+      return `<details class="sector-scale">
+        <summary><svg class="sector-scale-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><div class="sector-scale-head"><div><strong>${escapeHtml(scale.sector)}</strong><small>${escapeHtml(monthName)} · ${scale.people.length} profissionais</small></div><span class="sector-scale-now">De plantão agora: ${onDuty.length ? onDuty.map(item => `<strong>${escapeHtml(item.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(item.shift))}${item.person.phone ? ` · ${escapeHtml(item.person.phone)}` : ""})</small>`).join(", ") : "ninguém pela escala"}</span></div><button class="btn btn-secondary" type="button" data-sector-scale-remove="${escapeHtml(scale.id)}">Remover</button></summary>
+        ${scaleTableHtml(scale)}
+      </details>`;
+    }).join("");
+  }
+  $("sectorScaleFile")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if(!file) return;
+    if(viewingUser){ alert("Você está vendo os dados de outro login (somente leitura)."); return; }
+    const status = $("sectorScaleStatus");
+    const sector = ($("sectorScaleName")?.value || "").trim();
+    if(!sector){ if(status) status.textContent = "Informe o setor antes de enviar o PDF."; $("sectorScaleName")?.focus(); return; }
+    if(status) status.textContent = `Lendo ${file.name}…`;
+    try{
+      const result = window.scirScale.parseScale(await readPdfItems(file));
+      if(!result.people.length) throw new Error("Não encontrei a tabela de plantões neste PDF. Confira se é uma escala do SEI (com os dias do mês na linha de cima).");
+      const list = (Array.isArray(state.sectorScales) ? state.sectorScales : []).filter(item => !(item.sector.toLowerCase() === sector.toLowerCase() && item.month === result.month && item.year === result.year));
+      list.push({...result, id:`sc${Date.now()}`, sector, fileName:file.name, importedAt:new Date().toISOString()});
+      state.sectorScales = list;
+      saveState();
+      if($("sectorScaleName")) $("sectorScaleName").value = "";
+      if(status) status.textContent = `Escala de ${sector} lida: ${result.people.length} profissionais.`;
+      renderSectorScales();
+    }catch(error){
+      if(status) status.textContent = error.message || "Não foi possível ler o PDF.";
+    }
+  });
+  document.addEventListener("click", event => {
+    const btn = event.target.closest("[data-sector-scale-remove]");
+    if(!btn) return;
+    event.preventDefault();
+    if(viewingUser || !confirm("Remover esta escala?")) return;
+    state.sectorScales = (state.sectorScales || []).filter(item => item.id !== btn.dataset.sectorScaleRemove);
+    saveState();
+    renderSectorScales();
+  });
   $("nirScaleFile")?.addEventListener("change", async event => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -11536,6 +11602,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   // ───── Plantão recebido (dashboard): quem passou e as pendências, com situação de cada uma ─────
   let handoffEditing = false;
+  let handoffExpanded = false;
   // Se a pendência recebida virou um registro deste plantão e foi resolvida (autorizada, negada,
   // transferida, agendada), marca "Solucionada" e copia o desfecho — sem precisar digitar de novo.
   const inheritedPatientKey = line => {
@@ -11620,8 +11687,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       </div>` : ""}
       <div class="handoff-dash-sub">${uiIcon("received")}<strong>Pendências recebidas</strong>
         ${!inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>` : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>` : counts.filter(([, n]) => n).map(([value, n]) => `<span class="sbar-handoff-tag ${value}">${n} ${INHERITED_STATUS[value].toLowerCase()}${n > 1 && value !== "monitorar" ? "s" : ""}</span>`).join("")}
+        ${rows ? `<button type="button" class="handoff-dash-toggle" data-handoff-toggle aria-expanded="${handoffExpanded}">${handoffExpanded ? "Recolher" : `Ver ${inherited.lines.length > 1 ? `as ${inherited.lines.length}` : "a pendência"}`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : ""}
       </div>
-      ${rows ? `<div class="handoff-dash-rows">${rows}</div>` : ""}`;
+      ${rows && handoffExpanded ? `<div class="handoff-dash-rows">${rows}</div>` : ""}`;
   }
   document.addEventListener("input", event => {
     const field = event.target.closest?.("[data-handoff-note]");
@@ -11640,6 +11708,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       renderDashboardHandoff();
       return;
     }
+    if(event.target.closest("[data-handoff-toggle]")){ handoffExpanded = !handoffExpanded; renderDashboardHandoff(); return; }
     if(event.target.closest("[data-handoff-reload]")) loadPreviousHandoff({auto:false}).then(renderDashboardHandoff);
     if(event.target.closest("[data-handoff-edit]")){ handoffEditing = true; renderDashboardHandoff(); $("handoffEditFrom")?.focus(); }
     if(event.target.closest("[data-handoff-cancel]")){ handoffEditing = false; renderDashboardHandoff(); }
