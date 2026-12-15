@@ -3852,6 +3852,26 @@
         </form>
         <p class="password-status" id="passwordStatus" role="status" aria-live="polite"></p>
       </div>
+
+      <div class="panel admin-users hidden" id="adminUsersPanel">
+        <div class="dashboard-panel-header">
+          <div>
+            <h3>Usuários e acessos</h3>
+            <p>Só você (administrador) vê este painel. Crie usuários, escolha as seções que cada um pode abrir e bloqueie acessos. Dashboard e Configurações ficam sempre disponíveis.</p>
+          </div>
+        </div>
+        <div id="adminUsersList" class="admin-users-list"><p class="note">Carregando usuários…</p></div>
+        <details class="admin-new-user">
+          <summary>Novo usuário</summary>
+          <form id="adminNewUser" class="admin-new-form" autocomplete="off">
+            <label>Login<input id="adminNewLogin" placeholder="Ex.: walmer.siqueira" maxlength="40" autocomplete="off"></label>
+            <label>Senha inicial<input id="adminNewPassword" type="password" autocomplete="new-password" minlength="8"></label>
+            <button class="btn btn-primary" type="submit">Criar usuário</button>
+          </form>
+          <p class="note">O usuário começa com acesso a todas as seções; depois ajuste abaixo. Ele pode trocar a senha em Configurações.</p>
+        </details>
+        <p class="password-status" id="adminUsersStatus" role="status" aria-live="polite"></p>
+      </div>
     </section>
 
     <section id="sbar" class="view hidden">
@@ -4809,10 +4829,33 @@
     renderAll();
     ensureCurrentRequestTime();
     applicationStarted = true;
+    refreshSectionPermissions();
     await loadCloudState();
     setupUserDataSwitch();
     setupWhatsappRelay();
     window.scirVidaas?.afterLogin({username:authenticatedUsername, primary:currentUserIsPrimary});
+  }
+
+  // Seções (abas) liberadas para este login pelo administrador. Dashboard e Configurações ficam sempre.
+  const ALWAYS_SECTIONS = new Set(["dashboard", "configuracoes"]);
+  function applySectionPermissions(sections){
+    const allowed = Array.isArray(sections) ? new Set(sections) : null;
+    document.querySelectorAll("nav button[data-view]").forEach(button => {
+      const view = button.dataset.view;
+      const ok = !allowed || ALWAYS_SECTIONS.has(view) || allowed.has(view);
+      button.hidden = !ok;
+      button.dataset.blocked = ok ? "" : "1";
+    });
+    const current = document.querySelector("nav button[data-view].active");
+    if(current?.hidden) document.querySelector('nav button[data-view="dashboard"]')?.click();
+  }
+  async function refreshSectionPermissions(){
+    try{
+      const response = await fetch("/api/auth/session", {headers:{"Accept":"application/json"}, credentials:"same-origin"});
+      const body = await response.json().catch(() => ({}));
+      if(response.status === 401 && body.code === "AUTH_BLOCKED"){ showLogin(body.error); return; }
+      if(response.ok) applySectionPermissions(body.sections ?? null);
+    }catch(error){ /* mantém como está */ }
   }
 
   async function checkAuthenticatedSession(){
@@ -4829,7 +4872,7 @@
         await activateAuthenticatedApplication(body.user);
         return;
       }
-      showLogin(body.code === "AUTH_NOT_CONFIGURED"
+      showLogin(body.code === "AUTH_BLOCKED" ? body.error : body.code === "AUTH_NOT_CONFIGURED"
         ? "Acesso seguro ainda não configurado. Cadastre ADMIN_USERNAME, ADMIN_PASSWORD e SESSION_SECRET na Vercel."
         : "");
     }catch(error){
@@ -10226,6 +10269,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   document.querySelectorAll("nav button[data-view]").forEach(btn => {
     btn.addEventListener("click", () => {
+      if(btn.dataset.blocked === "1"){ toast("Você não tem acesso a esta seção."); return; }
       document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
       btn.classList.add("active");
       document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
@@ -11419,6 +11463,131 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         ${alert.badge ? `<span class="sbar-attention-badge">${escapeHtml(alert.badge)}</span>` : ""}
       </div>`).join("")}</div></div>`;
   }
+
+  // ───── Administração de usuários e acessos (só login principal) ─────
+  let adminSections = {};
+  let adminUsers = [];
+  async function adminRequest(body){
+    const response = await fetch("/api/auth/session", {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const data = await response.json().catch(() => ({}));
+    if(!response.ok) throw new Error(data.error || "Não foi possível concluir.");
+    return data;
+  }
+  function adminSay(text, ok=false){ const el = $("adminUsersStatus"); if(el){ el.textContent = text; el.classList.toggle("ok", ok); } }
+  function renderAdminUsers(){
+    const box = $("adminUsersList");
+    if(!box) return;
+    const keys = Object.keys(adminSections);
+    box.innerHTML = adminUsers.map(user => {
+      const all = !Array.isArray(user.sections);
+      const has = key => all || user.sections.includes(key);
+      const origin = user.primary ? "Administrador" : user.builtin ? "Login da Vercel" : "Criado no SCIR";
+      if(user.primary) return `<div class="admin-user is-admin"><div class="admin-user-head"><strong>${escapeHtml(user.username)}</strong><span class="admin-tag admin">${origin}</span><span class="admin-tag ok">Acesso total</span></div></div>`;
+      return `<div class="admin-user${user.disabled ? " is-blocked" : ""}" data-admin-user="${escapeHtml(user.username)}">
+        <div class="admin-user-head">
+          <strong>${escapeHtml(user.username)}</strong><span class="admin-tag">${origin}</span>
+          <span class="admin-tag ${user.disabled ? "blocked" : "ok"}">${user.disabled ? "Bloqueado" : "Ativo"}</span>
+          ${user.passwordChanged ? `<span class="admin-tag">Senha trocada no SCIR</span>` : ""}
+          <span class="admin-user-actions">
+            <button class="btn btn-secondary" type="button" data-admin-toggle>${user.disabled ? "Liberar acesso" : "Bloquear acesso"}</button>
+            ${user.builtin ? "" : `<button class="btn btn-secondary admin-danger" type="button" data-admin-remove>Remover</button>`}
+          </span>
+        </div>
+        <div class="admin-sections" role="group" aria-label="Seções liberadas para ${escapeHtml(user.username)}">
+          <label class="admin-all"><input type="checkbox" data-admin-all${all ? " checked" : ""}> Todas</label>
+          ${keys.map(key => `<label class="admin-section"><input type="checkbox" data-admin-section="${key}"${has(key) ? " checked" : ""}> ${escapeHtml(adminSections[key])}</label>`).join("")}
+        </div>
+        <div class="admin-user-foot">
+          <button class="btn btn-primary" type="button" data-admin-save>Salvar acessos</button>
+          <span class="admin-password">
+            <input type="password" placeholder="Nova senha" autocomplete="new-password" minlength="8" data-admin-newpass>
+            <button class="btn btn-secondary" type="button" data-admin-setpass>Definir senha</button>
+            ${user.builtin && user.passwordChanged ? `<button class="btn btn-secondary" type="button" data-admin-resetpass>Voltar à senha da Vercel</button>` : ""}
+          </span>
+        </div>
+      </div>`;
+    }).join("");
+  }
+  async function loadAdminUsers(){
+    const panel = $("adminUsersPanel");
+    if(!panel) return;
+    panel.classList.toggle("hidden", !currentUserIsPrimary);
+    if(!currentUserIsPrimary) return;
+    try{
+      const data = await adminRequest({action:"listUsers"});
+      adminSections = data.sections || {};
+      adminUsers = data.users || [];
+      renderAdminUsers();
+    }catch(error){
+      $("adminUsersList").innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;
+    }
+  }
+  function adminRowData(row){
+    const user = adminUsers.find(item => item.username === row.dataset.adminUser);
+    const all = row.querySelector("[data-admin-all]")?.checked;
+    const sections = all ? null : [...row.querySelectorAll("[data-admin-section]:checked")].map(input => input.dataset.adminSection);
+    return {user, sections};
+  }
+  document.addEventListener("change", event => {
+    const row = event.target.closest?.("[data-admin-user]");
+    if(!row) return;
+    if(event.target.matches("[data-admin-all]")) row.querySelectorAll("[data-admin-section]").forEach(input => { input.checked = event.target.checked; });
+    else if(event.target.matches("[data-admin-section]")){
+      const boxes = [...row.querySelectorAll("[data-admin-section]")];
+      row.querySelector("[data-admin-all]").checked = boxes.every(input => input.checked);
+    }
+  });
+  document.addEventListener("click", async event => {
+    const row = event.target.closest?.("[data-admin-user]");
+    if(!row || !event.target.closest("button")) return;
+    const {user, sections} = adminRowData(row);
+    if(!user) return;
+    const button = event.target.closest("button");
+    button.disabled = true;
+    try{
+      let data = null;
+      if(button.matches("[data-admin-save]")){
+        data = await adminRequest({action:"saveUser", username:user.username, sections, disabled:user.disabled});
+        adminSay(`Acessos de ${user.username} salvos.`, true);
+      }else if(button.matches("[data-admin-toggle]")){
+        if(!user.disabled && !confirm(`Bloquear o acesso de ${user.username}? Ele não conseguirá mais entrar no SCIR.`)){ button.disabled = false; return; }
+        data = await adminRequest({action:"saveUser", username:user.username, sections:Array.isArray(user.sections) ? user.sections : null, disabled:!user.disabled});
+        adminSay(`${user.username}: acesso ${user.disabled ? "liberado" : "bloqueado"}.`, true);
+      }else if(button.matches("[data-admin-setpass]")){
+        const input = row.querySelector("[data-admin-newpass]");
+        data = await adminRequest({action:"setPassword", username:user.username, password:input.value});
+        input.value = "";
+        adminSay(`Nova senha de ${user.username} definida. Passe para ele por um canal seguro.`, true);
+      }else if(button.matches("[data-admin-resetpass]")){
+        data = await adminRequest({action:"resetPassword", username:user.username});
+        adminSay(`${user.username} voltou a usar a senha cadastrada na Vercel.`, true);
+      }else if(button.matches("[data-admin-remove]")){
+        if(!confirm(`Remover o usuário ${user.username}? Ele não conseguirá mais entrar. Os registros que ele fez continuam guardados.`)){ button.disabled = false; return; }
+        data = await adminRequest({action:"removeUser", username:user.username});
+        adminSay(`${user.username} removido.`, true);
+      }
+      if(data?.users){ adminUsers = data.users; renderAdminUsers(); }
+    }catch(error){
+      adminSay(error.message);
+    }finally{
+      button.disabled = false;
+    }
+  });
+  $("adminNewUser")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const username = $("adminNewLogin").value.trim();
+    const password = $("adminNewPassword").value;
+    try{
+      const data = await adminRequest({action:"saveUser", username, password, sections:null, disabled:false});
+      adminUsers = data.users || adminUsers;
+      renderAdminUsers();
+      $("adminNewUser").reset();
+      adminSay(`Usuário ${username} criado. Passe o login e a senha para ele por um canal seguro.`, true);
+    }catch(error){
+      adminSay(error.message);
+    }
+  });
+  document.querySelector('nav button[data-view="configuracoes"]')?.addEventListener("click", () => loadAdminUsers());
 
   // ───── Trocar a própria senha (Configurações) ─────
   $("passwordForm")?.addEventListener("submit", async event => {

@@ -7,6 +7,7 @@ import {
   PASSWORD_CONTROL_ID
 } from "../../lib/auth.js";
 import {getControlRow} from "../../lib/supabase.js";
+import {readDirectory} from "../../lib/users.js";
 
 async function passwordOverrides(){
   try{ return (await getControlRow(PASSWORD_CONTROL_ID))?.users || {}; }
@@ -64,7 +65,7 @@ export default async function handler(req,res){
     const body = await readJson(req);
     const username = String(body.username || "").slice(0,160);
     const password = String(body.password || "").slice(0,512);
-    const verification = verifyCredentials(username,password,await passwordOverrides());
+    const verification = verifyCredentials(username,password,await passwordOverrides(),await readDirectory());
     if(!verification.ok){
       recordFailure(key);
       return json(res,401,{
@@ -73,7 +74,7 @@ export default async function handler(req,res){
       });
     }
     failedAttempts.delete(key);
-    const token = createSessionToken(verification.username);
+    const token = createSessionToken(verification.username,Date.now(),{managed:Boolean(verification.managed)});
     res.setHeader("Set-Cookie",sessionCookie(req,token));
     return json(res,200,{ok:true,user:{username:verification.username,primary:Boolean(verification.primary)}});
   }catch(error){

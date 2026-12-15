@@ -1,6 +1,7 @@
 import {json, readJson} from "../lib/http.js";
 import {getState, putState} from "../lib/supabase.js";
-import {requireAuth, configuredUsernames, userStorageKey} from "../lib/auth.js";
+import {requireAuth, userStorageKey} from "../lib/auth.js";
+import {allUsernames} from "../lib/users.js";
 import {findPreviousHandoff} from "../lib/handoff.js";
 import {fetchDrivePdf} from "../lib/drive.js";
 
@@ -44,7 +45,7 @@ function databaseHttpStatus(code){
   return 503;
 }
 
-export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=configuredUsernames, keyFor=userStorageKey, drivePdf=fetchDrivePdf}={}){
+export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=() => allUsernames(), keyFor=userStorageKey, drivePdf=fetchDrivePdf}={}){
   return async function handler(req, res){
   try{
     const session = authorize(req,res);
@@ -56,12 +57,12 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
       // Somente o login principal consulta outros logins, e apenas para leitura.
       if(params.get("users") === "1"){
         if(!session.primary) return json(res, 403, {error:"Apenas o login principal pode consultar outros logins.", code:"AUTH_FORBIDDEN"});
-        return json(res, 200, {users:users()});
+        return json(res, 200, {users:await users()});
       }
       if(params.get("all") === "1"){
         if(!session.primary) return json(res, 403, {error:"Apenas o login principal pode consultar outros logins.", code:"AUTH_FORBIDDEN"});
         const list = [];
-        for(const user of users()){
+        for(const user of await users()){
           const row = await read(keyFor(user.username));
           list.push({username:user.username, primary:user.primary, exists:Boolean(row), state:row?.state || null, updatedAt:row?.updated_at || null});
         }
@@ -79,7 +80,7 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
         let nirScale = null;
         const sectors = new Map();
         const newer = (a, b) => new Date(a?.importedAt || 0).getTime() > new Date(b?.importedAt || 0).getTime();
-        for(const user of users()){
+        for(const user of await users()){
           const row = await read(keyFor(user.username));
           const st = row?.state;
           if(st?.nirScale?.people?.length && (!nirScale || newer(st.nirScale, nirScale))) nirScale = st.nirScale;
@@ -95,7 +96,7 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
       // em aberto — só isso; o restante dos dados de cada login continua separado.
       if(params.get("handoff") === "1"){
         const states = [];
-        for(const user of users()){
+        for(const user of await users()){
           const row = await read(keyFor(user.username));
           if(row?.state) states.push(row.state);
         }
