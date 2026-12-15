@@ -72,3 +72,11 @@ test("responder com autorização: texto na mensagem e PDF anexado (assinado ou 
   const vidaas = fs.readFileSync(new URL("../assets/vidaas.js", import.meta.url), "utf8");
   assert.match(vidaas, /post\("renderHtml", \{html:body\}\)/);
 });
+
+test("alerta de e-mail sem resposta usa a caixa de entrada; e-mails que saíram da caixa continuam visíveis", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /const active = combinedShiftEmails\(\)\.filter\(item => !item\.respondedAt && !item\.acknowledgedAt\);/);
+  const inbox = fs.readFileSync(new URL("../assets/email-inbox.js", import.meta.url), "utf8");
+  assert.match(inbox, /function orphanItems\(\)/);
+  assert.match(inbox, /Também contam neste plantão/);
+});

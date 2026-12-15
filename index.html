@@ -5003,9 +5003,10 @@
     catch(error){return new Set();}
   }
 
+  // Alerta de e-mail sem resposta: usa os e-mails da caixa de entrada do plantão (os mesmos do resumo).
   function checkOverdueEmails(){
     if(typeof isAuthenticated !== "undefined" && !isAuthenticated) return;
-    const active = emailNotifications.filter(item => !item.respondedAt && !item.acknowledgedAt);
+    const active = combinedShiftEmails().filter(item => !item.respondedAt && !item.acknowledgedAt);
     if(!active.length) return;
     renderEmailNotifications(); // atualiza os minutos exibidos
     if(!currentEmailShiftId()) return;
@@ -6902,6 +6903,8 @@
   window.scirInbox = {
     shiftWindow: inboxShiftWindow,
     status: key => state.inboxMail?.shiftId === state.shift?.id ? state.inboxMail?.items?.[key] || null : null,
+    // E-mails que contam no plantão (para mostrar também os que saíram da caixa de entrada).
+    shiftItems: () => inboxShiftItems().map(item => ({...item})),
     // Guarda os e-mails recebidos durante o plantão (só remetente, assunto e horário).
     record(messages){
       const box = inboxMailBox();
