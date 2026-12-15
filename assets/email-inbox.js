@@ -180,8 +180,8 @@
     bar.hidden = !statusFilter;
     bar.innerHTML = statusFilter ? `<span>Mostrando só: <strong>${esc(FILTER_LABELS[statusFilter] || statusFilter)}</strong></span><button type="button" data-inbox-clear-filter>Mostrar todos</button>` : "";
   }
-  window.scirInboxFilter = name => {
-    statusFilter = FILTER_LABELS[name] ? (statusFilter === name ? "" : name) : "";
+  window.scirInboxFilter = (name, force=false) => {
+    statusFilter = FILTER_LABELS[name] ? (statusFilter === name && !force ? "" : name) : "";
     render();
     $("inboxFilterBar")?.scrollIntoView({behavior:"smooth", block:"start"});
   };
@@ -323,7 +323,12 @@
     document.addEventListener("click",event => {
       if(event.target.closest("[data-inbox-clear-filter]")){ statusFilter = ""; render(); return; }
       const tag = event.target.closest("[data-inbox-filter]");
-      if(tag) window.scirInboxFilter(tag.dataset.inboxFilter);
+      if(tag){
+        // No dashboard: abre a Caixa de entrada já filtrada.
+        const fromDashboard = Boolean(tag.closest("#dashboard"));
+        if(fromDashboard) document.querySelector('nav button[data-view="caixaEntrada"]')?.click();
+        window.scirInboxFilter(tag.dataset.inboxFilter, fromDashboard);
+      }
     });
     document.addEventListener("scir-email-connector",() => { if(window.scirInbox?.shiftWindow?.()?.active) setTimeout(load, 1500); });
     document.querySelectorAll('nav button[data-view="caixaEntrada"], [data-open-inbox]').forEach(button =>

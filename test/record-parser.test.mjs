@@ -51,3 +51,10 @@ test("Novo registro tem o 'Colar mensagem do WhatsApp'", () => {
   assert.match(html, /<script src="\/assets\/record-parser\.js" defer><\/script>/);
   assert.match(html, /function applyRecordPaste\(\)/);
 });
+
+test("botão Colar e ler; resumo de e-mails também no dashboard", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="recordPasteClipboard"/);
+  assert.match(html, /navigator\.clipboard\.readText\(\)/);
+  assert.match(html, /id="dashboardEmailSummary"/);
+});

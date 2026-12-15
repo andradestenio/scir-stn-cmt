@@ -2677,6 +2677,11 @@
     </div>
 
     <section id="dashboard" class="view">
+      <div class="panel dashboard-email-summary">
+        <div class="dashboard-email-summary-head"><strong>E-mails do plantão</strong><button class="btn btn-secondary" type="button" data-open-inbox>Abrir caixa de entrada</button></div>
+        <div class="email-status-summary" id="dashboardEmailSummary"></div>
+      </div>
+
       <div class="summary-kpis dashboard-record-stats" id="dashboardRecordStats">
         <article class="summary-kpi" data-kind="yellow">
           <div class="summary-kpi-head"><span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/> <path d="M5 2h14"/> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span><span class="summary-kpi-label">Pendências</span></div>
@@ -2956,7 +2961,7 @@
         <details class="census-paste record-paste" id="recordPaste">
           <summary><span class="record-paste-icon" aria-hidden="true"></span><span><strong>Colar mensagem do WhatsApp</strong><small>Cole o pedido de vaga e o SCIR separa paciente, unidade de origem, HD, perfil, origem da solicitação e horário. Você confere antes de aplicar.</small></span></summary>
           <textarea id="recordPasteText" placeholder="Cole aqui a mensagem recebida no WhatsApp…"></textarea>
-          <div class="census-paste-actions"><button class="btn btn-secondary" id="recordPasteRead" type="button">Ler mensagem</button></div>
+          <div class="census-paste-actions"><button class="btn btn-primary" id="recordPasteClipboard" type="button">Colar e ler</button><button class="btn btn-secondary" id="recordPasteRead" type="button">Ler mensagem</button></div>
           <div class="census-paste-preview" id="recordPastePreview" hidden></div>
         </details>
         <div class="form-grid">
@@ -5301,6 +5306,8 @@
         ${averageHandled !== null ? `<span class="email-summary-tag average" title="Do recebimento até marcar como respondido ou ciente">${uiIcon("timer")} Tempo médio de resposta: <strong>${formatMinutesLabel(averageHandled)}</strong></span>` : ""}`;
     }
 
+    if($("dashboardEmailSummary") && summary) $("dashboardEmailSummary").innerHTML = summary.innerHTML;
+
     const activeTab = $("emailActiveTab");
     const historyTab = $("emailHistoryTab");
     if(activeTab){
@@ -7001,6 +7008,18 @@
     ({patient:$("patient"), origin:$("origin"), hd:$("hd"), destination:$("destination")})[["patient","origin","hd","destination"].find(key => !r.found.includes(key)) || "destination"]?.focus();
   }
   document.querySelector("#recordPaste .record-paste-icon")?.insertAdjacentHTML("afterbegin", uiIcon("summary"));
+  // "Colar e ler": pega o texto copiado do WhatsApp e já mostra a prévia.
+  $("recordPasteClipboard")?.addEventListener("click", async () => {
+    try{
+      const text = await navigator.clipboard.readText();
+      if(!text.trim()){ toast("A área de transferência está vazia. Copie a mensagem no WhatsApp e tente de novo."); return; }
+      $("recordPasteText").value = text;
+      $("recordPasteRead").click();
+    }catch(error){
+      toast("O navegador não deixou colar automaticamente. Clique na caixa e use Ctrl+V.");
+      $("recordPasteText").focus();
+    }
+  });
   $("recordPasteRead")?.addEventListener("click", () => {
     const text = $("recordPasteText").value;
     if(!text.trim()){ $("recordPasteText").focus(); return; }
