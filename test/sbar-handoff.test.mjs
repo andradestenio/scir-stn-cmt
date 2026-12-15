@@ -71,7 +71,7 @@ test("mensagem de início de plantão para o grupo, com regime regular ou troca"
   assert.match(html,/name="shiftCoverage" value="troca"/);
   assert.match(html,/id="shiftSwapWith"/);
   assert.match(html,/id="shiftContact"/);
-  assert.match(html,/"📋 \*NIR CEMETRON\*"/);
+  assert.match(html,/"📋 \*PLANTÃO NIR CEMETRON\*"/);
   assert.match(html,/📅 Data: \$\{date \? formatDate\(date\) : "—"\} – Turno\(s\): \$\{shiftTurnLabel\(type\)\}/);
   assert.match(html,/🔄 Troca de plantão com: \$\{swapWith\}/);
   const src = html.slice(html.indexOf("  function formatPhoneBr(value){"), html.indexOf("  function readShiftHandoffFields(){"));
@@ -97,4 +97,13 @@ test("plantão é iniciado/editado num quadro discreto a partir do cartão do to
   const pop = html.slice(html.indexOf('id="shiftPopover"'), html.indexOf('id="shiftPopover"') + 9000);
   for(const id of ["shiftDate","shiftType","professional","saveShift","closeShift","shiftContact","shiftSwapWith","calendarPrefillNote"]) assert.match(pop, new RegExp(`id="${id}"`));
   assert.match(html,/<button class="shift-chip-action" id="copyShiftGroupMessage"/);
+});
+
+test("Configurações: dados do plantonista do login preenchem plantão e mensagem", () => {
+  assert.match(html,/<button data-view="configuracoes">/);
+  assert.match(html,/<section id="configuracoes" class="view hidden">/);
+  for(const id of ["profileName","profileTitle","profileCrm","profileCrmUf","profileContact","saveProfile"]) assert.match(html,new RegExp(`id="${id}"`));
+  assert.match(html,/state\.profile = \{/);
+  assert.match(html,/\$\{profile\.name\} \| CRM\/\$\{profile\.crmUf \|\| "RO"\} \$\{profile\.crm\}/);
+  assert.match(html,/shift\?\.contact \|\| userProfile\(\)\.contact/);
 });

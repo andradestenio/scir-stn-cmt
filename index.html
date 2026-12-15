@@ -984,6 +984,13 @@
     .shift-coverage-option input:focus-visible+span{outline:3px solid rgba(79,142,220,.4);outline-offset:2px}
     .shift-coverage-option input:disabled+span{opacity:.6;cursor:not-allowed}
     .shift-swap-field.hidden{display:none}
+    .profile-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,.6fr) minmax(120px,.8fr) minmax(80px,.4fr) minmax(0,1.2fr);gap:12px;margin-top:12px}
+    .profile-preview{display:grid;gap:6px;margin-top:14px;padding:12px 14px;border:1px solid #dbe3ec;border-radius:12px;background:#f8fafc;font-size:13.5px;color:#334155}
+    .profile-preview:empty{display:none}
+    .profile-preview>div{display:flex;align-items:center;gap:8px}
+    .profile-preview .ui-icon{color:#64748b}
+    .profile-preview-label{color:#64748b;font-size:12px;font-weight:700}
+    @media(max-width:900px){.profile-grid{grid-template-columns:1fr 1fr}.profile-grid .profile-name{grid-column:1/-1}}
     .btn.btn-icon-only{display:inline-flex;align-items:center;justify-content:center;width:46px;min-width:46px;padding:0}
     .btn.btn-icon-only .ui-icon{width:19px;height:19px}
     .calendar-prefill-note{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-size:13px}
@@ -2530,6 +2537,10 @@
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/> <path d="M7 11h10"/> <path d="M7 15h6"/> <path d="M7 7h8"/></svg>
       </span><span class="nav-label">Mensagens padrão</span></button>
+      <button data-view="configuracoes">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/> <circle cx="12" cy="12" r="3"/></svg>
+      </span><span class="nav-label">Configurações</span></button>
     </nav>
 
     <div class="sidebar-footer-actions">
@@ -3689,6 +3700,37 @@
       <p id="vidaasLoginWaiting" class="vidaas-waiting" hidden>Abra o app VIDaaS no celular e aprove o pedido do SCIR. Esta janela fecha sozinha quando aprovar.</p>
       <p class="vidaas-note bad" id="vidaasLoginNote"></p>
     </dialog>
+
+    <section id="configuracoes" class="view hidden">
+      <div class="panel profile-panel">
+        <h3>Meus dados de plantonista</h3>
+        <p class="note">Ficam guardados no seu login e preenchem sozinhos o plantonista, o contato e a mensagem do grupo.</p>
+        <div class="profile-grid">
+          <div class="profile-name">
+            <label for="profileName">Nome completo</label>
+            <input id="profileName" autocomplete="name" placeholder="Ex.: Stênio Andrade">
+          </div>
+          <div>
+            <label for="profileTitle">Tratamento</label>
+            <select id="profileTitle"><option value="Dr.">Dr.</option><option value="Dra.">Dra.</option><option value="">Nenhum</option></select>
+          </div>
+          <div>
+            <label for="profileCrm">CRM</label>
+            <input id="profileCrm" inputmode="numeric" autocomplete="off" placeholder="Ex.: 6.115">
+          </div>
+          <div>
+            <label for="profileCrmUf">UF do CRM</label>
+            <input id="profileCrmUf" maxlength="2" autocomplete="off" value="RO">
+          </div>
+          <div>
+            <label for="profileContact">Contato (WhatsApp)</label>
+            <input id="profileContact" inputmode="tel" autocomplete="tel" placeholder="(69) 9 9999-9999">
+          </div>
+        </div>
+        <div class="profile-preview" id="profilePreview"></div>
+        <div class="actions"><button class="btn btn-primary" id="saveProfile" type="button">Salvar meus dados</button></div>
+      </div>
+    </section>
 
     <section id="sbar" class="view hidden">
       <div class="panel">
@@ -6549,6 +6591,52 @@
 
   setInterval(() => { if(state?.shift && !isShiftClosed()) renderShiftChip(); }, 60 * 1000);
 
+  // ───── Meus dados (Configurações): nome, tratamento, CRM e contato deste login ─────
+  function userProfile(){
+    const p = state.profile && typeof state.profile === "object" ? state.profile : {};
+    return {name:String(p.name || "").trim(), title:p.title === undefined ? "Dr." : String(p.title || ""), crm:String(p.crm || "").trim(), crmUf:String(p.crmUf || "RO").trim().toUpperCase(), contact:String(p.contact || "").trim()};
+  }
+  function profileProfessionalText(profile=userProfile()){
+    if(!profile.name) return "";
+    return profile.crm ? `${profile.name} | CRM/${profile.crmUf || "RO"} ${profile.crm}` : profile.name;
+  }
+  function renderProfileForm(){
+    const p = userProfile();
+    if(!$("profileName")) return;
+    $("profileName").value = p.name; $("profileTitle").value = p.title; $("profileCrm").value = p.crm;
+    $("profileCrmUf").value = p.crmUf || "RO"; $("profileContact").value = p.contact;
+    renderProfilePreview();
+  }
+  function renderProfilePreview(){
+    const name = ($("profileName")?.value || "").trim();
+    const preview = $("profilePreview");
+    if(!preview) return;
+    if(!name){ preview.innerHTML = ""; return; }
+    const crm = ($("profileCrm")?.value || "").trim(), uf = ($("profileCrmUf")?.value || "RO").trim().toUpperCase();
+    const title = $("profileTitle")?.value || "";
+    const contact = formatPhoneBr($("profileContact")?.value || "");
+    preview.innerHTML = `<span class="profile-preview-label">Como vai aparecer</span>
+      <div>${uiIcon("user")}<span>Plantonista: <strong>${escapeHtml(crm ? `${name} | CRM/${uf} ${crm}` : name)}</strong></span></div>
+      <div>${uiIcon("summary")}<span>Mensagem do grupo: <strong>${escapeHtml(`${title ? `${title} ` : ""}${name}`)}</strong>${contact ? ` · ${escapeHtml(contact)}` : ""}</span></div>`;
+  }
+  ["profileName","profileTitle","profileCrm","profileCrmUf","profileContact"].forEach(id => $(id)?.addEventListener("input", renderProfilePreview));
+  $("profileTitle")?.addEventListener("change", renderProfilePreview);
+  $("profileContact")?.addEventListener("blur", () => { $("profileContact").value = formatPhoneBr($("profileContact").value); renderProfilePreview(); });
+  $("saveProfile")?.addEventListener("click", () => {
+    if(viewingUser){ alert("Você está vendo os dados de outro login (somente leitura)."); return; }
+    const name = ($("profileName").value || "").trim();
+    if(!name){ alert("Informe o seu nome."); $("profileName").focus(); return; }
+    state.profile = {
+      name, title:$("profileTitle").value, crm:($("profileCrm").value || "").trim(),
+      crmUf:(($("profileCrmUf").value || "RO").trim().toUpperCase()).slice(0,2), contact:formatPhoneBr($("profileContact").value || "")
+    };
+    saveState();
+    lastHandoffFillKey = null;
+    renderShift();
+    toast("Seus dados foram salvos.");
+  });
+  document.addEventListener("click", event => { if(event.target?.closest?.('nav button[data-view="configuracoes"]')) renderProfileForm(); });
+
   // ───── Preenchimento a partir de "Meus plantões" ─────
   // Sem plantão em andamento: se houver plantão de Regulação (NIR) cadastrado para agora
   // (ou o próximo de hoje), o formulário já vem com a data, o turno e o plantonista.
@@ -6582,6 +6670,8 @@
   }
 
   function lastProfessionalName(){
+    const fromProfile = profileProfessionalText();
+    if(fromProfile) return fromProfile;
     if(state.shift?.professional) return state.shift.professional;
     const items = (state.history || []).filter(item => item?.shift?.professional)
       .sort((a,b) => String(b.shift.endedAt || b.archivedAt || "").localeCompare(String(a.shift.endedAt || a.archivedAt || "")));
@@ -6597,7 +6687,7 @@
     if($("shiftDate")) $("shiftDate").value = entry.date;
     if(option && $("shiftType")) $("shiftType").value = option;
     const professional = lastProfessionalName();
-    if(professional && $("professional") && !$("professional").value.trim()) $("professional").value = professional;
+    if(professional && $("professional") && $("professional").dataset.userEdited !== "1") $("professional").value = professional;
     if(note){
       note.innerHTML = `${uiIcon("calendar")}<span>Preenchido a partir de <strong>Meus plantões</strong>: ${escapeHtml(formatDate(entry.date))}, ${escapeHtml(entry.turn)}${entry.start ? ` (início ${escapeHtml(entry.start)})` : ""}.${option ? "" : " Escolha o tipo de plantão correspondente."}</span>`;
       note.classList.remove("hidden");
@@ -6656,7 +6746,7 @@
     if($("shiftSwapWith")) $("shiftSwapWith").value = shift?.swapWith || "";
     let saved = "";
     try{ saved = localStorage.getItem(`${SHIFT_CONTACT_KEY}::${authenticatedUsername || ""}`) || ""; }catch{}
-    if($("shiftContact")) $("shiftContact").value = shift?.contact || saved;
+    if($("shiftContact")) $("shiftContact").value = shift?.contact || userProfile().contact || saved;
     toggleShiftSwapField();
   }
 
@@ -6676,7 +6766,10 @@
 
   function doctorDisplayName(professional){
     const name = regulatorInfoFor({shift:{professional}}).name || String(professional || "").trim();
-    return /^dra?\.?\s/i.test(name) ? name : `Dr. ${name}`;
+    if(/^dra?\.?\s/i.test(name)) return name;
+    const profile = userProfile();
+    const title = profile.name && name.toLowerCase().includes(profile.name.toLowerCase()) ? profile.title : "Dr.";
+    return title ? `${title} ${name}` : name;
   }
 
   function buildShiftGroupMessage(){
@@ -6685,7 +6778,7 @@
     const professional = ($("professional")?.value || state.shift?.professional || "").trim();
     const {coverage, swapWith, contact} = readShiftHandoffFields();
     const lines = [
-      "📋 *NIR CEMETRON*",
+      "📋 *PLANTÃO NIR CEMETRON*",
       "",
       `📅 Data: ${date ? formatDate(date) : "—"} – Turno(s): ${shiftTurnLabel(type)}`,
       "",
@@ -6696,11 +6789,12 @@
     return lines.join("\n");
   }
 
+  $("professional")?.addEventListener("input", event => { if(event.isTrusted) $("professional").dataset.userEdited = "1"; });
   ["shiftDate","shiftType"].forEach(id => $(id)?.addEventListener("change", event => {
     if(event.isTrusted){ $(id).dataset.userEdited = "1"; $("calendarPrefillNote")?.classList.add("hidden"); }
   }));
   $("saveShift")?.addEventListener("click", () => setTimeout(() => {
-    ["shiftDate","shiftType"].forEach(id => { if($(id)) delete $(id).dataset.userEdited; });
+    ["shiftDate","shiftType","professional"].forEach(id => { if($(id)) delete $(id).dataset.userEdited; });
     if(state.shift && !isShiftClosed()) setShiftPopover(false);
   }, 0));
   $("closeShift")?.addEventListener("click", () => setTimeout(() => { if(isShiftClosed()) setShiftPopover(false); }, 0));
@@ -6785,6 +6879,9 @@
     });
     // Regime e contato valem para o próximo plantão quando o atual está encerrado:
     // ficam livres e só são recarregados quando muda o plantão.
+    if((!state.shift || closed) && profileProfessionalText() && $("professional") && $("professional").dataset.userEdited !== "1"){
+      $("professional").value = profileProfessionalText();
+    }
     const handoffKey = !state.shift || closed ? "novo" : (state.shift.id || "atual");
     if(handoffKey !== lastHandoffFillKey){
       fillShiftHandoffFields(handoffKey === "novo" ? null : state.shift);
