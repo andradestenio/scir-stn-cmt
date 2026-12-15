@@ -6,24 +6,23 @@ const root = new URL("../",import.meta.url);
 const html = fs.readFileSync(new URL("index.html",root),"utf8");
 
 test("a versão atual mantém o cabeçalho institucional do SBAR",() => {
-  assert.match(html,/const SCIR_VERSION = "1\.25\.0"/);
+  assert.match(html,/const SCIR_VERSION = "1\.26\.0"/);
   assert.match(html,/class="sbar-report-logo"/);
   assert.match(html,/class="sbar-detail-logo"/);
   assert.match(html,/RELATÓRIO DETALHADO DO PLANTÃO/);
 });
 
-test("a primeira página termina no resumo do R e na frase de continuidade",() => {
+test("a primeira página termina no R e na frase de continuidade; o resumo numérico abre a página detalhada",() => {
   const rIndex = html.indexOf('<div class="sbar-section sbar-r-section">');
-  const summaryIndex = html.indexOf('<div class="sbar-summary-box">',rIndex);
-  const noteIndex = html.indexOf('<div class="sbar-next-page-note">Relatório detalhado do plantão nas próximas páginas.</div>',summaryIndex);
+  const noteIndex = html.indexOf('<div class="sbar-next-page-note">Relatório detalhado do plantão nas próximas páginas.</div>',rIndex);
   const detailIndex = html.indexOf('<section class="sbar-full-report-page-break">',noteIndex);
+  const summaryIndex = html.indexOf('<div class="sbar-summary-box">',detailIndex);
   const emailIndex = html.indexOf('${sbarEmailBlockMarkup(reportState)}',detailIndex);
 
   assert.ok(rIndex >= 0,"a seção R deve existir");
-  assert.ok(summaryIndex > rIndex,"o resumo deve estar dentro da sequência da seção R");
-  assert.ok(noteIndex > summaryIndex,"a frase de continuidade deve vir após o resumo");
+  assert.ok(noteIndex > rIndex,"a frase de continuidade vem após o R");
   assert.ok(detailIndex > noteIndex,"o relatório detalhado deve começar após a frase");
-  assert.ok(emailIndex > detailIndex,"a produtividade de e-mails deve começar na página detalhada");
+  assert.ok(summaryIndex > detailIndex && emailIndex > summaryIndex,"resumo do plantão e produtividade de e-mails abrem a página detalhada");
   assert.equal(html.slice(rIndex,noteIndex).includes('${sbarEmailBlockMarkup(reportState)}'),false);
 });
 

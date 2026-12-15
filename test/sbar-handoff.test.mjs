@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+test("SBAR traz quadro de atenção imediata com alerta a partir de 2 horas", () => {
+  assert.match(html,/const SBAR_ALERT_MINUTES = 120;/);
+  assert.match(html,/\$\{sbarAttentionMarkup\(attention\)\}\s*<div class="sbar-sections">/);
+  assert.match(html,/e-mail\$\{unanswered > 1 \? "s" : ""\} sem ciência nem resposta registrada/);
+});
+
+test("R lista recomendações automáticas e mantém o relatório livre do plantão", () => {
+  assert.match(html,/<h4>Recomendações para o próximo plantão<\/h4>\s*\$\{sbarRecommendationsMarkup\(openItems\)\}/);
+  assert.match(html,/richHtmlForOutput\(reportState\.sbar\.richHtml\?\.recommendation/);
+  assert.match(html,/"R — RECOMENDAÇÕES PARA O PRÓXIMO PLANTÃO"/);
+});
+
+test("S mostra a situação calculada do censo e dos registros", () => {
+  assert.match(html,/\$\{sbarSituationChipsMarkup\(reportState, openItems\)\}/);
+  assert.match(html,/function sbarCensusTotals\(reportState\)/);
+});
+
+test("passagem: recebido por, resumo para WhatsApp e estilos no PDF", () => {
+  assert.match(html,/id="sbarReceivedBy"/);
+  assert.match(html,/id="sbarReceivedTime"/);
+  assert.match(html,/id="copySbarShort"/);
+  assert.match(html,/\$\{sbarHandoffMarkup\(reportState\)\}/);
+  const printCss = html.slice(html.indexOf("<title>Relatório SBAR - NIR CEMETRON</title>"));
+  for(const cls of ["sbar-attention-box","sbar-recommend-list","sbar-handoff","sbar-situation-chips"]) assert.match(printCss.slice(0,20000),new RegExp(`\\.${cls}\\{`));
+});
+
+test("resumo do plantão passa para a página de detalhes", () => {
+  const detail = html.indexOf('<section class="sbar-full-report-page-break">');
+  const summary = html.indexOf('<div class="sbar-summary-title">Resumo do plantão</div>');
+  assert.ok(detail > 0 && summary > detail);
+});

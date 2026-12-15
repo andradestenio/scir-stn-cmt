@@ -8,6 +8,14 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.26.0 — SBAR de passagem de plantão
+
+- Quadro **Atenção imediata** no topo: pendências e transferências externas paradas há 2 h ou mais e e-mails sem ciência nem resposta.
+- **S** com a situação calculada: leitos livres no censo (e UTI), pendências em aberto, transferências aguardando, avaliações/exames a acompanhar.
+- **R — Recomendações para o próximo plantão**: lista automática dos itens em aberto com o tempo de espera; o texto livre continua como "Relatório do plantão".
+- **Plantão recebido por** (nome e horário; em branco sai linha para assinar) e botão **Copiar resumo para WhatsApp**.
+- O "Resumo do plantão" (contagens) passou para o início da página detalhada, para a passagem caber na primeira página.
+
 ### Versão 1.25.0 — resumo do e-mail no WhatsApp
 
 - Cada e-mail novo vira uma mensagem com remetente, destinatário, assunto, prévia do texto (até ~450 caracteres) e nomes dos anexos. Com mais de 5 de uma vez, os demais chegam numa lista única.

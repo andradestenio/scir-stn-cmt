@@ -1138,6 +1138,28 @@
     .sbar-record:first-of-type{border-top:0}
     .sbar-record p{margin:2px 0}
     .sbar-empty{padding:12px;color:#64748b;font-size:13px}
+    .sbar-handoff-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:12px;margin-top:14px}
+    .sbar-attention-box{margin:14px 0 4px;border:1px solid #fca5a5;border-radius:14px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
+    .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
+    .sbar-attention-title{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fee2e2;color:#991b1b;font-size:14px;font-weight:800}
+    .sbar-attention-box.calm .sbar-attention-title{background:#dcfce7;color:#166534}
+    .sbar-attention-list{margin:0;padding:10px 14px 10px 32px;font-size:13px;line-height:1.55;color:#111827}
+    .sbar-attention-list li.email{color:#7c2d12}
+    .sbar-attention-empty{padding:10px 14px;font-size:13px;color:#166534}
+    .sbar-situation-chips{margin:6px 0 10px}
+    .sbar-badge.sbar-chip-yellow{background:#fffaf0;border-color:#fde68a}.sbar-badge.sbar-chip-transfer{background:#f7f2ff;border-color:#ddd6fe}.sbar-badge.sbar-chip-blue{background:#f2f7ff;border-color:#bfdbfe}
+    .sbar-recommend-list{margin:8px 0 12px;padding-left:22px;font-size:13px;line-height:1.5}
+    .sbar-recommend-list li{padding:6px 0;border-bottom:1px solid #eef2f7}
+    .sbar-recommend-list li:last-child{border-bottom:0}
+    .sbar-recommend-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+    .sbar-wait{font-size:11.5px;font-weight:700;color:#475569;background:#eef2f7;border-radius:999px;padding:1px 8px}
+    .sbar-wait.alert{color:#991b1b;background:#fee2e2}
+    .sbar-recommend-empty{margin:8px 0 12px;font-size:13px;color:#64748b}
+    .sbar-subheading{margin:10px 0 4px}
+    .sbar-handoff{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:12.5px;color:#0f2747;break-inside:avoid;page-break-inside:avoid}
+    .sbar-handoff-name,.sbar-handoff-time{color:#111827}
+    .sbar-handoff-name.blank{display:inline-block;min-width:260px;border-bottom:1px solid #64748b;height:16px}
+    .sbar-handoff-time.blank{display:inline-block;min-width:60px;border-bottom:1px solid #64748b;height:16px}
     .sbar-closing-box{margin-top:10px;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid}
     .sbar-closing-title{padding:10px 12px;background:#e8eef6;color:#0f2747;font-size:12px;font-weight:800;border-bottom:1px solid #dbe3ec}
     .sbar-closing-text{padding:11px 12px;color:#111827;font-size:12px;line-height:1.45;background:#f8fafc}
@@ -3674,9 +3696,21 @@
           </div>
         </div>
 
+        <div class="sbar-handoff-fields">
+          <div>
+            <label for="sbarReceivedBy">Plantão recebido por</label>
+            <input id="sbarReceivedBy" type="text" autocomplete="off" placeholder="Nome de quem assume — em branco, sai uma linha para assinar">
+          </div>
+          <div>
+            <label for="sbarReceivedTime">Horário da passagem</label>
+            <input id="sbarReceivedTime" type="time">
+          </div>
+        </div>
+
         <div class="actions">
           <button class="btn btn-primary" id="generateSbar">Gerar/Atualizar SBAR</button>
           <button class="btn btn-secondary" id="copySbar">Copiar SBAR</button>
+          <button class="btn btn-secondary" id="copySbarShort" type="button">Copiar resumo para WhatsApp</button>
           <button class="btn btn-pdf" id="printSbar">Gerar PDF / Imprimir</button>
         </div>
 
@@ -3901,7 +3935,7 @@
   }
   const BACKUP_FORMAT = "scir-nir-cemetron-backup";
   const BACKUP_VERSION = 1;
-  const SCIR_VERSION = "1.25.0";
+  const SCIR_VERSION = "1.26.0";
   const HOSPUB_APP_SOURCE = "scir-hospub-app-v1";
   const HOSPUB_CONNECTOR_SOURCE = "scir-hospub-connector-v1";
   const HOSPUB_POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -7140,6 +7174,8 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     $("professionalAbsence").value = state.sbar.professionalAbsence || "";
     $("assessment").value = state.sbar.assessment || "";
     $("recommendation").value = state.sbar.recommendation || "";
+    if($("sbarReceivedBy")) $("sbarReceivedBy").value = state.sbar.receivedBy || "";
+    if($("sbarReceivedTime")) $("sbarReceivedTime").value = state.sbar.receivedTime || "";
     state.sbar.richHtml = state.sbar.richHtml && typeof state.sbar.richHtml === "object" ? state.sbar.richHtml : {};
     SBAR_RICH_FIELDS.forEach(field => {
       initRichEditor(field);
@@ -9892,12 +9928,172 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       professionalAbsence: $("professionalAbsence").value.trim(),
       assessment: $("assessment").value.trim(),
       recommendation: $("recommendation").value.trim(),
+      receivedBy: ($("sbarReceivedBy")?.value || "").trim(),
+      receivedTime: $("sbarReceivedTime")?.value || "",
       richHtml: Object.fromEntries(SBAR_RICH_FIELDS.map(field => [field, getRichEditorHtml(field)])),
       vacanciesFromCensus: sbarVacanciesFromCensus
     };
   }
 
+  // ───── Passagem de plantão: itens em aberto, alertas e situação (calculados dos registros) ─────
+  const SBAR_ALERT_MINUTES = 120;
+
+  function sbarReferenceTime(reportState, generatedAt){
+    const generated = new Date(generatedAt || Date.now()).getTime();
+    const ended = new Date(reportState.shift?.endedAt || 0).getTime();
+    if(Number.isFinite(ended) && ended > 0 && (!Number.isFinite(generated) || ended < generated)) return ended;
+    return Number.isFinite(generated) ? generated : Date.now();
+  }
+
+  // Data/hora da solicitação: o registro guarda só "HH:MM"; ancora no início do plantão
+  // (plantão noturno atravessa a meia-noite).
+  function sbarRequestTimestamp(record, reportState, refMs){
+    const match = /^(\d{1,2}):(\d{2})/.exec(String(record?.requestTime || ""));
+    const started = new Date(reportState.shift?.startedAt || (reportState.shift?.date ? `${reportState.shift.date}T00:00:00` : 0)).getTime();
+    if(!match || !Number.isFinite(started) || started <= 0){
+      const created = new Date(record?.createdAt || 0).getTime();
+      return Number.isFinite(created) && created > 0 ? created : null;
+    }
+    const candidate = new Date(started);
+    candidate.setHours(Number(match[1]), Number(match[2]), 0, 0);
+    let ms = candidate.getTime();
+    if(ms < started - 3 * 3600000) ms += 86400000;
+    if(ms > refMs + 5 * 60000) ms -= 86400000;
+    return ms;
+  }
+
+  function sbarShortText(value, size=110){
+    const text = String(value || "").replace(/\s+/g," ").trim();
+    return text.length > size ? `${text.slice(0,size - 1).trim()}…` : text;
+  }
+
+  function sbarOpenItems(reportState, generatedAt){
+    const refMs = sbarReferenceTime(reportState, generatedAt);
+    const items = [];
+    (Array.isArray(reportState.records) ? reportState.records : []).forEach(record => {
+      const patient = String(record.patient || "").trim() || "Paciente não informado";
+      if(record.module === "yellow" || (record.module === "transfer" && (record.externalTransferStatus === "aguardando" || record.externalTransferStatus === "solicitada"))){
+        const at = sbarRequestTimestamp(record, reportState, refMs);
+        const waitMinutes = at === null ? null : Math.max(0, Math.round((refMs - at) / 60000));
+        const isTransfer = record.module === "transfer";
+        const via = isTransfer && record.externalTransferRequestChannel ? ` (via ${externalTransferChannelLabel(record.externalTransferRequestChannel)}${record.externalTransferRequestChannel === "regularo" && record.externalTransferProtocol ? `, protocolo ${record.externalTransferProtocol}` : ""})` : "";
+        const destination = isTransfer ? String(record.destination || "").trim() : recordDestinationText(record);
+        items.push({
+          record, patient, kind:isTransfer ? "transfer" : "yellow",
+          label:isTransfer ? `Transferência externa aguardando resposta${via}` : "Pendência em aberto",
+          detail:sbarShortText([destination, record.status].filter(Boolean).join(" · ")),
+          waitMinutes, alert:waitMinutes !== null && waitMinutes >= SBAR_ALERT_MINUTES
+        });
+        return;
+      }
+      if(record.module === "blue" && (isEvaluationRecord(record) || isExamRecord(record))){
+        const date = isEvaluationRecord(record) ? record.evaluationDate : record.examDate;
+        const time = isEvaluationRecord(record) ? record.evaluationTime : record.examTime;
+        const when = date ? new Date(`${date}T${/^\d{2}:\d{2}/.test(time || "") ? time : "23:59"}:00`).getTime() : NaN;
+        if(Number.isFinite(when) && when < refMs) return;
+        const what = isEvaluationRecord(record) ? `Avaliação ${record.evaluationSpecialty ? `de ${record.evaluationSpecialty}` : "agendada"}` : `Exame ${record.examName || "agendado"}`;
+        items.push({
+          record, patient, kind:"blue",
+          label:`${what}${date ? ` em ${formatEvaluationDate(date)}` : ""}${time ? ` às ${time}` : ""}`,
+          detail:sbarShortText(isEvaluationRecord(record) ? record.evaluationGuidance : record.examGuidance),
+          waitMinutes:null, alert:false
+        });
+      }
+    });
+    const order = {yellow:0, transfer:1, blue:2};
+    return items.sort((a,b) => (b.alert - a.alert) || (order[a.kind] - order[b.kind]) || ((b.waitMinutes ?? -1) - (a.waitMinutes ?? -1)));
+  }
+
+  function sbarAttentionItems(reportState, generatedAt, openItems=sbarOpenItems(reportState, generatedAt)){
+    const alerts = openItems.filter(item => item.alert).map(item => ({
+      kind:item.kind,
+      text:`${item.patient} — ${item.kind === "transfer" ? "transferência sem resposta" : "pendência"} há ${formatMinutesLabel(item.waitMinutes)}`
+    }));
+    const mail = sbarEmailSummary(reportState);
+    const unanswered = Math.max(0, mail.received - mail.acknowledged - mail.responded);
+    if(unanswered > 0) alerts.push({kind:"email", text:`${unanswered} e-mail${unanswered > 1 ? "s" : ""} sem ciência nem resposta registrada`});
+    return alerts;
+  }
+
+  function sbarCensusTotals(reportState){
+    const census = reportState.bedCensus || {};
+    const inf = census.infectologia || {}, med = census.clinica || {};
+    const num = value => { const n = Number(String(value ?? "").trim()); return String(value ?? "").trim() !== "" && Number.isFinite(n) ? n : null; };
+    const all = [inf.masc2,inf.masc2Ppl,inf.masc3,inf.fem,inf.tb,inf.utiColetivo,inf.utiIsolamento,med.masc1,med.masc1Isolamento,med.fem,med.utiGeral].map(num);
+    const uti = [inf.utiColetivo,inf.utiIsolamento,med.utiGeral].map(num);
+    if(all.every(value => value === null)) return null;
+    return {total:all.reduce((a,b) => a + (b || 0),0), uti:uti.reduce((a,b) => a + (b || 0),0)};
+  }
+
+  function sbarSituationChipsMarkup(reportState, openItems){
+    const census = sbarCensusTotals(reportState);
+    const count = kind => openItems.filter(item => item.kind === kind).length;
+    const chips = [];
+    if(census) chips.push(`<span class="sbar-badge">Censo: ${census.total} leitos livres · UTI ${census.uti}</span>`);
+    chips.push(`<span class="sbar-badge sbar-chip-yellow">Pendências em aberto: ${count("yellow")}</span>`);
+    chips.push(`<span class="sbar-badge sbar-chip-transfer">Transferências aguardando: ${count("transfer")}</span>`);
+    chips.push(`<span class="sbar-badge sbar-chip-blue">A acompanhar: ${count("blue")}</span>`);
+    return `<div class="sbar-badges sbar-situation-chips">${chips.join("")}</div>`;
+  }
+
+  function sbarAttentionMarkup(alerts){
+    if(!alerts.length){
+      return `<div class="sbar-attention-box calm"><div class="sbar-attention-title">${sbarIcon("check","sm")}<span>Atenção imediata</span></div>
+        <div class="sbar-attention-empty">Nada crítico: nenhuma pendência ou transferência parada há mais de 2 h e nenhum e-mail sem resposta.</div></div>`;
+    }
+    return `<div class="sbar-attention-box"><div class="sbar-attention-title">${sbarIcon("hourglass","sm")}<span>Atenção imediata (${alerts.length})</span></div>
+      <ul class="sbar-attention-list">${alerts.map(alert => `<li class="${alert.kind}">${escapeHtml(alert.text)}</li>`).join("")}</ul></div>`;
+  }
+
+  function sbarRecommendationsMarkup(openItems){
+    if(!openItems.length) return `<div class="sbar-recommend-empty">Nenhum item em aberto para o próximo plantão.</div>`;
+    return `<ol class="sbar-recommend-list">${openItems.map(item => `<li class="${item.kind}${item.alert ? " alert" : ""}">
+        <div class="sbar-recommend-head"><strong>${escapeHtml(item.patient)}</strong>${item.waitMinutes !== null ? `<span class="sbar-wait${item.alert ? " alert" : ""}">aguardando há ${escapeHtml(formatMinutesLabel(item.waitMinutes))}</span>` : ""}</div>
+        <div class="sbar-recommend-text">${escapeHtml(item.label)}${item.detail ? ` — ${escapeHtml(item.detail)}` : ""}</div>
+      </li>`).join("")}</ol>`;
+  }
+
+  function sbarHandoffMarkup(reportState){
+    const name = String(reportState.sbar?.receivedBy || "").trim();
+    const time = String(reportState.sbar?.receivedTime || "").trim();
+    return `<div class="sbar-handoff"><strong>Plantão recebido por:</strong>
+      <span class="sbar-handoff-name${name ? "" : " blank"}">${escapeHtml(name)}</span>
+      <strong>às</strong><span class="sbar-handoff-time${time ? "" : " blank"}">${escapeHtml(time)}</span></div>`;
+  }
+
+  function sbarShortSummaryText(reportState, generatedAt=new Date().toISOString()){
+    const shift = reportState.shift || {};
+    const openItems = sbarOpenItems(reportState, generatedAt);
+    const alerts = sbarAttentionItems(reportState, generatedAt, openItems);
+    const regulator = shift.professional ? regulatorInfoFor(reportState) : {name:"não informado"};
+    const census = sbarCensusTotals(reportState);
+    const lines = [
+      "*SBAR — NIR CEMETRON*",
+      `Plantão ${sbarShiftLabel(shift.type)} · ${shift.date ? formatDate(shift.date) : "data não informada"} · ${regulator.name}`,
+      ""
+    ];
+    lines.push(alerts.length ? "*⚠️ Atenção imediata:*" : "*Atenção imediata:* nada crítico.");
+    alerts.forEach(alert => lines.push(`• ${alert.text}`));
+    lines.push("");
+    const pending = openItems.filter(item => item.kind !== "blue");
+    lines.push(`*Em aberto (${pending.length}):*`);
+    if(!pending.length) lines.push("• nenhum");
+    pending.forEach(item => lines.push(`• ${item.patient} — ${item.kind === "transfer" ? "transferência aguardando" : "pendência"}${item.waitMinutes !== null ? ` há ${formatMinutesLabel(item.waitMinutes)}` : ""}${item.detail ? ` (${sbarShortText(item.detail,70)})` : ""}`));
+    const scheduled = openItems.filter(item => item.kind === "blue");
+    if(scheduled.length){
+      lines.push("", "*A acompanhar:*");
+      scheduled.forEach(item => lines.push(`• ${item.patient} — ${item.label}`));
+    }
+    lines.push("");
+    lines.push(census ? `*Vagas (censo):* ${census.total} leitos · UTI ${census.uti}` : `*Vagas:* ${sbarShortText(reportState.sbar?.vacancies || "não informado",120)}`);
+    if(reportState.sbar?.operationalStatus) lines.push(`*Status operacional:* ${reportState.sbar.operationalStatus}`);
+    if(reportState.sbar?.receivedBy) lines.push(`*Recebido por:* ${reportState.sbar.receivedBy}${reportState.sbar.receivedTime ? ` às ${reportState.sbar.receivedTime}` : ""}`);
+    return lines.join("\n");
+  }
+
   function buildSbarReport(reportState, {generatedAt=new Date().toISOString(), vacanciesFromCensus=false}={}){
+    const openItems = sbarOpenItems(reportState, generatedAt);
+    const attention = sbarAttentionItems(reportState, generatedAt, openItems);
     const shift = reportState.shift || {};
     const now = new Date(generatedAt);
     const dateLabel = shift.date ? formatDate(shift.date) : "NÃO INFORMADA";
@@ -9916,7 +10112,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       `PLANTÃO: ${shiftLabel}`,
       `PLANTONISTA: ${plantonistaLabel}`,
       "",
+      "ATENÇÃO IMEDIATA",
+      ...(attention.length ? attention.map(alert => `• ${alert.text}`) : ["Nada crítico."]),
+      "",
       "S — SITUAÇÃO",
+      ...(() => { const c = sbarCensusTotals(reportState); return c ? [`LEITOS DISPONÍVEIS NO CENSO: ${c.total} (UTI: ${c.uti})`] : []; })(),
+      `PENDÊNCIAS EM ABERTO: ${openItems.filter(i => i.kind === "yellow").length} | TRANSFERÊNCIAS AGUARDANDO: ${openItems.filter(i => i.kind === "transfer").length} | AVALIAÇÕES/EXAMES A ACOMPANHAR: ${openItems.filter(i => i.kind === "blue").length}`,
       `VAGAS DISPONÍVEIS: ${reportState.sbar.vacancies || "NÃO INFORMADO"}`,
       "",
       "B — BACKGROUND / CONTEXTO",
@@ -9928,7 +10129,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       `ROTATIVIDADE: ${reportState.sbar.turnover || "NÃO INFORMADA"}`,
       reportState.sbar.assessment || "",
       "",
-      "R — RELATÓRIO DO PLANTÃO",
+      "R — RECOMENDAÇÕES PARA O PRÓXIMO PLANTÃO",
+      ...(openItems.length ? openItems.map((item, index) => `${index + 1}. ${item.patient} — ${item.label}${item.detail ? ` — ${item.detail}` : ""}${item.waitMinutes !== null ? ` (aguardando há ${formatMinutesLabel(item.waitMinutes)})` : ""}`) : ["Nenhum item em aberto."]),
+      "",
+      "RELATÓRIO DO PLANTÃO",
       reportState.sbar.recommendation || "SEM RELATÓRIO ADICIONAL REGISTRADO.",
       "",
       ...(() => {
@@ -9961,6 +10165,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       "",
       "ENCERRAMENTO DO PLANTÃO",
       SBAR_CLOSING_TEXT,
+      `PLANTÃO RECEBIDO POR: ${reportState.sbar.receivedBy || "________________________"} ÀS ${reportState.sbar.receivedTime || "____:____"}`,
       "",
       regulator.name,
       regulator.crm ? `Médico Regulador | ${regulator.crm}` : "Médico Regulador",
@@ -9982,11 +10187,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
             <div class="sbar-title-with-icon">${sbarIcon("user","sm")}<span><strong>Plantonista:</strong> ${escapeHtml(plantonistaLabel)}</span></div>
           </div>
 
+          ${sbarAttentionMarkup(attention)}
+
           <div class="sbar-sections">
             <div class="sbar-section">
               <div class="sbar-letter">S</div>
               <div class="sbar-content">
                 <h4>Situação</h4>
+                ${sbarSituationChipsMarkup(reportState, openItems)}
                 <p><strong>Vagas disponíveis:</strong></p>
                 ${vacanciesFromCensus && sbarCensusTableMarkup(reportState)
                   ? sbarCensusTableMarkup(reportState)
@@ -10026,22 +10234,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
             <div class="sbar-section sbar-r-section">
               <div class="sbar-letter">R</div>
               <div class="sbar-content">
-                <h4>Relatório do plantão</h4>
+                <h4>Recomendações para o próximo plantão</h4>
+                ${sbarRecommendationsMarkup(openItems)}
+                <p class="sbar-subheading"><strong>Relatório do plantão:</strong></p>
                 ${richHtmlForOutput(reportState.sbar.richHtml?.recommendation, reportState.sbar.recommendation || "Sem relatório adicional registrado.")}
-                ${(() => {
-                  const counts = sbarSummaryCounts(reportState);
-                  return `<div class="sbar-summary-box">
-                    <div class="sbar-summary-title">Resumo do plantão</div>
-                    <div class="sbar-summary-grid">
-                      <div class="sbar-summary-card">${sbarIcon("list","lg")}<span>Número de ocorrências</span><strong>${counts.total}</strong></div>
-                      <div class="sbar-summary-card yellow">${sbarIcon("hourglass","lg")}<span>Pendências</span><strong>${counts.yellow}</strong></div>
-                      <div class="sbar-summary-card transfer">${sbarIcon("transfer","lg")}<span>Transferências externas</span><strong>${counts.transfer}</strong></div>
-                      <div class="sbar-summary-card blue">${sbarIcon("list","lg")}<span>Avaliações / Exames</span><strong>${counts.blue}</strong></div>
-                      <div class="sbar-summary-card green">${sbarIcon("check","lg")}<span>Autorizações</span><strong>${counts.green}</strong></div>
-                      <div class="sbar-summary-card red">${sbarIcon("x","lg")}<span>Negativas</span><strong>${counts.red}</strong></div>
-                    </div>
-                  </div>`;
-                })()}
               </div>
             </div>
           </div>
@@ -10054,6 +10250,20 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
               <h3>RELATÓRIO DETALHADO DO PLANTÃO</h3>
               <p>NIR CEMETRON | PRODUTIVIDADE E REGISTROS DO SBAR</p>
             </div>
+            ${(() => {
+              const counts = sbarSummaryCounts(reportState);
+              return `<div class="sbar-summary-box">
+                <div class="sbar-summary-title">Resumo do plantão</div>
+                <div class="sbar-summary-grid">
+                  <div class="sbar-summary-card">${sbarIcon("list","lg")}<span>Número de ocorrências</span><strong>${counts.total}</strong></div>
+                  <div class="sbar-summary-card yellow">${sbarIcon("hourglass","lg")}<span>Pendências</span><strong>${counts.yellow}</strong></div>
+                  <div class="sbar-summary-card transfer">${sbarIcon("transfer","lg")}<span>Transferências externas</span><strong>${counts.transfer}</strong></div>
+                  <div class="sbar-summary-card blue">${sbarIcon("list","lg")}<span>Avaliações / Exames</span><strong>${counts.blue}</strong></div>
+                  <div class="sbar-summary-card green">${sbarIcon("check","lg")}<span>Autorizações</span><strong>${counts.green}</strong></div>
+                  <div class="sbar-summary-card red">${sbarIcon("x","lg")}<span>Negativas</span><strong>${counts.red}</strong></div>
+                </div>
+              </div>`;
+            })()}
             ${sbarEmailBlockMarkup(reportState)}
             <div class="sbar-full-report-title">Registros do plantão</div>
             ${sbarFullGroupMarkup("yellow", reportState)}
@@ -10062,6 +10272,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
             ${sbarFullGroupMarkup("green", reportState)}
             ${sbarFullGroupMarkup("red", reportState)}
             ${sbarClosingBlockMarkup()}
+            ${sbarHandoffMarkup(reportState)}
           </section>
 
           ${sbarRegulatorFooterHtml(generatedDate, generatedTime, shift.professional ? regulatorInfoFor(reportState) : REGULATOR_INFO)}
@@ -10100,6 +10311,17 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
 
   $("copySbar").addEventListener("click", () => copySbarReport());
+  $("copySbarShort")?.addEventListener("click", async () => {
+    state.sbar = readCurrentSbarFields();
+    saveState();
+    const text = sbarShortSummaryText(state);
+    try{ await navigator.clipboard.writeText(text); }
+    catch{
+      const area = document.createElement("textarea");
+      area.value = text; document.body.appendChild(area); area.select(); document.execCommand("copy"); area.remove();
+    }
+    toast("Resumo copiado. É só colar no WhatsApp.");
+  });
 
   function printSbarReport(outputId="sbarOutput"){
     const reportNode = $(outputId).querySelector(".sbar-report");
@@ -10183,6 +10405,28 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-record:first-of-type{border-top:0}
   .sbar-record p{margin:3px 0}
   .sbar-empty{padding:7px 9px;color:#64748b;font-size:9.8px}
+  .sbar-attention-box{margin:6px 0 4px;border:1px solid #fca5a5;border-radius:7px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
+  .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
+  .sbar-attention-title{display:flex;align-items:center;gap:5px;padding:5px 8px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:800}
+  .sbar-attention-box.calm .sbar-attention-title{background:#dcfce7;color:#166534}
+  .sbar-attention-title svg{width:11px;height:11px}
+  .sbar-attention-list{margin:0;padding:5px 8px 5px 22px;font-size:9.5px;line-height:1.45}
+  .sbar-attention-empty{padding:5px 8px;font-size:9.5px;color:#166534}
+  .sbar-situation-chips{margin:3px 0 5px}
+  .sbar-r-section .sbar-summary-box{break-inside:avoid;page-break-inside:avoid}
+  .sbar-badge.sbar-chip-yellow{background:#fffaf0;border-color:#fde68a}.sbar-badge.sbar-chip-transfer{background:#f7f2ff;border-color:#ddd6fe}.sbar-badge.sbar-chip-blue{background:#f2f7ff;border-color:#bfdbfe}
+  .sbar-recommend-list{margin:4px 0 6px;padding-left:16px;font-size:9.5px;line-height:1.4}
+  .sbar-recommend-list li{padding:1px 0;border-bottom:1px solid #eef2f7;break-inside:avoid}
+  .sbar-recommend-list li:last-child{border-bottom:0}
+  .sbar-recommend-head{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:5px;margin-right:5px}
+  .sbar-recommend-text{display:inline}
+  .sbar-wait{font-size:8.5px;font-weight:700;color:#475569;background:#eef2f7;border-radius:999px;padding:0 5px}
+  .sbar-wait.alert{color:#991b1b;background:#fee2e2}
+  .sbar-recommend-empty{margin:4px 0 6px;font-size:9.5px;color:#64748b}
+  .sbar-subheading{margin:5px 0 2px}
+  .sbar-handoff{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;margin-top:6px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:9.5px;color:#0f2747;break-inside:avoid;page-break-inside:avoid}
+  .sbar-handoff-name.blank{display:inline-block;min-width:60mm;border-bottom:1px solid #64748b;height:11px}
+  .sbar-handoff-time.blank{display:inline-block;min-width:14mm;border-bottom:1px solid #64748b;height:11px}
   .sbar-closing-box{margin-top:6px;border:1px solid #cbd5e1;border-radius:7px;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid}
   .sbar-closing-title{padding:5px 7px;background:#e8eef6;color:#0f2747;font-size:8.8px;font-weight:800;border-bottom:1px solid #dbe3ec}
   .sbar-closing-text{padding:6px 7px;color:#111827;font-size:8.8px;line-height:1.3;background:#f8fafc}
