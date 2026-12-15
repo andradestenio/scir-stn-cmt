@@ -7645,11 +7645,22 @@
   // Lista de leitos do censo para o campo "Leito" (só o número; sigla do setor como dica).
   let authorizationBedChoices = [];
   const censusBedChoiceValue = o => o.generic ? censusSectorShort(o) : o.bed;
-  // Origem do leito por extenso para a lista da autorização (ex.: "Infectologia · Isolamento TB").
+  // Origem do leito por extenso para a lista da autorização (sexo, coletivo/isolamento/PPL, UTI).
+  const CENSUS_BED_ORIGIN = {
+    "infectologia.masc2":"Infecto · Masculino · Coletivo (Masc 2)",
+    "infectologia.masc2Ppl":"Infecto · Masculino · PPL (Masc 2)",
+    "infectologia.masc3":"Infecto · Masculino · Coletivo (Masc 3)",
+    "infectologia.fem":"Infecto · Feminino · Coletivo",
+    "infectologia.tb":"Infecto · Isolamento TB",
+    "infectologia.utiColetivo":"UTI Infecto · Coletivo",
+    "infectologia.utiIsolamento":"UTI Infecto · Isolamento",
+    "clinica.masc1":"Clínica Médica · Masculino · Coletivo (Masc 1)",
+    "clinica.masc1Isolamento":"Clínica Médica · Masculino · Isolamento (Masc 1)",
+    "clinica.fem":"Clínica Médica · Feminino · Coletivo",
+    "clinica.utiGeral":"UTI Clínica/Geral · Coletivo"
+  };
   function censusBedOrigin(bed){
-    const section = bed.section === "infectologia" ? "Infectologia" : bed.section === "clinica" ? "Clínica Médica" : "";
-    const label = censusSectorLabel(bed.section, bed.key).replace(/ - Coletivo$/, "").replace(/^Isolamento - TB$/, "Isolamento TB").replace(/ - /g, " ");
-    return [section, label].filter(Boolean).join(" · ");
+    return CENSUS_BED_ORIGIN[`${bed.section}.${bed.key}`] || censusSectorLabel(bed.section, bed.key);
   }
   function renderAuthorizationCensusBeds(current=null){
     const list = $("authorizationBedList");
@@ -10548,7 +10559,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
     return `<div class="sbar-record-full">${rows.map(([label,value]) => {
       const content = label === "Status"
-        ? richHtmlForOutput(record.statusHtml, value)
+        ? (denialReasonKeys(record).length ? `<div class="rich-output">${recordStatusDocumentHtml(record)}</div>` : richHtmlForOutput(record.statusHtml, value))
         : `<span>${escapeHtml(value)}</span>`;
       return `<div class="sbar-record-line"><strong>${escapeHtml(label)}:</strong>${content}</div>`;
     }).join("")}</div>`;
@@ -10573,7 +10584,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       ["Unidade de origem", record.origin || ""],
       ["HD/Problemas", record.hd || ""],
       ["Destino", recordDestinationText(record)],
-      ["Status", record.status || ""]
+      ["Status", denialReasonKeys(record).length ? recordStatusDocumentText(record) : (record.status || "")]
     ];
     appendExternalTransferRows(lines, record);
     if(record.module === "blue" && record.blueRecordType){
@@ -10596,7 +10607,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       );
       if(record.examGuidance) lines.push(["Orientações", record.examGuidance]);
     }
-    return `<div class="sbar-record">${lines.map(([label,value]) => `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`).join("")}</div>`;
+    const deniedHtml = value => denialReasonKeys(record).length && /^Negado\. /.test(value)
+      ? `<strong style="color:#b42318">Negado</strong>. ${escapeHtml(value.slice(8)).replace(/\n/g, "<br>")}`
+      : escapeHtml(value);
+    return `<div class="sbar-record">${lines.map(([label,value]) => `<p><strong>${escapeHtml(label)}:</strong> ${label === "Status" ? deniedHtml(String(value)) : escapeHtml(value)}</p>`).join("")}</div>`;
   }
 
   function sbarGroupMarkup(moduleKey){
