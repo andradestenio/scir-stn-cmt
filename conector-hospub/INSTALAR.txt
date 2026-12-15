@@ -1,5 +1,7 @@
 SCIR — CONECTOR HOSPUB E E-MAIL
-Versão 1.4.0
+Versão 1.4.1
+
+NOVO NA 1.4.1: corrige o erro "no valid authtoken present" ao enviar respostas.
 
 NOVO NA 1.4.0: responder, responder a todos e encaminhar e-mails direto pelo
 SCIR. Ao abrir um e-mail no SCIR, use os botões "Responder", "Responder a

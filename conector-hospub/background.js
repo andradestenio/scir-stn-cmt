@@ -291,34 +291,73 @@ async function sendWebmailMessage(payload){
   const cleanMid = String(payload.messageId || "").replace(/[\r\n]/g,"");
   if(cleanMid && mode !== "new" && mode !== "forward") m.irt = {_content:cleanMid};
 
+  // Tentativas, na ordem:
+  // 1) token da sessão do webmail no cabeçalho SOAP (texto simples, como o próprio webmail faz);
+  // 2) sessão do navegador (cookie) + token CSRF da página do webmail;
+  // 3) de dentro da aba do webmail aberta neste Chrome (mesma origem, igual ao botão Enviar do Zimbra).
+  const request = {Body:{SendMsgRequest:{_jsns:"urn:zimbraMail",m}}};
+  const userAgent = {name:"SCIR-NIR",version:"1.4.1"};
+  const viaFetch = async (context, headers={}) => {
+    let response;
+    try{
+      response = await fetch(`${ZIMBRA_ORIGIN}/service/soap/SendMsgRequest`,{
+        method:"POST",credentials:"include",cache:"no-store",
+        headers:{"Content-Type":"application/json",...headers},
+        body:JSON.stringify({Header:{context:{_jsns:"urn:zimbra",userAgent,...context}},...request})
+      });
+    }catch{
+      throw new WebmailError("network","Este computador não alcançou o webmail. Confira a rede/VPN da SESAU.");
+    }
+    return {status:response.status, ok:response.ok, text:await response.text()};
+  };
   const token = await zimbraAuthCookie();
-  const context = {_jsns:"urn:zimbra",userAgent:{name:"SCIR-NIR",version:"1.4.0"}};
-  const headers = {"Content-Type":"application/json"};
-  if(token) context.authToken = {_content:token};
-  else{
+  const attempts = [];
+  if(token) attempts.push(() => viaFetch({authToken:token}));
+  attempts.push(async () => {
     const csrf = await zimbraCsrfToken();
-    if(!csrf) throw new WebmailError("login","Entre no webmail (webmail.sesau.ro.gov.br) em outra aba deste Chrome e tente de novo.");
-    context.csrfToken = csrf;
-    headers["X-Zimbra-Csrf-Token"] = csrf;
-  }
-  let response;
-  try{
-    response = await fetch(`${ZIMBRA_ORIGIN}/service/soap/SendMsgRequest`,{
-      method:"POST",credentials:"include",cache:"no-store",headers,
-      body:JSON.stringify({Header:{context},Body:{SendMsgRequest:{_jsns:"urn:zimbraMail",m}}})
+    if(!csrf) throw new WebmailError("login","Sem token do webmail.");
+    return viaFetch({csrfToken:csrf}, {"X-Zimbra-Csrf-Token":csrf});
+  });
+  attempts.push(async () => {
+    const tabs = (await queryTabs({url:`${ZIMBRA_ORIGIN}/*`})).filter(tab => tab.id);
+    if(!tabs.length) throw new WebmailError("login","Nenhuma aba do webmail aberta.");
+    const [result] = await executeScript({
+      target:{tabId:tabs[0].id},
+      world:"MAIN",
+      args:[request, userAgent],
+      func:async (requestBody, agent) => {
+        const csrf = window.csrfToken || (window.appCtxt && window.appCtxt.get && window.appCtxt.get("CSRF_TOKEN")) || "";
+        const context = {_jsns:"urn:zimbra", userAgent:agent};
+        if(csrf) context.csrfToken = csrf;
+        const response = await fetch("/service/soap/SendMsgRequest",{
+          method:"POST", credentials:"include", cache:"no-store",
+          headers:{"Content-Type":"application/json", ...(csrf ? {"X-Zimbra-Csrf-Token":csrf} : {})},
+          body:JSON.stringify({Header:{context}, ...requestBody})
+        });
+        return {status:response.status, ok:response.ok, text:await response.text()};
+      }
     });
-  }catch{
-    throw new WebmailError("network","Este computador não alcançou o webmail. Confira a rede/VPN da SESAU.");
-  }
-  const text = await response.text();
-  let data = {};
-  try{data = JSON.parse(text);}catch{}
-  const fault = data?.Body?.Fault;
-  if(fault || !response.ok){
-    const reason = fault?.Reason?.Text || fault?.Detail?.Error?.Code || `erro ${response.status}`;
-    if(/auth|expired|csrf/i.test(String(reason))) throw new WebmailError("login",`O webmail recusou o envio (${reason}). Entre no webmail em outra aba deste Chrome e tente de novo.`);
+    if(!result?.result) throw new WebmailError("login","A aba do webmail não respondeu.");
+    return result.result;
+  });
+
+  let data = {}, lastError = null, sent = false;
+  for(const attempt of attempts){
+    let reply;
+    try{reply = await attempt();}
+    catch(error){ if(error.code === "network") throw error; lastError = lastError || error; continue; }
+    data = {};
+    try{data = JSON.parse(reply.text);}catch{}
+    const fault = data?.Body?.Fault;
+    if(!fault && reply.ok){ sent = true; break; }
+    const reason = fault?.Reason?.Text || fault?.Detail?.Error?.Code || `erro ${reply.status}`;
+    if(/auth|expired|csrf/i.test(String(reason)) || reply.status === 401 || reply.status === 403){
+      lastError = new WebmailError("login",`O webmail não reconheceu a sessão (${reason}). Deixe o webmail (webmail.sesau.ro.gov.br) aberto e logado em outra aba deste Chrome e tente de novo.`);
+      continue;
+    }
     throw new WebmailError("send_failed",`O webmail recusou o envio: ${reason}.`);
   }
+  if(!sent) throw lastError || new WebmailError("login","Deixe o webmail aberto e logado em outra aba deste Chrome e tente de novo.");
   const sentId = data?.Body?.SendMsgResponse?.m?.[0]?.id || "";
   return {sent:true,sentId:String(sentId),to,cc,sentAt:new Date().toISOString()};
 }
