@@ -2677,6 +2677,8 @@
     </div>
 
     <section id="dashboard" class="view">
+      <div class="dashboard-attention" id="dashboardAttention"></div>
+
       <div class="panel dashboard-email-summary">
         <div class="dashboard-email-summary-head"><strong>E-mails do plantão</strong><button class="btn btn-secondary" type="button" data-open-inbox>Abrir caixa de entrada</button></div>
         <div class="email-status-summary" id="dashboardEmailSummary"></div>
@@ -6915,6 +6917,7 @@
   // O que é marcado na caixa de entrada aparece igual no painel "Notificações de e-mail" do dashboard.
   function refreshEmailViewsFromInbox(){
     try{ renderEmailNotifications(); }catch(error){}
+    try{ renderDashboardAttention(); }catch(error){}
     try{ renderShiftReportTable(); }catch(error){}
     try{ renderStatistics(); }catch(error){}
   }
@@ -8231,6 +8234,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       $(`count${idn}`)?.closest(".summary-kpi")?.classList.toggle("is-zero", !counts[key]);
     });
     if($("countTotalRecords")) $("countTotalRecords").textContent = total;
+    if(typeof renderDashboardAttention === "function") setTimeout(renderDashboardAttention, 0);
     const nonZero = KINDS.filter(([key]) => counts[key]);
     const stack = $("summaryStack");
     if(stack) stack.innerHTML = total
@@ -10012,6 +10016,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     renderDashboardTools();
     renderScaleLinks();
     renderEmailNotifications();
+    renderDashboardAttention();
     renderDataSafety();
 
     initAllRichEditors();
@@ -11232,6 +11237,19 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         ${alert.badge ? `<span class="sbar-attention-badge">${escapeHtml(alert.badge)}</span>` : ""}
       </div>`).join("")}</div></div>`;
   }
+
+  // "Atenção imediata" também no dashboard (mesma conta do SBAR), atualizada a cada minuto.
+  function renderDashboardAttention(){
+    const box = $("dashboardAttention");
+    if(!box) return;
+    if(!state.shift || isShiftClosed()){ box.innerHTML = ""; return; }
+    try{
+      const alerts = sbarAttentionItems(state, new Date().toISOString());
+      box.innerHTML = sbarAttentionMarkup(alerts);
+      box.querySelector(".sbar-attention-row.email")?.setAttribute("data-inbox-filter", "overdue");
+    }catch(error){ box.innerHTML = ""; }
+  }
+  setInterval(renderDashboardAttention, 60 * 1000);
 
   function sbarRecommendationsMarkup(openItems){
     if(!openItems.length) return `<div class="sbar-recommend-empty">Nenhum item em aberto para o próximo plantão.</div>`;

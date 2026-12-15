@@ -156,3 +156,8 @@ button.email-summary-tag:focus-visible{outline:3px solid rgba(79,142,220,.45);ou
 .dashboard-email-summary-head .btn{min-height:34px;padding:6px 12px;font-size:13px}
 .dashboard-email-summary .email-status-summary{margin:0}
 button.email-summary-tag{font-size:12px;font-weight:700;line-height:1.2}
+/* Atenção imediata no dashboard */
+.dashboard-attention:empty{display:none}
+.dashboard-attention .sbar-attention-box{margin:0 0 16px}
+.dashboard-attention .sbar-attention-row.email[data-inbox-filter]{cursor:pointer}
+.dashboard-attention .sbar-attention-row.email[data-inbox-filter]:hover{background:#fff1e6}
