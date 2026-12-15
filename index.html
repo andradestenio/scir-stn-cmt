@@ -2963,7 +2963,7 @@
         <details class="census-paste record-paste" id="recordPaste">
           <summary><span class="record-paste-icon" aria-hidden="true"></span><span><strong>Colar mensagem do WhatsApp</strong><small>Cole o pedido de vaga e o SCIR separa paciente, unidade de origem, HD, perfil, origem da solicitação e horário. Você confere antes de aplicar.</small></span></summary>
           <textarea id="recordPasteText" placeholder="Cole aqui a mensagem recebida no WhatsApp…"></textarea>
-          <div class="census-paste-actions"><button class="btn btn-primary" id="recordPasteClipboard" type="button">Colar e ler</button><button class="btn btn-secondary" id="recordPasteRead" type="button">Ler mensagem</button></div>
+          <div class="census-paste-actions"><button class="btn btn-primary" id="recordPasteClipboard" type="button">Colar e ler</button><button class="btn btn-secondary" id="recordPasteRead" type="button">Ler mensagem</button><button class="btn btn-secondary" id="recordPasteClear" type="button">Limpar</button></div>
           <div class="census-paste-preview" id="recordPastePreview" hidden></div>
         </details>
         <div class="form-grid">
@@ -7030,6 +7030,12 @@
     renderRecordPastePreview();
   });
   document.addEventListener("click", event => { if(event.target?.id === "recordPasteApply") applyRecordPaste(); });
+  $("recordPasteClear")?.addEventListener("click", () => {
+    $("recordPasteText").value = "";
+    recordPasteResult = null;
+    renderRecordPastePreview();
+    $("recordPasteText").focus();
+  });
 
   // ───── Responder e-mails pelo SCIR: assinatura, mensagens padrão e status "Respondido" ─────
   window.scirEmailSignature = function(){
