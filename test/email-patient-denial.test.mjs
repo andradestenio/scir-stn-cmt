@@ -38,3 +38,14 @@ test("caixa de entrada agrupa respostas/encaminhamentos em conversas e menu tem 
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(html.indexOf('<button data-view="registros">') < html.indexOf('<button data-view="caixaEntrada">'));
 });
+
+test("e-mail marcado com X (fora do plantão) ou recebido fora do horário não conta no resumo", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /if\(item\.excludedAt\) return false;/);
+  assert.match(html, /t >= start - 60000 && t <= end/);
+  assert.match(html, /if\(action === "excluded"\) item\.excludedAt = now;/);
+  assert.match(html, /if\(action === "included"\) item\.excludedAt = null;/);
+  const inbox = fs.readFileSync(new URL("../assets/email-inbox.js", import.meta.url), "utf8");
+  assert.match(inbox, /data-inbox-action="excluded" title="Fora do meu plantão: não contar no resumo"/);
+  assert.match(inbox, /Fora do plantão · não conta no resumo/);
+});

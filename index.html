@@ -5800,10 +5800,17 @@
   };
 
   // E-mails da caixa de entrada registrados neste plantão (status de lido/ciente/respondido).
+  // Só contam e-mails recebidos dentro do horário do plantão e que não foram marcados com o X ("fora do plantão").
   function inboxShiftItems(){
     const box = state.inboxMail;
     if(!box || !state.shift || box.shiftId !== state.shift.id) return [];
-    return Object.values(box.items || {});
+    const start = new Date(state.shift.startedAt || 0).getTime();
+    const end = isShiftClosed() && state.shift.endedAt ? new Date(state.shift.endedAt).getTime() : Infinity;
+    return Object.values(box.items || {}).filter(item => {
+      if(item.excludedAt) return false;
+      const t = new Date(item.receivedAt).getTime();
+      return !Number.isFinite(start) || !Number.isFinite(t) || (t >= start - 60000 && t <= end);
+    });
   }
 
   // Notificações do servidor + e-mails da caixa de entrada do plantão (sem repetir o mesmo e-mail).
@@ -6919,6 +6926,8 @@
       if(action === "read"){ item.readAt = item.readAt || now; item.acknowledgedAt = null; item.respondedAt = null; }
       if(action === "acknowledged"){ item.readAt = item.readAt || now; item.acknowledgedAt = now; item.respondedAt = null; }
       if(action === "responded"){ item.readAt = item.readAt || now; item.respondedAt = now; }
+      if(action === "excluded") item.excludedAt = now;
+      if(action === "included") item.excludedAt = null;
       item.updatedBy = authenticatedUsername || "";
       saveState();
       updateInboxBadge();

@@ -62,6 +62,21 @@
       const late = entry && !entry.acknowledgedAt && !entry.respondedAt && Date.now() - new Date(m.receivedAt).getTime() > overdueMs;
       const age = Math.round((Date.now() - new Date(m.receivedAt).getTime()) / 60000);
       const ageLabel = age < 60 ? `${age} min` : `${Math.floor(age / 60)}h${String(age % 60).padStart(2,"0")}`;
+      const win = window.scirInbox?.shiftWindow?.();
+      const t = new Date(m.receivedAt).getTime();
+      const outside = win && Number.isFinite(t) && (t < new Date(win.startedAt).getTime() - 60000 || (!win.active && win.endedAt && t > new Date(win.endedAt).getTime()));
+      if(entry?.excludedAt || (!entry && outside)){
+        return `<div class="inbox-item status-excluded" data-inbox-index="${messages.indexOf(m)}">
+        <button type="button" class="inbox-open" data-inbox-open="${messages.indexOf(m)}">
+          <span><span class="inbox-from">${esc(m.from)}</span><br><span class="inbox-subject">${esc(m.subject)}</span></span>
+          <span class="inbox-meta">${esc(formatDate(m.receivedAt))}</span>
+        </button>
+        <div class="inbox-status-bar">
+          <span class="inbox-status-tag excluded">${icon("x")}Fora do plantão · não conta no resumo</span>
+          ${entry?.excludedAt ? `<span class="inbox-status-actions"><button type="button" class="inbox-action" data-inbox-key="${esc(key)}" data-inbox-action="included">Contar neste plantão</button></span>` : ""}
+        </div>
+      </div>`;
+      }
       return `<div class="inbox-item status-${meta.cls}${late ? " late" : ""}" data-inbox-index="${messages.indexOf(m)}">
         <button type="button" class="inbox-open" data-inbox-open="${messages.indexOf(m)}">
           <span><span class="inbox-from">${esc(m.from)}</span><br><span class="inbox-subject">${esc(m.subject)}</span></span>
@@ -77,6 +92,7 @@
             <select class="inbox-status-select" data-inbox-key="${esc(key)}" aria-label="Alterar status">
               ${Object.entries(STATUS).map(([value, st]) => `<option value="${value}"${value === status ? " selected" : ""}>${st.label}</option>`).join("")}
             </select>
+            <button type="button" class="inbox-exclude" data-inbox-key="${esc(key)}" data-inbox-action="excluded" title="Fora do meu plantão: não contar no resumo" aria-label="Marcar como fora do meu plantão (não contar no resumo)">${icon("x")}</button>
           </span>
         </div>` : ""}
       </div>`;
@@ -96,7 +112,8 @@
   function senderName(from){ return String(from || "").replace(/<[^>]*>/g, "").replace(/"/g, "").trim() || String(from || "").trim(); }
   function threadMarkup(key, items){
     const latest = items[0];
-    const statuses = items.map(m => statusOf(window.scirInbox?.status?.(keyOf(m))));
+    const statuses = items.map(m => window.scirInbox?.status?.(keyOf(m))).filter(entry => !entry?.excludedAt).map(statusOf);
+    if(!statuses.length) statuses.push("read");
     const worst = statuses.reduce((a, b) => STATUS_RANK[b] < STATUS_RANK[a] ? b : a, "responded");
     const pendingCount = statuses.filter(st => st === "pending").length;
     const people = [...new Set(items.slice().reverse().map(m => senderName(m.from)))];
