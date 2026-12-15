@@ -56,3 +56,11 @@ test("assinatura VIDaaS: aba, pergunta no login e script carregado", () => {
   assert.match(js,/document\.querySelectorAll\("button\.btn-pdf, #exportCalendarPdf"\)/, "botão ao lado de todo Gerar PDF");
   assert.match(js,/post\("signHtml"/);
 });
+
+test("cabeçalho: cartão do plantão com status e conta na barra lateral", () => {
+  assert.match(html,/id="shiftChip"/);
+  assert.match(html,/id="topbarViewName"/);
+  assert.match(html,/class="shift-chip-person"/);
+  assert.match(html,/id="accountAvatar"/);
+  assert.match(html,/<link rel="stylesheet" href="\/assets\/scir-header\.css">/);
+});

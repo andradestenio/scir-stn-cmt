@@ -2512,18 +2512,20 @@
     </nav>
 
     <div class="sidebar-footer-actions">
+      <div class="sidebar-account">
+      <div class="authorized-user" title="Usuário autenticado">
+        <span class="account-avatar" id="accountAvatar" aria-hidden="true">?</span>
+        <span class="account-text"><span id="authorizedUsername">Usuário autorizado</span><small id="accountRole">Sessão protegida</small></span>
+      </div>
       <div class="user-data-switch hidden" id="userDataSwitch">
         <label for="userDataSelect">Ver dados de</label>
         <select id="userDataSelect"></select>
-      </div>
-      <div class="authorized-user" title="Usuário autenticado">
-        <span class="authorized-user-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.925 20.056a6 6 0 0 0-11.851.001"/> <circle cx="12" cy="11" r="4"/> <circle cx="12" cy="12" r="10"/></svg></span>
-        <span id="authorizedUsername">Usuário autorizado</span>
       </div>
       <button class="sidebar-logout-button" id="logoutButton" type="button" title="Sair do sistema">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></span>
         <span class="nav-label">Sair do sistema</span>
       </button>
+      </div>
     </div>
 
   </aside>
@@ -2531,18 +2533,18 @@
   <main>
     <div class="viewing-banner hidden" id="viewingBanner" role="status" aria-live="polite"></div>
     <div class="topbar">
-      <div>
+      <div class="topbar-title">
+        <p class="topbar-trail">NIR CEMETRON <span aria-hidden="true">/</span> <span id="topbarViewName">Dashboard</span></p>
         <h2>Controle Interno de Regulações</h2>
-        <p>Registro, acompanhamento e passagem de plantão do NIR CEMETRON.</p>
+        <p class="topbar-subtitle">Registro, acompanhamento e passagem de plantão.</p>
       </div>
       <div class="topbar-actions">
         <button class="email-notification-button" type="button" data-email-notifications-toggle aria-label="Abrir notificações de e-mail" aria-controls="emailNotificationPopover" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           <span class="email-notification-badge hidden" id="emailNotificationBadge">0</span>
         </button>
-        <div class="shift-chip">
-          <strong>Plantão atual</strong><br>
-          <span id="shiftInfo">Não iniciado</span>
+        <div class="shift-chip none" id="shiftChip">
+          <div id="shiftInfo">Não iniciado</div>
         </div>
         <div class="email-notification-popover hidden" id="emailNotificationPopover" aria-label="Notificações de e-mail">
           <div class="email-notification-popover-header">
@@ -3980,6 +3982,7 @@
 <link rel="stylesheet" href="/assets/email-reader.css">
 <link rel="stylesheet" href="/assets/scir-buttons.css">
 <link rel="stylesheet" href="/assets/scir-theme.css">
+<link rel="stylesheet" href="/assets/scir-header.css">
 <script src="/assets/vendor/scir-mail-vendor.js" defer></script>
 <script src="/assets/email-reader.js" defer></script>
 <script src="/assets/email-inbox.js" defer></script>
@@ -4535,11 +4538,20 @@
     storageNamespaceApplied = true;
   }
 
+  function updateAccountCard(){
+    const name = String(authenticatedUsername || "").trim();
+    const parts = name.replace(/[@].*$/,"").split(/[.\s_-]+/).filter(Boolean);
+    const initials = (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || "?").slice(0,2)).toUpperCase();
+    if($("accountAvatar")) $("accountAvatar").textContent = initials;
+    if($("accountRole")) $("accountRole").textContent = currentUserIsPrimary ? "Login principal" : "Login do plantonista";
+  }
+
   async function activateAuthenticatedApplication(user){
     applyUserDataNamespace(user);
     isAuthenticated = true;
     authenticatedUsername = String(user?.username || "Usuário autorizado");
     if($("authorizedUsername")) $("authorizedUsername").textContent = authenticatedUsername;
+    updateAccountCard();
     if($("loginPassword")) $("loginPassword").value = "";
     if($("loginError")) $("loginError").textContent = "";
     $("loginScreen")?.classList.add("hidden");
@@ -4690,6 +4702,7 @@
 
   function setCurrentViewTitle(button){
     if($("mobilePageTitle")) $("mobilePageTitle").textContent = button?.textContent?.trim() || "Dashboard";
+    if($("topbarViewName")) $("topbarViewName").textContent = button?.querySelector(".nav-label")?.textContent?.trim() || button?.textContent?.trim() || "Dashboard";
   }
 
   initializeSidebar();
@@ -6475,6 +6488,8 @@
     ["status", ...SBAR_RICH_FIELDS].forEach(initRichEditor);
   }
 
+  setInterval(() => { if(state?.shift && !isShiftClosed() && typeof renderShift === "function") renderShift(); }, 60 * 1000);
+
   function renderShift(){
     const closed = isShiftClosed();
 
@@ -6488,11 +6503,26 @@
         ? `<br>Encerrado em: ${escapeHtml(formatDateTime(state.shift.endedAt))}`
         : "";
 
-      $("shiftInfo").innerHTML =
-        `${formatDate(state.shift.date)}<br>${escapeHtml(state.shift.type)}<br>${escapeHtml(state.shift.professional || "Plantonista não informado")}<br>` +
-        `<span class="shift-status ${statusClass}">${getShiftStatus()}</span>${ended}`;
+      const info = regulatorInfoFor({shift:state.shift});
+      const startedMs = new Date(state.shift.startedAt || 0).getTime();
+      const elapsed = !closed && Number.isFinite(startedMs) && startedMs > 0 ? ` · há ${formatMinutesLabel((Date.now() - startedMs) / 60000)}` : "";
+      $("shiftChip")?.classList.remove("open","closed","none");
+      $("shiftChip")?.classList.add(statusClass);
+      $("shiftInfo").innerHTML = `
+        <div class="shift-chip-top">
+          <span class="shift-chip-label">Plantão atual</span>
+          <span class="shift-status ${statusClass}"><span class="shift-status-dot" aria-hidden="true"></span>${closed ? "Encerrado" : "Em andamento"}${elapsed}</span>
+        </div>
+        <div class="shift-chip-person">${uiIcon("user")}<span><strong>${escapeHtml(info.name || "Plantonista não informado")}</strong>${info.crm ? `<small>${escapeHtml(info.crm)}</small>` : ""}</span></div>
+        <div class="shift-chip-meta">
+          <span>${uiIcon("calendar")}${escapeHtml(formatDate(state.shift.date))}</span>
+          <span>${uiIcon("clock")}${escapeHtml(state.shift.type || "")}</span>
+        </div>
+        ${closed && state.shift.endedAt ? `<div class="shift-chip-foot">Encerrado em ${escapeHtml(formatDateTime(state.shift.endedAt))}</div>` : ""}`;
     } else {
-      $("shiftInfo").textContent = "Não iniciado";
+      $("shiftChip")?.classList.remove("open","closed");
+      $("shiftChip")?.classList.add("none");
+      $("shiftInfo").innerHTML = `<div class="shift-chip-top"><span class="shift-chip-label">Plantão atual</span><span class="shift-status none"><span class="shift-status-dot" aria-hidden="true"></span>Não iniciado</span></div><div class="shift-chip-empty">Inicie o plantão abaixo para começar os registros.</div>`;
     }
 
     ["shiftDate","shiftType","professional"].forEach(id => {
