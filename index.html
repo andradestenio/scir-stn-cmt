@@ -1237,7 +1237,7 @@
     .sbar-handoff-since{color:#64748b;font-size:11px;white-space:nowrap}
     @media(max-width:760px){.sbar-meta-cells,.sbar-meta-v2 .sbar-received-from{grid-template-columns:1fr}.sbar-meta-cells .sbar-meta-cell+.sbar-meta-cell,.sbar-handoff-pend{border-left:0;border-top:1px solid #e2e8f0}}
     .sbar-handoff-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:12px;margin-top:14px}
-    .sbar-attention-box{margin:14px 0 4px;border:1px solid #fca5a5;border-radius:14px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
+    .sbar-attention-box{margin:0 0 18px;border:1px solid #fca5a5;border-radius:14px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
     .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
     .sbar-attention-title{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fee2e2;color:#991b1b;font-size:14px;font-weight:800}
     .sbar-attention-box.calm .sbar-attention-title{background:#dcfce7;color:#166534}
@@ -11202,6 +11202,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return ms;
   }
 
+  // Texto completo (sem cortar), ignorando campos vazios como "-" ou "—".
+  function sbarFullText(parts){
+    return (Array.isArray(parts) ? parts : [parts])
+      .map(part => String(part || "").replace(/\s+/g, " ").trim())
+      .filter(part => part && !/^[-–—.·]+$/.test(part))
+      .join(" · ");
+  }
   function sbarShortText(value, size=110){
     const text = String(value || "").replace(/\s+/g," ").trim();
     return text.length > size ? `${text.slice(0,size - 1).trim()}…` : text;
@@ -11221,7 +11228,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         items.push({
           record, patient, kind:isTransfer ? "transfer" : "yellow",
           label:isTransfer ? `Transferência externa aguardando resposta${via}` : "Pendência em aberto",
-          detail:sbarShortText([destination, record.status].filter(Boolean).join(" · ")),
+          detail:sbarFullText([destination, recordStatusDocumentText(record)]),
           waitMinutes, alert:waitMinutes !== null && waitMinutes >= SBAR_ALERT_MINUTES
         });
         return;
@@ -11235,7 +11242,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         items.push({
           record, patient, kind:"blue",
           label:`${what}${date ? ` em ${formatEvaluationDate(date)}` : ""}${time ? ` às ${time}` : ""}`,
-          detail:sbarShortText(isEvaluationRecord(record) ? record.evaluationGuidance : record.examGuidance),
+          detail:sbarFullText(isEvaluationRecord(record) ? record.evaluationGuidance : record.examGuidance),
           waitMinutes:null, alert:false
         });
       }
@@ -11751,7 +11758,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-handoff-main strong{color:#111827;font-size:9px}
   .sbar-handoff-main small{color:#6b7280;font-size:8.2px;overflow-wrap:anywhere}
   .sbar-handoff-since{color:#64748b;font-size:8px;white-space:nowrap}
-  .sbar-attention-box{margin:4px 0 3px;border:1px solid #fca5a5;border-radius:7px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
+  .sbar-attention-box{margin:0 0 6px;border:1px solid #fca5a5;border-radius:8px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
   .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
   .sbar-attention-title{display:flex;align-items:center;gap:5px;padding:3px 8px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:800}
   .sbar-attention-box.calm .sbar-attention-title{background:#dcfce7;color:#166534}
