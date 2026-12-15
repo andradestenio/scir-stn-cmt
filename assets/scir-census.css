@@ -278,3 +278,20 @@
 .onduty-wa svg{width:15px;height:15px}
 .onduty-none{color:#94a3b8;font-size:13px}
 @media(max-width:760px){.onduty-row{grid-template-columns:1fr;gap:4px}}
+/* ───── Origem da escala: link + PDF numa linha alinhada ───── */
+.scale-link-form,.sector-scale-form{display:none}
+.scale-source{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:6px 0 4px}
+.scale-field{display:grid;gap:5px;color:#475569;font-size:12px;font-weight:700}
+.scale-field.grow{flex:1 1 320px;min-width:240px}
+.scale-field.sector{flex:0 1 240px;min-width:180px}
+.scale-field input{box-sizing:border-box;width:100%;height:42px;margin:0;padding:0 12px;font-size:14px}
+.scale-source>.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:42px;min-height:0;margin:0;padding:0 18px;white-space:nowrap}
+.scale-or{align-self:flex-end;height:42px;display:inline-flex;align-items:center;color:#94a3b8;font-size:12.5px;font-weight:600}
+.scale-status-row{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.scale-status-row .nir-scale-status{margin:0;flex:1}
+.scale-remove{flex:none;padding:5px 12px;border:1px solid #f1c4c0;border-radius:999px;background:#fff;color:#b42318;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.scale-remove:hover{background:#fef3f2}
+.nir-scale-panel .nir-scale-status{margin-top:6px}
+@media(max-width:760px){.scale-source>.btn{flex:1}.scale-or{display:none}}
+.scale-source .scale-field{margin:0}
+.scale-source .scale-field input,.scale-source>.btn,.scale-or{height:44px}

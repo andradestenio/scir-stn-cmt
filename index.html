@@ -2971,18 +2971,19 @@
         <div class="dashboard-panel-header">
           <div>
             <h3>Escala NIR</h3>
-            <p>Envie o PDF da escala do mês. O SCIR lê os plantões de cada colega e usa essa lista em “Passagem do plantão para” e em “Plantão recebido de”, já sugerindo quem entra e quem saiu.</p>
-          </div>
-          <div class="actions" style="margin-top:0">
-            <label class="btn btn-primary nir-scale-upload">Enviar PDF da escala<input type="file" id="nirScaleFile" accept="application/pdf,.pdf" hidden></label>
-            <button class="btn btn-secondary" id="nirScaleClear" type="button">Remover escala</button>
+            <p>Cole o link do Google Drive ou envie o PDF da escala do mês. O SCIR lê os plantões de cada colega e usa essa lista em “Passagem do plantão para” e em “Plantão recebido de”, já sugerindo quem entra e quem saiu.</p>
           </div>
         </div>
-        <div class="scale-link-form">
-          <label>Ou cole o link do Google Drive<input type="url" id="nirScaleLink" placeholder="https://drive.google.com/file/d/…" autocomplete="off"></label>
+        <div class="scale-source">
+          <label class="scale-field grow">Link do Google Drive<input type="url" id="nirScaleLink" placeholder="https://drive.google.com/file/d/…" autocomplete="off"></label>
           <button class="btn btn-secondary" type="button" id="nirScaleLinkRead">Ler pelo link</button>
+          <span class="scale-or">ou</span>
+          <label class="btn btn-primary nir-scale-upload">Enviar PDF<input type="file" id="nirScaleFile" accept="application/pdf,.pdf" hidden></label>
         </div>
-        <p class="nir-scale-status" id="nirScaleStatus" role="status" aria-live="polite"></p>
+        <div class="scale-status-row">
+          <p class="nir-scale-status" id="nirScaleStatus" role="status" aria-live="polite"></p>
+          <button class="scale-remove" id="nirScaleClear" type="button">Remover escala</button>
+        </div>
         <div class="nir-scale-table-wrap" id="nirScaleTable"></div>
       </div>
 
@@ -2990,16 +2991,15 @@
         <div class="dashboard-panel-header">
           <div>
             <h3>Escalas de outros setores</h3>
-            <p>Envie o PDF da escala de outro setor (UTI, pronto atendimento, especialidades…) para consultar quem está de plantão. Essas escalas não entram nas listas da passagem de plantão.</p>
+            <p>Cole o link ou envie o PDF da escala de outro setor (UTI, pronto atendimento, especialidades…) para consultar quem está de plantão. Essas escalas não entram nas listas da passagem de plantão.</p>
           </div>
         </div>
-        <div class="sector-scale-form">
-          <label>Setor<input type="text" id="sectorScaleName" placeholder="Ex.: UTI Clínica, Pronto Atendimento, Cardiologia" maxlength="60"></label>
-          <label class="btn btn-primary nir-scale-upload">Enviar PDF da escala<input type="file" id="sectorScaleFile" accept="application/pdf,.pdf" hidden></label>
-        </div>
-        <div class="scale-link-form">
-          <label>Ou cole o link do Google Drive<input type="url" id="sectorScaleLink" placeholder="https://drive.google.com/file/d/…" autocomplete="off"></label>
+        <div class="scale-source">
+          <label class="scale-field sector">Setor<input type="text" id="sectorScaleName" placeholder="Ex.: UTI Geral" maxlength="60"></label>
+          <label class="scale-field grow">Link do Google Drive<input type="url" id="sectorScaleLink" placeholder="https://drive.google.com/file/d/…" autocomplete="off"></label>
           <button class="btn btn-secondary" type="button" id="sectorScaleLinkRead">Ler pelo link</button>
+          <span class="scale-or">ou</span>
+          <label class="btn btn-primary nir-scale-upload">Enviar PDF<input type="file" id="sectorScaleFile" accept="application/pdf,.pdf" hidden></label>
         </div>
         <p class="nir-scale-status" id="sectorScaleStatus" role="status" aria-live="polite"></p>
         <div id="sectorScaleList"></div>
@@ -11513,6 +11513,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const status = $("nirScaleStatus");
     if(!box) return;
     const scale = state.nirScale;
+    $("nirScaleClear")?.classList.toggle("hidden", !scale?.people?.length);
     if(!scale?.people?.length){
       box.innerHTML = "";
       if(status) status.textContent = "Nenhuma escala enviada ainda.";
