@@ -128,7 +128,15 @@
     }finally{
       loading = false; if(button) button.disabled = false;
       const win = window.scirInbox?.shiftWindow?.();
-      if(win) window.scirInbox.record(shiftFilter.call(null, messages.filter(Boolean)).map(m => ({key:keyOf(m), from:m.from, subject:m.subject, receivedAt:m.receivedAt})));
+      if(win){
+        const start = new Date(win.startedAt).getTime();
+        const end = win.active ? Infinity : new Date(win.endedAt || Date.now()).getTime();
+        const inShift = messages.filter(Boolean).filter(m => { const t = new Date(m.receivedAt).getTime(); return Number.isFinite(t) && t >= start && t <= end; });
+        window.scirInbox.record(inShift.map(m => ({key:keyOf(m), from:m.from, subject:m.subject, receivedAt:m.receivedAt,
+          target: source === "browser" ? {zimbraId:m.zimbraId, via:"browser", messageId:m.messageId}
+            : m.uid ? {uid:m.uid, uidValidity:m.uidValidity, messageId:m.messageId}
+            : {zimbraId:m.zimbraId, via:"server", messageId:m.messageId}})));
+      }
       render();
     }
   }
@@ -189,6 +197,7 @@
       const select = event.target.closest(".inbox-status-select");
       if(select){ window.scirInbox?.setStatus(select.dataset.inboxKey, select.value); render(); }
     });
+    document.addEventListener("scir-inbox-changed",render);
     document.addEventListener("scir-email-connector",() => { if(window.scirInbox?.shiftWindow?.()?.active) setTimeout(load, 1500); });
     document.querySelectorAll('nav button[data-view="caixaEntrada"], [data-open-inbox]').forEach(button =>
       button.addEventListener("click",() => {

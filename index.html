@@ -5116,10 +5116,10 @@
   document.addEventListener("click", event => {
     const button = event.target.closest("[data-email-create-record]");
     if(!button) return;
-    const notification = emailNotifications.find(item => item.eventKey === decodeURIComponent(button.dataset.emailCreateRecord));
+    const notification = combinedShiftEmails().find(item => item.eventKey === decodeURIComponent(button.dataset.emailCreateRecord));
     if(!notification) return;
-    window.scirCreateRecordFromEmail({eventKey:notification.eventKey, subject:notification.subject,
-      from:notification.sender, receivedAt:notification.receivedAt});
+    window.scirCreateRecordFromEmail({eventKey:notification.fromInbox ? "" : notification.eventKey, subject:notification.subject,
+      from:notification.sender, receivedAt:notification.receivedAt, ...(notification.fromInbox && notification.target ? {target:notification.target} : {})});
   });
 
   function emailNotificationMarkup(notification){
@@ -5151,8 +5151,15 @@
           </select>
         </label>`
       : "";
+    const inboxTarget = notification.fromInbox
+      ? {...(notification.target || (String(notification.eventKey).startsWith("zimbra:") ? {zimbraId:String(notification.eventKey).slice(7), via:"browser"} : {messageId:notification.eventKey})),
+          subject:notification.subject, from:notification.sender, receivedAt:notification.receivedAt}
+      : null;
+    const openButton = inboxTarget
+      ? `<button class="btn btn-secondary" type="button" data-email-target="${encodeURIComponent(JSON.stringify(inboxTarget))}" data-inbox-read-key="${encodedEventKey}">Abrir e-mail</button>`
+      : `<button class="btn btn-secondary" type="button" data-email-open="${encodedEventKey}">Abrir e-mail</button>`;
     const openAction = encodedEventKey
-      ? `<button class="btn btn-secondary" type="button" data-email-open="${encodedEventKey}">Abrir e-mail</button>${
+      ? `${openButton}${
           currentEmailShiftId() && !notification.respondedAt && !notification.acknowledgedAt
             ? `<button class="btn btn-secondary" type="button" data-email-create-record="${encodedEventKey}" title="Abre o Novo registro já preenchido com os dados deste e-mail">Criar registro</button>`
             : ""}`
@@ -5248,15 +5255,16 @@
 
   function renderEmailNotifications(){
     renderEmailSoundControl();
-    const pendingNotifications = emailNotifications.filter(item => !item.readAt && !item.respondedAt && !item.acknowledgedAt);
-    const readNotifications = emailNotifications.filter(item => item.readAt && !item.respondedAt && !item.acknowledgedAt);
-    const respondedNotifications = emailNotifications.filter(item => item.respondedAt);
-    const acknowledgedNotifications = emailNotifications.filter(item => item.acknowledgedAt && !item.respondedAt);
-    const activeNotifications = emailNotifications.filter(item => !item.respondedAt && !item.acknowledgedAt);
-    const displayedNotifications = emailHistoryMode ? emailNotifications : activeNotifications;
+    const allEmails = combinedShiftEmails();
+    const pendingNotifications = allEmails.filter(item => !item.readAt && !item.respondedAt && !item.acknowledgedAt);
+    const readNotifications = allEmails.filter(item => item.readAt && !item.respondedAt && !item.acknowledgedAt);
+    const respondedNotifications = allEmails.filter(item => item.respondedAt);
+    const acknowledgedNotifications = allEmails.filter(item => item.acknowledgedAt && !item.respondedAt);
+    const activeNotifications = allEmails.filter(item => !item.respondedAt && !item.acknowledgedAt);
+    const displayedNotifications = emailHistoryMode ? allEmails : activeNotifications;
     const unreadCount = emailNotifications.filter(isEmailNotificationUnread).length;
-    const overdueCount = emailNotifications.filter(isEmailOverdue).length;
-    const averageHandled = averageEmailHandledMinutes(emailNotifications);
+    const overdueCount = allEmails.filter(isEmailOverdue).length;
+    const averageHandled = averageEmailHandledMinutes(allEmails);
     ["emailNotificationBadge","emailNotificationBadgeMobile"].forEach(id => {
       const badge = $(id);
       if(!badge) return;
@@ -5288,7 +5296,7 @@
       activeTab.classList.toggle("active", !emailHistoryMode);
     }
     if(historyTab){
-      historyTab.textContent = `Histórico (${emailNotifications.length})`;
+      historyTab.textContent = `Histórico (${allEmails.length})`;
       historyTab.classList.toggle("active", emailHistoryMode);
     }
 
@@ -5508,6 +5516,12 @@
 
   async function updateSingleEmailStatus(eventKey, action, button){
     if(!eventKey || !["pending","read","responded","acknowledged"].includes(action)) return;
+    if(inboxItemKey(eventKey)){
+      window.scirInbox.setStatus(eventKey, action);
+      document.dispatchEvent(new CustomEvent("scir-inbox-changed"));
+      toast({pending:"E-mail alterado para pendente.", read:"E-mail marcado como lido.", responded:"E-mail marcado como respondido.", acknowledged:"Ciência do e-mail registrada."}[action]);
+      return;
+    }
     if(button){
       button.disabled = true;
       if(!button.matches("select")) button.textContent = "Salvando…";
@@ -5767,10 +5781,24 @@
     return Object.values(box.items || {});
   }
 
-  function buildEmailProductivitySummary(notifications=emailNotifications){
+  // Notificações do servidor + e-mails da caixa de entrada do plantão (sem repetir o mesmo e-mail).
+  function sameEmail(a, b){
+    if(a.eventKey && a.eventKey === b.eventKey) return true;
+    const ta = new Date(a.receivedAt).getTime(), tb = new Date(b.receivedAt).getTime();
+    return Boolean(a.subject) && String(a.subject).trim() === String(b.subject || "").trim()
+      && Number.isFinite(ta) && Number.isFinite(tb) && Math.abs(ta - tb) < 3 * 60000;
+  }
+  function combinedShiftEmails(notifications=emailNotifications){
     const base = Array.isArray(notifications) ? notifications : [];
-    const known = new Set(base.map(item => item.eventKey));
-    const items = [...base, ...inboxShiftItems().filter(item => !known.has(item.eventKey))];
+    const extra = inboxShiftItems().filter(item => !base.some(n => sameEmail(n, item))).map(item => ({...item, fromInbox:true}));
+    return [...base, ...extra].sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
+  }
+  function inboxItemKey(eventKey){
+    return state.inboxMail?.shiftId === state.shift?.id && state.inboxMail?.items?.[eventKey] && !emailNotifications.some(n => n.eventKey === eventKey) ? eventKey : null;
+  }
+
+  function buildEmailProductivitySummary(notifications=emailNotifications){
+    const items = combinedShiftEmails(notifications);
     return {
       received:items.length,
       responded:items.filter(item => item.respondedAt).length,
@@ -6813,6 +6841,12 @@
     badge.hidden = !pending;
     badge.title = pending ? `${pending} e-mail(s) novo(s) neste plantão` : "";
   }
+  // O que é marcado na caixa de entrada aparece igual no painel "Notificações de e-mail" do dashboard.
+  function refreshEmailViewsFromInbox(){
+    try{ renderEmailNotifications(); }catch(error){}
+    try{ renderShiftReportTable(); }catch(error){}
+    try{ renderStatistics(); }catch(error){}
+  }
   window.scirInbox = {
     shiftWindow: inboxShiftWindow,
     status: key => state.inboxMail?.shiftId === state.shift?.id ? state.inboxMail?.items?.[key] || null : null,
@@ -6824,11 +6858,12 @@
       (messages || []).forEach(m => {
         const key = m.key;
         if(!key || box.items[key]) return;
-        box.items[key] = {eventKey:key, receivedAt:m.receivedAt, createdAt:m.receivedAt, sender:m.from || "", subject:m.subject || "", readAt:null, acknowledgedAt:null, respondedAt:null};
+        box.items[key] = {eventKey:key, receivedAt:m.receivedAt, createdAt:m.receivedAt, sender:m.from || "", subject:m.subject || "", target:m.target || null, readAt:null, acknowledgedAt:null, respondedAt:null};
         changed = true;
       });
       if(changed) saveState();
       updateInboxBadge();
+      if(changed) refreshEmailViewsFromInbox();
     },
     setStatus(key, action){
       const box = inboxMailBox();
@@ -6842,6 +6877,7 @@
       item.updatedBy = authenticatedUsername || "";
       saveState();
       updateInboxBadge();
+      refreshEmailViewsFromInbox();
       return item;
     },
     overdueMinutes: EMAIL_OVERDUE_MINUTES,
@@ -9953,6 +9989,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       button.disabled = false;
       button.textContent = "Testar e ativar";
     }
+  });
+  document.addEventListener("click", event => {
+    const opener = event.target.closest("[data-inbox-read-key]");
+    if(!opener) return;
+    const key = decodeURIComponent(opener.dataset.inboxReadKey || "");
+    const item = inboxItemKey(key) ? state.inboxMail.items[key] : null;
+    if(item && !item.readAt){ window.scirInbox.setStatus(key, "read"); document.dispatchEvent(new CustomEvent("scir-inbox-changed")); }
   });
   document.addEventListener("click", event => {
     const button = event.target.closest(".email-mark-read-button");

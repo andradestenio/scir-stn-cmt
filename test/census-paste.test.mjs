@@ -75,7 +75,9 @@ test("caixa de entrada do plantão: status por e-mail, aviso no menu e sigla do 
   assert.match(css,/\[data-email-notifications-toggle\]\{display:none!important\}/, "sino sai do topo");
   assert.match(html,/id="navInboxBadge"/);
   assert.match(html,/window\.scirInbox = \{/);
-  assert.match(html,/\.\.\.inboxShiftItems\(\)\.filter/, "produtividade do SBAR inclui a caixa de entrada");
+  assert.match(html,/const items = combinedShiftEmails\(notifications\);/, "produtividade do SBAR inclui a caixa de entrada");
+  assert.match(html,/const allEmails = combinedShiftEmails\(\);/, "painel do dashboard usa os e-mails da caixa de entrada");
+  assert.match(html,/if\(inboxItemKey\(eventKey\)\)\{\s*window\.scirInbox\.setStatus\(eventKey, action\);/, "status marcado no dashboard volta para a caixa de entrada");
   assert.match(inbox,/function shiftFilter\(list\)/);
   assert.match(inbox,/data-inbox-action="acknowledged"/);
   assert.match(inbox,/data-inbox-action="responded"/);
