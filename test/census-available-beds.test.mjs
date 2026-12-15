@@ -6,7 +6,7 @@ const root = new URL("../",import.meta.url);
 const html = fs.readFileSync(new URL("index.html",root),"utf8");
 
 test("censo manual segue o padrão operacional do Hospub",() => {
-  assert.match(html,/class="bed-census-overview-grid"/);
+  assert.match(html,/class="bed-census-overview-grid census3-lists"/);
   assert.match(html,/id="bedCensusInfectologyTitle"><span><i class="census-dot infecto"><\/i>Infectologia/);
   assert.match(html,/id="bedCensusClinicalTitle"><span><i class="census-dot clinica"><\/i>Clínica Médica/);
   assert.match(html,/Leitos disponíveis<\/th><th>Enf\/Leito/);

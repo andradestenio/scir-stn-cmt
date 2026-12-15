@@ -148,3 +148,38 @@
 .bed-census-panel .census-v2-notes .bed-census-observations-result{color:#5b4a1c}
 .bed-census-panel .census-v2-chart{display:flex;flex-direction:column}
 .bed-census-panel .census-v2-chart .census-v2-bars{flex:1;align-content:center;gap:12px}
+
+/* ───── Censo v4: resumo único + lista compacta por setor ───── */
+.census3-top{display:grid;grid-template-columns:minmax(220px,.75fr) minmax(0,2fr);gap:14px;margin-bottom:14px}
+.census3-total{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px 18px;border-radius:14px;background:linear-gradient(150deg,#0f2747,#183a66);color:#fff}
+.census3-total-label{color:#c9d7ea;font-size:12.5px;font-weight:700}
+.census3-total strong{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.census3-split{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;color:#dbe6f4;font-size:12.5px}
+.census3-split span{display:inline-flex;align-items:center;gap:6px}
+.census3-split b{color:#fff;font-size:14px}
+.census3-chart{margin:0}
+.bed-census-panel .census3-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0}
+.census3-list{min-width:0;padding:4px 0 8px;border:1px solid #e3e9f1;border-top:3px solid #14a38b;border-radius:12px;background:#fff}
+.census3-list.clinica{border-top-color:#3b6fd8}
+.census3-list h4{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 16px 8px;color:#0f2747;font-size:13px;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.census3-list h4>span:first-child{display:inline-flex;align-items:center;gap:8px}
+.census3-count{color:#475569;font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none}
+.census3-row{display:grid;grid-template-columns:minmax(120px,1fr) 34px minmax(0,1.4fr);align-items:center;gap:12px;padding:8px 16px;border-top:1px solid #f0f3f7}
+.census3-name{color:#1e293b;font-size:13.5px;font-weight:600}
+.census3-n{color:#0f2747;font-size:16px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.census3-beds{min-width:0}
+.census3-beds .bed-available-list{display:flex!important;flex-wrap:wrap;gap:4px}
+.census3-beds .bed-chip{padding:2px 8px;border:1px solid #d7e0ea;border-radius:6px;background:#f8fafc;color:#0f2747;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.census3-beds .bed-available-list.empty{color:#94a3b8;font-size:12px}
+.census3-none{margin:0;padding:8px 16px 2px;border-top:1px solid #f0f3f7;color:#94a3b8;font-size:12.5px}
+.census3-none span{color:#64748b;font-weight:700}
+.census3-empty{margin:0;padding:12px 16px;color:#64748b;font-size:13px}
+.census3-notes{display:flex;gap:10px;align-items:baseline;margin-top:14px;padding:11px 16px;border:1px solid #f3e2b3;border-radius:12px;background:#fffbef;color:#5b4a1c;font-size:13px}
+.census3-notes.hidden{display:none}
+.census3-notes .bed-census-observation-title{flex:0 0 auto;color:#8a6100;font-weight:800}
+.census3-notes .bed-census-observations-result{min-height:0;margin:0;padding:0;border:0;background:none;color:#5b4a1c}
+@media(max-width:900px){
+  .census3-top,.bed-census-panel .census3-lists{grid-template-columns:1fr}
+  .census3-row{grid-template-columns:minmax(0,1fr) 30px;row-gap:4px}
+  .census3-beds{grid-column:1/-1}
+}

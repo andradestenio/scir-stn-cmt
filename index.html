@@ -2711,54 +2711,37 @@
           </div>
         </div>
 
-        <div class="census-v2-summary">
-          <div class="census-v2-kpis">
-            <div class="census-v2-kpi total"><span>Leitos disponíveis</span><strong id="bedCensusGrandTotalKpi">—</strong><span class="census-kpi-stack" id="bedCensusStack" aria-hidden="true"></span></div>
-            <div class="census-v2-kpi infecto"><span><i class="census-dot infecto"></i>Infectologia</span><strong id="bedCensusInfectologiaKpi">—</strong><span class="census-kpi-foot"><span class="census-kpi-track"><i id="bedCensusInfectoBar"></i></span><small id="bedCensusInfectoShare"></small></span></div>
-            <div class="census-v2-kpi clinica"><span><i class="census-dot clinica"></i>Clínica Médica</span><strong id="bedCensusClinicaKpi">—</strong><span class="census-kpi-foot"><span class="census-kpi-track"><i id="bedCensusClinicaBar"></i></span><small id="bedCensusClinicaShare"></small></span></div>
+        <div class="census3-top">
+          <div class="census3-total">
+            <span class="census3-total-label">Leitos disponíveis</span>
+            <strong id="bedCensusGrandTotal">—</strong>
+            <div class="census3-split">
+              <span><i class="census-dot infecto"></i>Infectologia <b id="bedCensusInfectologiaKpi">—</b></span>
+              <span><i class="census-dot clinica"></i>Clínica Médica <b id="bedCensusClinicaKpi">—</b></span>
+            </div>
           </div>
-          <figure class="census-v2-chart" aria-labelledby="bedCensusChartTitle">
-            <figcaption><strong id="bedCensusChartTitle">Disponíveis por perfil</strong>
+          <figure class="census-v2-chart census3-chart" aria-labelledby="bedCensusChartTitle">
+            <figcaption><strong id="bedCensusChartTitle">Por perfil</strong>
               <span class="census-v2-legend"><span><i class="census-dot infecto"></i>Infectologia</span><span><i class="census-dot clinica"></i>Clínica Médica</span></span>
             </figcaption>
             <div id="bedCensusChart" class="census-v2-bars"></div>
           </figure>
         </div>
 
-        <div class="bed-census-overview-grid">
-          <section class="bed-census-overview-card" aria-labelledby="bedCensusInfectologyTitle">
-            <h4 id="bedCensusInfectologyTitle"><span><i class="census-dot infecto"></i>Infectologia</span><span class="census-card-pill" id="bedCensusInfectologiaPill">—</span></h4>
-            <div class="bed-census-overview-scroll">
-              <table class="bed-census-overview-table">
-                <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
-                <tbody id="bedCensusInfectologiaResult"></tbody>
-                <tfoot><tr><td>Total</td><td id="bedCensusInfectologiaTotal"><span class="hospub-total-number">—</span></td><td></td></tr></tfoot>
-              </table>
-            </div>
+        <div class="bed-census-overview-grid census3-lists">
+          <section class="census3-list infecto" aria-labelledby="bedCensusInfectologyTitle">
+            <h4 id="bedCensusInfectologyTitle"><span><i class="census-dot infecto"></i>Infectologia</span><span class="census3-count" id="bedCensusInfectologiaTotal">—</span></h4>
+            <div class="census3-rows" id="bedCensusInfectologiaResult"></div>
           </section>
-
-          <div class="census-v2-side">
-          <section class="bed-census-overview-card" aria-labelledby="bedCensusClinicalTitle">
-            <h4 id="bedCensusClinicalTitle"><span><i class="census-dot clinica"></i>Clínica Médica</span><span class="census-card-pill" id="bedCensusClinicaPill">—</span></h4>
-            <div class="bed-census-overview-scroll">
-              <table class="bed-census-overview-table">
-                <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
-                <tbody id="bedCensusClinicaResult"></tbody>
-                <tfoot><tr><td>Total</td><td id="bedCensusClinicaTotal"><span class="hospub-total-number">—</span></td><td></td></tr></tfoot>
-              </table>
-            </div>
+          <section class="census3-list clinica" aria-labelledby="bedCensusClinicalTitle">
+            <h4 id="bedCensusClinicalTitle"><span><i class="census-dot clinica"></i>Clínica Médica</span><span class="census3-count" id="bedCensusClinicaTotal">—</span></h4>
+            <div class="census3-rows" id="bedCensusClinicaResult"></div>
           </section>
-            <div class="bed-census-observation-panel census-v2-notes">
-              <div class="bed-census-observation-title"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/> <path d="M2 6h4"/> <path d="M2 10h4"/> <path d="M2 14h4"/> <path d="M2 18h4"/> <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg></span><strong>Observações</strong></div>
-              <div id="bedCensusObservationsResult" class="bed-census-observations-result">Nenhuma observação registrada.</div>
-            </div>
-
-          </div>
         </div>
 
-        <div class="bed-census-overview-footer">
-          <div class="bed-census-grand-total">Total geral de leitos disponíveis <strong id="bedCensusGrandTotal">—</strong></div>
-
+        <div class="census3-notes" id="bedCensusNotesBox">
+          <div class="bed-census-observation-title"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/> <path d="M2 6h4"/> <path d="M2 10h4"/> <path d="M2 14h4"/> <path d="M2 18h4"/> <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg></span><strong>Observações</strong></div>
+          <div id="bedCensusObservationsResult" class="bed-census-observations-result">Nenhuma observação registrada.</div>
         </div>
       </div>
 
@@ -6287,17 +6270,25 @@
     const infectologia = $("bedCensusInfectologiaResult");
     const clinica = $("bedCensusClinicaResult");
 
-    if(infectologia){
-      infectologia.innerHTML = BED_CENSUS_LABELS.infectologia.map(([key,label,icon,iconClass]) =>
-        `<tr class="${String(census.infectologia?.[key] ?? "").trim() === "0" ? "census-row-zero" : ""}"><td><div class="clinic-name-cell"><span class="clinic-icon ${iconClass}" aria-hidden="true">${icon}</span><span class="clinic-name-text">${escapeHtml(label)}</span></div></td>${censusValueCell(census.infectologia?.[key])}${censusAvailableBedsCell(census.infectologia?.[key],census.availableBeds?.infectologia?.[key])}</tr>`
-      ).join("");
-    }
-
-    if(clinica){
-      clinica.innerHTML = BED_CENSUS_LABELS.clinica.map(([key,label,icon,iconClass]) =>
-        `<tr class="${String(census.clinica?.[key] ?? "").trim() === "0" ? "census-row-zero" : ""}"><td><div class="clinic-name-cell"><span class="clinic-icon ${iconClass}" aria-hidden="true">${icon}</span><span class="clinic-name-text">${escapeHtml(label)}</span></div></td>${censusValueCell(census.clinica?.[key])}${censusAvailableBedsCell(census.clinica?.[key],census.availableBeds?.clinica?.[key])}</tr>`
-      ).join("");
-    }
+    // Lista compacta: só setores com vaga (número + leitos); os sem vaga ficam numa linha ao final.
+    const shortSector = label => String(label).replace(/ - Coletivo$/, "").replace(/ - /g, " · ");
+    const censusList = section => {
+      const rows = [], none = [], unknown = [];
+      BED_CENSUS_LABELS[section].forEach(([key, label]) => {
+        const raw = census[section]?.[key];
+        const value = raw === "" || raw === null || raw === undefined ? null : Number(raw);
+        if(value === null || Number.isNaN(value)){ unknown.push(shortSector(label)); return; }
+        if(value <= 0){ none.push(shortSector(label)); return; }
+        const beds = censusAvailableBedsCell(raw, census.availableBeds?.[section]?.[key]).replace(/^<td>|<\/td>$/g, "");
+        rows.push(`<div class="census3-row"><span class="census3-name">${escapeHtml(shortSector(label))}</span><span class="census3-n">${value}</span><span class="census3-beds">${beds}</span></div>`);
+      });
+      if(!rows.length && !none.length) return `<p class="census3-empty">Censo ainda não informado.</p>`;
+      return `${rows.join("") || `<p class="census3-empty">Nenhum leito disponível.</p>`}
+        ${none.length ? `<p class="census3-none"><span>Sem vaga:</span> ${escapeHtml(none.join(", "))}</p>` : ""}
+        ${unknown.length && rows.length + none.length ? `<p class="census3-none"><span>Não informado:</span> ${escapeHtml(unknown.join(", "))}</p>` : ""}`;
+    };
+    if(infectologia) infectologia.innerHTML = censusList("infectologia");
+    if(clinica) clinica.innerHTML = censusList("clinica");
 
     const infectologiaTotal = bedCensusSectionTotal(census,"infectologia");
     const clinicaTotal = bedCensusSectionTotal(census,"clinica");
@@ -6311,6 +6302,9 @@
     if($("bedCensusClinicaKpi")) $("bedCensusClinicaKpi").textContent = clinicaTotal === null ? "—" : String(clinicaTotal);
     if($("bedCensusGrandTotalKpi")) $("bedCensusGrandTotalKpi").textContent = grandTotal === null ? "—" : String(grandTotal);
     const pill = n => n === null ? "—" : `${n} ${n === 1 ? "leito" : "leitos"}`;
+    if($("bedCensusInfectologiaTotal")) $("bedCensusInfectologiaTotal").textContent = pill(infectologiaTotal);
+    if($("bedCensusClinicaTotal")) $("bedCensusClinicaTotal").textContent = pill(clinicaTotal);
+    if($("bedCensusGrandTotal")) $("bedCensusGrandTotal").textContent = grandTotal === null ? "—" : String(grandTotal);
     if($("bedCensusInfectologiaPill")) $("bedCensusInfectologiaPill").textContent = pill(infectologiaTotal);
     if($("bedCensusClinicaPill")) $("bedCensusClinicaPill").textContent = pill(clinicaTotal);
     const shareOf = n => grandTotal ? Math.round((n || 0) / grandTotal * 100) : 0;
@@ -6336,6 +6330,7 @@
 
     if($("bedCensusObservationsResult")){
       $("bedCensusObservationsResult").textContent = census.observations || "Nenhuma observação registrada.";
+      $("bedCensusNotesBox")?.classList.toggle("hidden", !String(census.observations || "").trim());
     }
 
   }
