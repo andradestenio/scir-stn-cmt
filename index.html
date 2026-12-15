@@ -973,6 +973,18 @@
     .request-source-option.na input:checked+span,
     .request-source-tag.na{border-color:#94a3b8;background:#f1f5f9;color:#475569;box-shadow:0 0 0 1px rgba(148,163,184,.12)}
 
+    .shift-extra-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:end}
+    .shift-coverage-fieldset{min-width:0;margin:0;padding:0;border:0}
+    .shift-coverage-fieldset legend{display:block;margin:0 0 7px;color:#374151;font-size:12px;font-weight:700}
+    .shift-coverage-options{display:flex;gap:8px}
+    .shift-coverage-option{position:relative;flex:1;margin:0;cursor:pointer}
+    .shift-coverage-option input{position:absolute;opacity:0;width:1px;height:1px}
+    .shift-coverage-option span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;font-size:13px;font-weight:700;transition:border-color .15s,background .15s,color .15s}
+    .shift-coverage-option input:checked+span{border-color:#0f2747;background:#0f2747;color:#fff}
+    .shift-coverage-option input:focus-visible+span{outline:3px solid rgba(79,142,220,.4);outline-offset:2px}
+    .shift-coverage-option input:disabled+span{opacity:.6;cursor:not-allowed}
+    .shift-swap-field.hidden{display:none}
+    @media(max-width:900px){.shift-extra-grid{grid-template-columns:1fr}}
     .patient-profile-fieldset{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
     .patient-profile-title{display:block;margin:0 0 7px;color:#374151;font-size:12px;font-weight:700}
     .patient-profile-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;max-width:960px}
@@ -2602,9 +2614,27 @@
 <input id="professional" placeholder="Nome e CRM">
           </div>
         </div>
+        <div class="shift-extra-grid">
+          <fieldset class="shift-coverage-fieldset">
+            <legend>Regime do plantão</legend>
+            <div class="shift-coverage-options" role="radiogroup" aria-label="Regime do plantão">
+              <label class="shift-coverage-option"><input type="radio" name="shiftCoverage" value="regular" checked><span>Plantão regular</span></label>
+              <label class="shift-coverage-option"><input type="radio" name="shiftCoverage" value="troca"><span>Troca</span></label>
+            </div>
+          </fieldset>
+          <div class="shift-swap-field hidden" id="shiftSwapField">
+            <label for="shiftSwapWith">Troca com</label>
+            <input id="shiftSwapWith" autocomplete="off" placeholder="Nome do colega da troca">
+          </div>
+          <div>
+            <label for="shiftContact">Contato (WhatsApp)</label>
+            <input id="shiftContact" inputmode="tel" autocomplete="tel" placeholder="(69) 9 9999-9999">
+          </div>
+        </div>
         <div class="actions">
           <button class="btn btn-primary" id="saveShift">Iniciar plantão</button>
           <button class="btn btn-danger" id="closeShift">Encerrar plantão</button>
+          <button class="btn btn-secondary" id="copyShiftGroupMessage" type="button">Copiar mensagem para o grupo</button>
         </div>
         <div id="closedShiftNotice" class="locked-note hidden">
           Este plantão está encerrado. Os registros permanecem disponíveis para consulta e exportação.
@@ -6506,21 +6536,104 @@
     ["status", ...SBAR_RICH_FIELDS].forEach(initRichEditor);
   }
 
-  setInterval(() => { if(state?.shift && !isShiftClosed() && typeof renderShift === "function") renderShift(); }, 60 * 1000);
+  setInterval(() => { if(state?.shift && !isShiftClosed()) renderShiftChip(); }, 60 * 1000);
 
-  function renderShift(){
+  // ───── Mensagem de início de plantão para o grupo do WhatsApp ─────
+  const SHIFT_CONTACT_KEY = "scir-shift-contact";
+
+  function formatPhoneBr(value){
+    const d = String(value || "").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"");
+    if(d.length === 11) return `(${d.slice(0,2)}) ${d[2]} ${d.slice(3,7)}-${d.slice(7)}`;
+    if(d.length === 10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+    return String(value || "").trim();
+  }
+
+  function readShiftHandoffFields(){
+    const coverage = document.querySelector('input[name="shiftCoverage"]:checked')?.value === "troca" ? "troca" : "regular";
+    return {
+      coverage,
+      swapWith: coverage === "troca" ? ($("shiftSwapWith")?.value || "").trim() : "",
+      contact: formatPhoneBr($("shiftContact")?.value || "")
+    };
+  }
+
+  function fillShiftHandoffFields(shift){
+    const coverage = shift?.coverage === "troca" ? "troca" : "regular";
+    document.querySelectorAll('input[name="shiftCoverage"]').forEach(input => { input.checked = input.value === coverage; });
+    if($("shiftSwapWith")) $("shiftSwapWith").value = shift?.swapWith || "";
+    let saved = "";
+    try{ saved = localStorage.getItem(`${SHIFT_CONTACT_KEY}::${authenticatedUsername || ""}`) || ""; }catch{}
+    if($("shiftContact")) $("shiftContact").value = shift?.contact || saved;
+    toggleShiftSwapField();
+  }
+
+  function toggleShiftSwapField(){
+    const troca = document.querySelector('input[name="shiftCoverage"]:checked')?.value === "troca";
+    $("shiftSwapField")?.classList.toggle("hidden", !troca);
+  }
+
+  // "Tarde — 13h00 às 19h00" → "tarde (13h00 – 19h00)"
+  function shiftTurnLabel(type){
+    const text = String(type || "").trim();
+    const match = /^(.+?)\s*[—–-]\s*(\d{1,2}h\d{2})\s*às\s*(\d{1,2}h\d{2})/i.exec(text);
+    if(!match) return text.toLowerCase();
+    const name = match[1].split("/").map(part => part.trim().toLowerCase()).join("/");
+    return `${name} (${match[2]} – ${match[3]})`;
+  }
+
+  function doctorDisplayName(professional){
+    const name = regulatorInfoFor({shift:{professional}}).name || String(professional || "").trim();
+    return /^dra?\.?\s/i.test(name) ? name : `Dr. ${name}`;
+  }
+
+  function buildShiftGroupMessage(){
+    const date = $("shiftDate")?.value || state.shift?.date || "";
+    const type = $("shiftType")?.value || state.shift?.type || "";
+    const professional = ($("professional")?.value || state.shift?.professional || "").trim();
+    const {coverage, swapWith, contact} = readShiftHandoffFields();
+    const lines = [
+      "📋 *NIR CEMETRON*",
+      "",
+      `📅 Data: ${date ? formatDate(date) : "—"} – Turno(s): ${shiftTurnLabel(type)}`,
+      "",
+      `👨🏻‍⚕️ Médico plantonista: ${professional ? doctorDisplayName(professional) : "—"}`
+    ];
+    if(contact) lines.push(`📱 Contato: ${contact}`);
+    if(coverage === "troca" && swapWith) lines.push(`🔄 Troca de plantão com: ${swapWith}`);
+    return lines.join("\n");
+  }
+
+  document.querySelectorAll('input[name="shiftCoverage"]').forEach(input => input.addEventListener("change", () => {
+    toggleShiftSwapField();
+    if(input.value === "troca" && input.checked) $("shiftSwapWith")?.focus();
+  }));
+  $("shiftContact")?.addEventListener("blur", () => {
+    const formatted = formatPhoneBr($("shiftContact").value);
+    $("shiftContact").value = formatted;
+    try{ if(formatted) localStorage.setItem(`${SHIFT_CONTACT_KEY}::${authenticatedUsername || ""}`, formatted); }catch{}
+  });
+  $("copyShiftGroupMessage")?.addEventListener("click", async () => {
+    if(!($("professional")?.value || state.shift?.professional)){
+      alert("Informe o plantonista antes de copiar a mensagem.");
+      return;
+    }
+    const {coverage, swapWith} = readShiftHandoffFields();
+    if(coverage === "troca" && !swapWith){
+      alert("Informe com quem foi feita a troca.");
+      $("shiftSwapWith")?.focus();
+      return;
+    }
+    const contact = formatPhoneBr($("shiftContact")?.value || "");
+    try{ if(contact) localStorage.setItem(`${SHIFT_CONTACT_KEY}::${authenticatedUsername || ""}`, contact); }catch{}
+    const copied = await copyTextWithFallback(buildShiftGroupMessage());
+    if(copied) toast("Mensagem copiada. É só colar no grupo do WhatsApp.");
+    else window.prompt("Copie a mensagem abaixo:", buildShiftGroupMessage());
+  });
+
+  function renderShiftChip(){
     const closed = isShiftClosed();
-
     if(state.shift){
-      $("shiftDate").value = state.shift.date || "";
-      $("shiftType").value = state.shift.type || $("shiftType").value;
-      $("professional").value = state.shift.professional || "";
-
       const statusClass = closed ? "closed" : "open";
-      const ended = closed && state.shift.endedAt
-        ? `<br>Encerrado em: ${escapeHtml(formatDateTime(state.shift.endedAt))}`
-        : "";
-
       const info = regulatorInfoFor({shift:state.shift});
       const startedMs = new Date(state.shift.startedAt || 0).getTime();
       const elapsed = !closed && Number.isFinite(startedMs) && startedMs > 0 ? ` · há ${formatMinutesLabel((Date.now() - startedMs) / 60000)}` : "";
@@ -6542,10 +6655,31 @@
       $("shiftChip")?.classList.add("none");
       $("shiftInfo").innerHTML = `<div class="shift-chip-top"><span class="shift-chip-label">Plantão atual</span><span class="shift-status none"><span class="shift-status-dot" aria-hidden="true"></span>Não iniciado</span></div><div class="shift-chip-empty">Inicie o plantão abaixo para começar os registros.</div>`;
     }
+  }
 
-    ["shiftDate","shiftType","professional"].forEach(id => {
-      $(id).disabled = closed;
+  function renderShift(){
+    const closed = isShiftClosed();
+
+    if(state.shift){
+      $("shiftDate").value = state.shift.date || "";
+      $("shiftType").value = state.shift.type || $("shiftType").value;
+      $("professional").value = state.shift.professional || "";
+
+      const statusClass = closed ? "closed" : "open";
+      const ended = closed && state.shift.endedAt
+        ? `<br>Encerrado em: ${escapeHtml(formatDateTime(state.shift.endedAt))}`
+        : "";
+
+      renderShiftChip();
+    } else {
+      renderShiftChip();
+    }
+
+    ["shiftDate","shiftType","professional","shiftSwapWith","shiftContact"].forEach(id => {
+      if($(id)) $(id).disabled = closed;
     });
+    document.querySelectorAll('input[name="shiftCoverage"]').forEach(input => { input.disabled = closed; });
+    fillShiftHandoffFields(state.shift);
 
     $("saveShift").textContent = closed ? "Iniciar novo plantão" : "Iniciar plantão";
     $("closeShift").disabled = !state.shift || closed;
@@ -9324,6 +9458,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const type = $("shiftType").value;
     const professional = $("professional").value.trim();
     const startingNewShift = !state.shift || isShiftClosed();
+    const handoff = readShiftHandoffFields();
+    if(handoff.coverage === "troca" && !handoff.swapWith){
+      alert("Informe com quem foi feita a troca.");
+      $("shiftSwapWith")?.focus();
+      return;
+    }
 
     if(!date || !professional){
       alert("Informe a data e o plantonista.");
@@ -9340,6 +9480,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         date,
         type,
         professional,
+        ...handoff,
         status: "EM ANDAMENTO",
         startedAt: new Date().toISOString(),
         endedAt: null
@@ -9366,6 +9507,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         date,
         type,
         professional,
+        ...handoff,
         status: "EM ANDAMENTO",
         startedAt: state.shift?.startedAt || new Date().toISOString(),
         endedAt: null

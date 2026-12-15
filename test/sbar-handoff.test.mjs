@@ -64,3 +64,21 @@ test("cabeçalho: cartão do plantão com status e conta na barra lateral", () =
   assert.match(html,/id="accountAvatar"/);
   assert.match(html,/<link rel="stylesheet" href="\/assets\/scir-header\.css">/);
 });
+
+test("mensagem de início de plantão para o grupo, com regime regular ou troca", () => {
+  assert.match(html,/id="copyShiftGroupMessage"/);
+  assert.match(html,/name="shiftCoverage" value="regular" checked/);
+  assert.match(html,/name="shiftCoverage" value="troca"/);
+  assert.match(html,/id="shiftSwapWith"/);
+  assert.match(html,/id="shiftContact"/);
+  assert.match(html,/"📋 \*NIR CEMETRON\*"/);
+  assert.match(html,/📅 Data: \$\{date \? formatDate\(date\) : "—"\} – Turno\(s\): \$\{shiftTurnLabel\(type\)\}/);
+  assert.match(html,/🔄 Troca de plantão com: \$\{swapWith\}/);
+  const src = html.slice(html.indexOf("  function formatPhoneBr(value){"), html.indexOf("  function readShiftHandoffFields(){"));
+  const turnSrc = html.slice(html.indexOf("  function shiftTurnLabel(type){"), html.indexOf("  function doctorDisplayName(professional){"));
+  const fn = new Function(`${src} ${turnSrc}; return {formatPhoneBr, shiftTurnLabel};`)();
+  assert.equal(fn.formatPhoneBr("69999663831"), "(69) 9 9966-3831");
+  assert.equal(fn.shiftTurnLabel("Tarde — 13h00 às 19h00"), "tarde (13h00 – 19h00)");
+  assert.equal(fn.shiftTurnLabel("Tarde/Noite — 13h00 às 07h00"), "tarde/noite (13h00 – 07h00)");
+  assert.match(html,/setInterval\(\(\) => \{ if\(state\?\.shift && !isShiftClosed\(\)\) renderShiftChip\(\); \}, 60 \* 1000\);/, "o relógio do cartão não redesenha o formulário");
+});
