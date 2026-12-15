@@ -84,3 +84,12 @@
 .census-paste-notes{display:flex;gap:8px;margin-top:10px;padding:9px 11px;border-radius:9px;background:#f1f5f9;color:#334155;font-size:12.5px}
 .census-paste-notes p{margin:2px 0 0}
 .census-paste-notes .ui-icon{flex:0 0 auto;margin-top:2px}
+/* Colunas com altura natural; Observações ocupa o espaço abaixo da Clínica Médica */
+.bed-census-panel .bed-census-overview-grid{align-items:start}
+.census-v2-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.census-v2-side .bed-census-overview-card{height:auto}
+.census-v2-side .census-v2-notes{margin:0!important;flex:1}
+.bed-census-panel .bed-census-overview-grid>.bed-census-overview-card{align-self:start}
+.bed-census-panel .bed-census-overview-grid>.census-v2-side{align-self:stretch}
+.bed-census-panel .bed-census-overview-footer{display:none!important}
+.bed-census-panel .bed-census-overview-grid{margin-bottom:0}
