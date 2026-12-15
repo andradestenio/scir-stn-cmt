@@ -14,6 +14,14 @@
   let controller, currentTarget, detail, focusBefore, mode = "server", localFiles = [];
   const urls = new Set(), cache = new Map();
   const esc = value => String(value ?? "").replace(/[&<>"']/g,c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  // Tipos que o navegador mostra com segurança numa nova aba (sem executar nada): PDF, imagens e texto.
+  const VIEWABLE = {pdf:"application/pdf", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", gif:"image/gif", webp:"image/webp", bmp:"image/bmp", txt:"text/plain"};
+  function viewableType(a){
+    const type = String(a?.contentType || "").toLowerCase().split(";")[0].trim();
+    if(Object.values(VIEWABLE).includes(type)) return type;
+    const ext = /\.([a-z0-9]+)$/i.exec(String(a?.filename || ""))?.[1]?.toLowerCase();
+    return ext && VIEWABLE[ext] ? VIEWABLE[ext] : "";
+  }
   const sizeLabel = size => size < 1024 ? `${size} B` : size < 1048576 ? `${(size/1024).toFixed(1)} KB` : `${(size/1048576).toFixed(1)} MB`;
 
   // ───── Ponte com o conector do Chrome ─────
@@ -136,7 +144,7 @@
   function sourceNote(text){const node = dialog.querySelector("#readerSource");if(node){node.textContent = text;node.hidden = !text;}}
   function render(){
     const d = detail;
-    dialog.querySelector("#readerContent").innerHTML = `<section class="reader-meta"><h3>${esc(d.subject)}</h3><dl><dt>De</dt><dd>${esc(d.from)}</dd><dt>Para</dt><dd>${esc(d.to || "Não informado")}</dd>${d.cc ? `<dt>Cópia</dt><dd>${esc(d.cc)}</dd>`:""}<dt>Recebido</dt><dd>${esc(new Date(d.receivedAt).toLocaleString("pt-BR",{timeZone:"America/Porto_Velho"}))}</dd></dl></section><div class="reader-tabs"><button type="button" data-reader-mode="html" aria-pressed="${Boolean(d.html)}" ${d.html ? "":"disabled"}>Formatado</button><button type="button" data-reader-mode="text" aria-pressed="${!d.html}">Texto</button><button type="button" data-reader-copy>Copiar texto</button>${typeof window.scirCreateRecordFromEmail === "function" ? '<button type="button" data-reader-create-record>Criar registro</button>' : ""}</div><div class="reader-reply-actions"><button type="button" class="reader-reply-btn" data-reader-compose="reply">Responder</button><button type="button" class="reader-reply-btn" data-reader-compose="replyAll">Responder a todos</button><button type="button" class="reader-reply-btn" data-reader-compose="forward">Encaminhar</button></div><div class="reader-body"><iframe title="Texto formatado do e-mail" sandbox referrerpolicy="no-referrer" ${d.html ? "":"hidden"}></iframe><pre ${d.html ? "hidden":""}></pre></div><section class="reader-attachments"><h3>Anexos (${d.attachments.length})</h3><div class="reader-files">${d.attachments.map(a => `<article class="reader-file"><strong>${esc(a.filename)}</strong><small>${esc(sizeLabel(a.size))} · ${esc(a.contentType)}</small><div class="reader-file-actions">${/^(application\/pdf|image\/(png|jpeg|gif|webp))$/.test(a.contentType) ? `<button type="button" data-reader-file="${a.id}" data-reader-action="preview">Visualizar</button>`:""}<button type="button" data-reader-file="${a.id}" data-reader-action="download">Baixar</button></div></article>`).join("") || "<p>Esta mensagem não contém anexos.</p>"}</div></section><section class="reader-preview" hidden></section>`;
+    dialog.querySelector("#readerContent").innerHTML = `<section class="reader-meta"><h3>${esc(d.subject)}</h3><dl><dt>De</dt><dd>${esc(d.from)}</dd><dt>Para</dt><dd>${esc(d.to || "Não informado")}</dd>${d.cc ? `<dt>Cópia</dt><dd>${esc(d.cc)}</dd>`:""}<dt>Recebido</dt><dd>${esc(new Date(d.receivedAt).toLocaleString("pt-BR",{timeZone:"America/Porto_Velho"}))}</dd></dl></section><div class="reader-tabs"><button type="button" data-reader-mode="html" aria-pressed="${Boolean(d.html)}" ${d.html ? "":"disabled"}>Formatado</button><button type="button" data-reader-mode="text" aria-pressed="${!d.html}">Texto</button><button type="button" data-reader-copy>Copiar texto</button>${typeof window.scirCreateRecordFromEmail === "function" ? '<button type="button" data-reader-create-record>Criar registro</button>' : ""}</div><div class="reader-reply-actions"><button type="button" class="reader-reply-btn" data-reader-compose="reply">Responder</button><button type="button" class="reader-reply-btn" data-reader-compose="replyAll">Responder a todos</button><button type="button" class="reader-reply-btn" data-reader-compose="forward">Encaminhar</button></div><div class="reader-body"><iframe title="Texto formatado do e-mail" sandbox referrerpolicy="no-referrer" ${d.html ? "":"hidden"}></iframe><pre ${d.html ? "hidden":""}></pre></div><section class="reader-attachments"><h3>Anexos (${d.attachments.length})</h3><div class="reader-files">${d.attachments.map(a => `<article class="reader-file"><strong>${esc(a.filename)}</strong><small>${esc(sizeLabel(a.size))} · ${esc(a.contentType)}</small><div class="reader-file-actions">${viewableType(a) ? `<button type="button" class="reader-file-open" data-reader-file="${a.id}" data-reader-action="open">Abrir</button>`:""}<button type="button" data-reader-file="${a.id}" data-reader-action="download">Baixar</button></div></article>`).join("") || "<p>Esta mensagem não contém anexos.</p>"}</div></section><section class="reader-preview" hidden></section>`;
     dialog.querySelector("pre").textContent = d.text || "Mensagem sem versão em texto. Consulte a visualização formatada.";
     dialog.querySelector(".reader-body iframe").srcdoc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; form-action 'none'; base-uri 'none'"><style>body{font:16px/1.6 system-ui;color:#183454;padding:12px;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%;display:block;overflow-x:auto}td,th{padding:6px;border:1px solid #dce5ef}pre{white-space:pre-wrap}blockquote{margin:12px 0;padding-left:14px;border-left:3px solid #cbd8e8}</style></head><body>${d.html || ""}</body></html>`;
     status("");
@@ -179,9 +187,9 @@
   }
   window.scirOpenEmail = open;
 
-  async function file(id,action,button){
+  async function file(id,action,button,openTab=null){
     const attachment = detail?.attachments.find(item => item.id === id);
-    if(!attachment) return;
+    if(!attachment){ if(openTab && !openTab.closed) openTab.close(); return; }
     const signal = controller.signal;
     button.disabled = true;
     try{
@@ -202,6 +210,15 @@
         if(signal.aborted)return;
       }
       cache.set(id,blob);
+      if(action === "open"){
+        const viewBlob = new Blob([blob],{type:viewableType(attachment) || "application/octet-stream"});
+        const viewUrl = URL.createObjectURL(viewBlob);
+        setTimeout(() => URL.revokeObjectURL(viewUrl), 10 * 60 * 1000);
+        if(openTab && !openTab.closed){ try{ openTab.opener = null; }catch{} openTab.location.href = viewUrl; }
+        else window.open(viewUrl, "_blank");
+        status("");
+        return;
+      }
       const url = URL.createObjectURL(blob);urls.add(url);
       if(action === "preview"){
         const preview = dialog.querySelector(".reader-preview");preview.replaceChildren();preview.hidden=false;
@@ -215,7 +232,7 @@
         const link=document.createElement("a");link.href=url;link.download=attachment.filename;dialog.append(link);link.click();link.remove();
       }
       status("");
-    }catch(error){if(!signal.aborted)status(error.message || "Falha ao carregar o anexo.");}
+    }catch(error){if(openTab && !openTab.closed) openTab.close(); if(!signal.aborted)status(error.message || "Falha ao carregar o anexo.");}
     finally{button.disabled=false;}
   }
   document.addEventListener("click",event => {
@@ -247,7 +264,12 @@
       dialog.querySelector(".reader-body iframe").hidden=!html;dialog.querySelector("pre").hidden=html;
       dialog.querySelectorAll("[data-reader-mode]").forEach(b => b.setAttribute("aria-pressed",String(b===button)));
     }
-    if(button.hasAttribute("data-reader-file"))file(Number(button.dataset.readerFile),button.dataset.readerAction,button);
+    if(button.hasAttribute("data-reader-file")){
+      // A nova aba é aberta já no clique (senão o navegador bloqueia como pop-up) e recebe o arquivo quando carregar.
+      const tab = button.dataset.readerAction === "open" ? window.open("", "_blank") : null;
+      if(tab){ try{ tab.document.title = "Abrindo anexo…"; tab.document.body.style.cssText = "font:16px system-ui;padding:24px;color:#183454"; tab.document.body.textContent = "Abrindo anexo…"; }catch{} }
+      file(Number(button.dataset.readerFile),button.dataset.readerAction,button,tab);
+    }
   });
 
   // ───── Responder / Responder a todos / Encaminhar ─────

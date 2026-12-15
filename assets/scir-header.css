@@ -132,3 +132,10 @@
 .inbox-exclude{display:inline-grid!important;place-items:center;width:30px;height:30px;min-height:30px!important;padding:0!important;border:1px solid #e2e8f0!important;border-radius:8px!important;background:#fff!important;color:#94a3b8!important;cursor:pointer}
 .inbox-exclude:hover{border-color:#fca5a5!important;background:#fef2f2!important;color:#b91c1c!important}
 .inbox-exclude .ui-icon{width:15px;height:15px}
+/* Resumo de e-mails do plantão (antes no dashboard) */
+.inbox-summary{display:grid;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc}
+.inbox-summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inbox-summary-head strong{color:#0f2747;font-size:13.5px}
+.inbox-summary .inbox-summary-config{min-height:32px;padding:5px 12px;font-size:12.5px}
+.inbox-summary .email-status-summary{margin:0}
+.inbox-summary .email-integration-status{margin:0}

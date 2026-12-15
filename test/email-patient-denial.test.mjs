@@ -49,3 +49,14 @@ test("e-mail marcado com X (fora do plantão) ou recebido fora do horário não 
   assert.match(inbox, /data-inbox-action="excluded" title="Fora do meu plantão: não contar no resumo"/);
   assert.match(inbox, /Fora do plantão · não conta no resumo/);
 });
+
+test("resumo de e-mails fica na Caixa de entrada (não no dashboard) e anexos têm botão Abrir", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const dash = html.slice(html.indexOf('<section id="dashboard"'), html.indexOf('</section>', html.indexOf('<section id="dashboard"')));
+  assert.doesNotMatch(dash, /id="emailStatusSummary"/);
+  const inbox = html.slice(html.indexOf('<section id="caixaEntrada"'), html.indexOf('</section>', html.indexOf('<section id="caixaEntrada"')));
+  assert.match(inbox, /id="emailStatusSummary"/);
+  const reader = fs.readFileSync(new URL("../assets/email-reader.js", import.meta.url), "utf8");
+  assert.match(reader, /data-reader-action="open">Abrir<\/button>/);
+  assert.doesNotMatch(reader.slice(reader.indexOf("const VIEWABLE"), reader.indexOf("function viewableType")), /html|svg/i, "nunca abre HTML/SVG de anexo na página");
+});
