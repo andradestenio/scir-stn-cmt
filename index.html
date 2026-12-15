@@ -10838,6 +10838,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return;
     }
 
+    stampSbarHandoff();
     state.sbar = readCurrentSbarFields();
     await loadEmailNotifications({announce:false});
     state.shift.status = "ENCERRADO";
@@ -11037,6 +11038,22 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   });
   $("vacancies")?.addEventListener("input", () => { sbarVacanciesFromCensus = false; });
 
+  // Ao salvar/gerar o SBAR (e ao encerrar o plantão), a passagem registra a data e a hora desse momento.
+  function stampSbarHandoff(){
+    const now = new Date();
+    const date = now.toLocaleDateString("pt-BR");
+    const time = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    if($("sbarReceivedTime")) $("sbarReceivedTime").value = time;
+    state.sbar = state.sbar || {};
+    state.sbar.receivedTime = time;
+    state.sbar.receivedDate = date;
+  }
+  function sbarHandoffWhen(sbar){
+    const time = String(sbar?.receivedTime || "").trim();
+    const date = String(sbar?.receivedDate || "").trim();
+    return time ? `${date ? `em ${date} ` : ""}às ${time}` : "";
+  }
+
   function readCurrentSbarFields(){
     SBAR_RICH_FIELDS.forEach(syncRichSource);
     return {
@@ -11053,6 +11070,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       inheritedPendings: ($("sbarInheritedPendings")?.value || "").trim(),
       handoffLoaded: Boolean(state.sbar?.handoffLoaded),
       receivedTime: $("sbarReceivedTime")?.value || "",
+      receivedDate: state.sbar?.receivedDate || "",
       richHtml: Object.fromEntries(SBAR_RICH_FIELDS.map(field => [field, getRichEditorHtml(field)])),
       vacanciesFromCensus: sbarVacanciesFromCensus
     };
@@ -11300,8 +11318,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarHandoffMarkup(reportState){
     const name = String(reportState.sbar?.receivedBy || "").trim();
     const time = String(reportState.sbar?.receivedTime || "").trim();
+    const date = String(reportState.sbar?.receivedDate || "").trim();
     return `<div class="sbar-handoff"><strong>Passagem do plantão para:</strong>
       <span class="sbar-handoff-name${name ? "" : " blank"}">${escapeHtml(name)}</span>
+      ${date ? `<strong>em</strong><span class="sbar-handoff-time">${escapeHtml(date)}</span>` : ""}
       <strong>às</strong><span class="sbar-handoff-time${time ? "" : " blank"}">${escapeHtml(time)}</span></div>`;
   }
 
@@ -11335,7 +11355,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     lines.push("");
     lines.push(census ? `*Vagas (censo):* ${census.total} leitos · UTI ${census.uti}` : `*Vagas:* ${sbarShortText(reportState.sbar?.vacancies || "não informado",120)}`);
     if(reportState.sbar?.operationalStatus) lines.push(`*Status operacional:* ${reportState.sbar.operationalStatus}`);
-    if(reportState.sbar?.receivedBy) lines.push(`*Passagem do plantão para:* ${reportState.sbar.receivedBy}${reportState.sbar.receivedTime ? ` às ${reportState.sbar.receivedTime}` : ""}`);
+    if(reportState.sbar?.receivedBy) lines.push(`*Passagem do plantão para:* ${reportState.sbar.receivedBy}${sbarHandoffWhen(reportState.sbar) ? ` ${sbarHandoffWhen(reportState.sbar)}` : ""}`);
     return lines.join("\n");
   }
 
@@ -11415,7 +11435,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       "",
       "ENCERRAMENTO DO PLANTÃO",
       SBAR_CLOSING_TEXT,
-      `PASSAGEM DO PLANTÃO PARA: ${reportState.sbar.receivedBy || "________________________"} ÀS ${reportState.sbar.receivedTime || "____:____"}`,
+      `PASSAGEM DO PLANTÃO PARA: ${reportState.sbar.receivedBy || "________________________"} ${reportState.sbar.receivedTime ? sbarHandoffWhen(reportState.sbar).toUpperCase() : "ÀS ____:____"}`,
       "",
       regulator.name,
       regulator.crm ? `Médico Regulador | ${regulator.crm}` : "Médico Regulador",
@@ -11532,6 +11552,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
 
   $("generateSbar").addEventListener("click", () => {
+    stampSbarHandoff();
     state.sbar = readCurrentSbarFields();
     saveState();
     const report = buildSbarReport(state, {vacanciesFromCensus:sbarVacanciesFromCensus});

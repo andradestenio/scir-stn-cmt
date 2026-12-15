@@ -107,3 +107,10 @@ test("Configurações: dados do plantonista do login preenchem plantão e mensag
   assert.match(html,/\$\{profile\.name\} \| CRM\/\$\{profile\.crmUf \|\| "RO"\} \$\{profile\.crm\}/);
   assert.match(html,/shift\?\.contact \|\| userProfile\(\)\.contact/);
 });
+
+test("passagem do plantão registra data e hora de quando o SBAR é salvo", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /\$\("generateSbar"\)\.addEventListener\("click", \(\) => \{\s*stampSbarHandoff\(\);/);
+  assert.match(html, /stampSbarHandoff\(\);\s*state\.sbar = readCurrentSbarFields\(\);\s*await loadEmailNotifications/);
+  assert.match(html, /<strong>em<\/strong><span class="sbar-handoff-time">/);
+});
