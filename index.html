@@ -11673,7 +11673,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const key = inheritedKey(line);
       return `<div class="handoff-dash-row is-${status}">${sbarInheritedRow(line)}<div class="handoff-dash-tags" role="group" aria-label="Situação">${Object.entries(INHERITED_STATUS).map(([value, label]) =>
         `<button type="button" class="handoff-dash-tag ${value}${value === status ? " active" : ""}" data-handoff-key="${escapeHtml(key)}" data-handoff-status="${value}" aria-pressed="${value === status}"${locked ? " disabled" : ""}>${label}</button>`).join("")}</div>
-        <label class="handoff-dash-note"><span>Como foi resolvido</span><input type="text" data-handoff-note="${escapeHtml(key)}" value="${escapeHtml(inheritedNoteOf(sbar, line))}" placeholder="${status === "solucionada" ? "Ex.: Vaga liberada na UTI clínica às 14h, paciente admitido" : "Ex.: Reavaliar às 16h com o HBAP / aguardando retorno"}" maxlength="300"${locked ? " disabled" : ""}></label></div>`;
+        <label class="handoff-dash-note"><span>Status</span><input type="text" data-handoff-note="${escapeHtml(key)}" value="${escapeHtml(inheritedNoteOf(sbar, line))}" placeholder="${status === "solucionada" ? "Ex.: Vaga liberada na UTI clínica às 14h, paciente admitido" : "Ex.: Reavaliar às 16h com o HBAP / aguardando retorno"}" maxlength="300"${locked ? " disabled" : ""}></label></div>`;
     }).join("") : "";
     const counts = Object.keys(INHERITED_STATUS).map(value => [value, inherited.lines.filter(line => inheritedStatusOf(sbar, line) === value).length]);
     box.innerHTML = `<div class="handoff-dash-head">
