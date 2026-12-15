@@ -7645,6 +7645,12 @@
   // Lista de leitos do censo para o campo "Leito" (só o número; sigla do setor como dica).
   let authorizationBedChoices = [];
   const censusBedChoiceValue = o => o.generic ? censusSectorShort(o) : o.bed;
+  // Origem do leito por extenso para a lista da autorização (ex.: "Infectologia · Isolamento TB").
+  function censusBedOrigin(bed){
+    const section = bed.section === "infectologia" ? "Infectologia" : bed.section === "clinica" ? "Clínica Médica" : "";
+    const label = censusSectorLabel(bed.section, bed.key).replace(/ - Coletivo$/, "").replace(/^Isolamento - TB$/, "Isolamento TB").replace(/ - /g, " ");
+    return [section, label].filter(Boolean).join(" · ");
+  }
   function renderAuthorizationCensusBeds(current=null){
     const list = $("authorizationBedList");
     if(!list) return;
@@ -7653,7 +7659,7 @@
     authorizationBedChoices = all;
     list.innerHTML = all.map(o => {
       const value = censusBedChoiceValue(o);
-      const hint = o.generic ? `${o.label.replace(/ - Coletivo$/,"")} · sem número${o.count ? ` (${o.count} ${o.count > 1 ? "disponíveis" : "disponível"})` : ""}` : censusSectorShort(o);
+      const hint = `${censusBedOrigin(o)}${o.generic ? ` · sem número${o.count ? ` (${o.count} ${o.count > 1 ? "disponíveis" : "disponível"})` : ""}` : ""}`;
       return `<option value="${escapeHtml(value)}" label="${escapeHtml(hint)}"></option>`;
     }).join("");
     if($("authorizationCensusBedHint")) $("authorizationCensusBedHint").textContent = !all.length
