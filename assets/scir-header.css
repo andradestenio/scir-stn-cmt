@@ -110,3 +110,18 @@
   .inbox-action{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 10px;border:1px solid #dbe3ec;border-radius:8px;background:#fff;color:#0f2747;font-size:12px;font-weight:700;cursor:pointer}
   .inbox-action:hover{background:#f1f5fb}
   .inbox-status-select{width:auto!important;min-height:30px!important;padding:3px 28px 3px 8px!important;font-size:12px!important;border-radius:8px!important}
+/* Conversas na caixa de entrada */
+.inbox-thread{border:1px solid #dbe4ef;border-radius:12px;background:#fff;overflow:hidden}
+.inbox-thread.status-pending{border-left:4px solid #e11d48}
+.inbox-thread.status-read{border-left:4px solid #94a3b8}
+.inbox-thread.status-acknowledged{border-left:4px solid #8b5cf6}
+.inbox-thread.status-responded{border-left:4px solid #16a34a}
+.inbox-thread-head{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;width:100%;padding:12px 14px;cursor:pointer}
+.inbox-thread-head:focus-visible{outline:3px solid rgba(79,142,220,.4);outline-offset:-3px}
+.inbox-thread-head .inbox-preview{grid-column:1/-1}
+.inbox-thread.status-pending .inbox-subject{font-weight:800}
+.inbox-thread-count{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:#e8eef7;color:#1e3a5f;font-size:11.5px;font-weight:800;vertical-align:1px}
+.inbox-thread-new{color:#be123c}
+.inbox-thread-chevron{margin-left:8px;color:#64748b;font-size:10px}
+.inbox-thread-messages{display:grid;gap:8px;padding:0 10px 10px 22px;border-top:1px dashed #e2e8f0;background:#f8fafc}
+.inbox-thread-messages .inbox-item{margin-top:8px}

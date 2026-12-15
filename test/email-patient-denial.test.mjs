@@ -30,3 +30,11 @@ test("criar registro a partir do e-mail usa o nome do assunto; negativa com moti
   assert.match(html, /denialReasons: \$\("module"\)\.value === "red" \? selectedDenialReasons\(\) : \[\],/);
   assert.match(html, /Motivo da negativa: \$\{denialReasonText\(record\)\}/);
 });
+
+test("caixa de entrada agrupa respostas/encaminhamentos em conversas e menu tem Novo registro antes da Caixa de entrada", () => {
+  const inbox = fs.readFileSync(new URL("../assets/email-inbox.js", import.meta.url), "utf8");
+  assert.match(inbox, /function threadKey\(subject\)/);
+  assert.match(inbox, /items\.length === 1 \? itemMarkup\(items\[0\]\) : threadMarkup\(key, items\)/);
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.indexOf('<button data-view="registros">') < html.indexOf('<button data-view="caixaEntrada">'));
+});

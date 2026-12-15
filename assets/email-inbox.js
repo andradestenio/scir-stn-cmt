@@ -52,22 +52,9 @@
     const when = new Date(win.startedAt).toLocaleString("pt-BR",{timeZone:"America/Porto_Velho",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
     note.textContent = win.active ? `E-mails recebidos desde o início do plantão (${when}).` : `Plantão encerrado: e-mails recebidos durante o último plantão (início ${when}).`;
   }
-  function render(){
-    const list = $("inboxList");
-    if(!list) return;
-    shiftNote();
-    const term = ($("inboxSearch")?.value || "").trim().toLocaleLowerCase("pt-BR");
-    const onlyUnread = $("inboxOnlyUnread")?.checked;
-    const scoped = shiftFilter(messages);
-    const visible = scoped.filter(m => (!onlyUnread || statusOf(window.scirInbox?.status?.(keyOf(m))) === "pending") &&
-      (!term || `${m.from} ${m.subject} ${m.preview || ""}`.toLocaleLowerCase("pt-BR").includes(term)));
-    $("inboxCount").textContent = scoped.length ? `${visible.length} de ${scoped.length} e-mail(s)` : "";
-    if(!visible.length){
-      list.innerHTML = `<div class="inbox-empty">${loading ? "Carregando a caixa de entrada…" : scoped.length ? "Nenhuma mensagem corresponde ao filtro." : messages.length ? "Nenhum e-mail recebido neste plantão até agora." : "Nenhuma mensagem para exibir."}</div>`;
-      return;
-    }
+  function itemMarkup(m){
     const overdueMs = (window.scirInbox?.overdueMinutes || 30) * 60000;
-    list.innerHTML = visible.map(m => {
+    {
       const key = keyOf(m);
       const entry = window.scirInbox?.status?.(key);
       const status = statusOf(entry);
@@ -93,7 +80,63 @@
           </span>
         </div>` : ""}
       </div>`;
-    }).join("");
+    }
+  }
+  const PREFIX_RE = /^\s*(re|res|resp|enc|enc\.|fw|fwd|tr|rv)\s*:\s*/i;
+  function cleanSubject(subject){
+    let s = String(subject || "").trim();
+    for(let i = 0; i < 8 && PREFIX_RE.test(s); i++) s = s.replace(PREFIX_RE, "");
+    return s.trim() || "Sem assunto";
+  }
+  function threadKey(subject){
+    return cleanSubject(subject).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+  }
+  const expandedThreads = new Set();
+  const STATUS_RANK = {pending:0, read:1, acknowledged:2, responded:3};
+  function senderName(from){ return String(from || "").replace(/<[^>]*>/g, "").replace(/"/g, "").trim() || String(from || "").trim(); }
+  function threadMarkup(key, items){
+    const latest = items[0];
+    const statuses = items.map(m => statusOf(window.scirInbox?.status?.(keyOf(m))));
+    const worst = statuses.reduce((a, b) => STATUS_RANK[b] < STATUS_RANK[a] ? b : a, "responded");
+    const pendingCount = statuses.filter(st => st === "pending").length;
+    const people = [...new Set(items.slice().reverse().map(m => senderName(m.from)))];
+    const open = expandedThreads.has(key);
+    const meta = STATUS[worst];
+    return `<div class="inbox-thread status-${meta.cls}${open ? " open" : ""}">
+      <button type="button" class="inbox-thread-head" data-inbox-thread="${esc(key)}" aria-expanded="${open}">
+        <span><span class="inbox-from">${esc(people.join(", "))}</span> <span class="inbox-thread-count">${items.length}</span><br><span class="inbox-subject">${esc(cleanSubject(latest.subject))}</span></span>
+        <span class="inbox-meta">${esc(formatDate(latest.receivedAt))}${items.some(m => m.hasAttachments) ? `<span class="inbox-clip" title="Possui anexo" aria-label="Possui anexo">${icon("attach")}</span>` : ""}<span class="inbox-thread-chevron" aria-hidden="true">${open ? "▲" : "▼"}</span></span>
+        <span class="inbox-preview">${pendingCount ? `<strong class="inbox-thread-new">${pendingCount} ${pendingCount > 1 ? "novos" : "novo"}</strong> · ` : ""}${esc(senderName(latest.from))}: ${esc(latest.preview || "")}</span>
+      </button>
+      ${open ? `<div class="inbox-thread-messages">${items.map(itemMarkup).join("")}</div>` : ""}
+    </div>`;
+  }
+  function render(){
+    const list = $("inboxList");
+    if(!list) return;
+    shiftNote();
+    const term = ($("inboxSearch")?.value || "").trim().toLocaleLowerCase("pt-BR");
+    const onlyUnread = $("inboxOnlyUnread")?.checked;
+    const scoped = shiftFilter(messages);
+    const visible = scoped.filter(m => (!onlyUnread || statusOf(window.scirInbox?.status?.(keyOf(m))) === "pending") &&
+      (!term || `${m.from} ${m.subject} ${m.preview || ""}`.toLocaleLowerCase("pt-BR").includes(term)));
+    $("inboxCount").textContent = scoped.length ? `${visible.length} de ${scoped.length} e-mail(s)` : "";
+    if(!visible.length){
+      list.innerHTML = `<div class="inbox-empty">${loading ? "Carregando a caixa de entrada…" : scoped.length ? "Nenhuma mensagem corresponde ao filtro." : messages.length ? "Nenhum e-mail recebido neste plantão até agora." : "Nenhuma mensagem para exibir."}</div>`;
+      return;
+    }
+    // Conversas: mensagens com o mesmo assunto (ignorando RE:/ENC:/FW:) ficam juntas.
+    const groups = new Map();
+    visible.forEach(m => {
+      const key = threadKey(m.subject);
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(m);
+    });
+    const ordered = [...groups.entries()]
+      .map(([key, items]) => [key, items.sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt))])
+      .sort((a, b) => new Date(b[1][0].receivedAt) - new Date(a[1][0].receivedAt));
+    list.innerHTML = ordered.map(([key, items]) => items.length === 1 ? itemMarkup(items[0]) : threadMarkup(key, items)).join("");
+    if(ordered.length < visible.length) $("inboxCount").textContent += ` · ${ordered.length} conversa(s)`;
   }
   async function load(){
     if(loading) return;
@@ -188,6 +231,8 @@
     $("inboxOnlyUnread")?.addEventListener("change",render);
     $("inboxShowAll")?.addEventListener("change",render);
     $("inboxList")?.addEventListener("click",event => {
+      const thread = event.target.closest("[data-inbox-thread]");
+      if(thread){ const key = thread.dataset.inboxThread; expandedThreads.has(key) ? expandedThreads.delete(key) : expandedThreads.add(key); render(); return; }
       const action = event.target.closest("[data-inbox-action]");
       if(action){ window.scirInbox?.setStatus(action.dataset.inboxKey, action.dataset.inboxAction); render(); return; }
       const item = event.target.closest("[data-inbox-open]");
