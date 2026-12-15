@@ -65,3 +65,15 @@ test("escala: lê a legenda do PDF, as horas do mês e o quadro de situação", 
   assert.equal(ana.totalHours, 78);
   assert.equal(ana.notes.join(" "), "Férias de 20 a 29/12/2026 (10 dias).");
 });
+
+test("escala: tabela que continua na página seguinte sem repetir os dias", () => {
+  const items = fixture();
+  const colX = day => 299 + (day - 1) * 15.3;
+  items.push({p:2, s:"DIEGO", x:55.4, y:44, w:40}, {p:2, s:"NUNES ALVES", x:55.4, y:53, w:40}, {p:2, s:"300000009", x:112.9, y:58, w:35}, {p:2, s:"9999/RO", x:171.3, y:58, w:25},
+    {p:2, s:"D3", x:colX(15) - 2, y:58, w:9}, {p:2, s:"N3", x:colX(20) - 2, y:58, w:9}, {p:2, s:"ALVES", x:55.4, y:62, w:40});
+  const r = parseScale(items);
+  const diego = r.people.find(p => p.matricula === "300000009");
+  assert.ok(diego, "profissional da página 2 lido");
+  assert.equal(diego.name, "DIEGO NUNES ALVES ALVES");
+  assert.equal(diego.shifts.map(s => `${s.day}:${s.code}`).join(" "), "15:D3 20:N3");
+});

@@ -19,7 +19,7 @@
   };
   const ABSENCE = {FR:"Férias", FC:"Folga compensatória", APC:"Capacitação", LM:"Licença médica", LP:"Licença prêmio"};
   const MONTHS = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-  const CODE_RE = /^(TN\d|ME\d|TE\d|DE\d|NE\d|PE\d|M\d{1,2}|T\d{1,2}|D\d|N\d|P\d|FR|FC|APC|LM|LP)$/;
+  const CODE_RE = /^(TNE\d|TN\d|ME\d|TE\d|DE\d|NE\d|PE\d|M\d{1,2}|T\d{1,2}|D\d|N\d|P\d|FR|FC|APC|LM|LP)$/;
   const strip = text => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
   const titleCase = text => String(text || "").toLowerCase().replace(/(^|\s)([a-zà-ÿ])/g, (m, s, c) => s + c.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
   const center = item => item.x + (item.w || 0) / 2;
@@ -71,24 +71,50 @@
       }
     }
     headers.sort((a, b) => a.p - b.p || a.y - b.y);
+    // Tabela que continua na página seguinte sem repetir a linha dos dias: usa as colunas da última tabela.
+    const isSituation = i => /^SITUA[ÇC][AÃ]O$/i.test(i.s);
+    pages.slice().sort((a, b) => a - b).forEach(p => {
+      const prev = headers.filter(h => h.p < p).sort((a, b) => b.p - a.p || b.y - a.y)[0];
+      if(!prev) return;
+      const firstHere = headers.filter(h => h.p === p).sort((a, b) => a.y - b.y)[0];
+      // Não continua se a tabela anterior já terminou num quadro "SITUAÇÃO".
+      const closed = list.some(i => isSituation(i) && ((i.p === prev.p && i.y > prev.y) || (i.p > prev.p && i.p < p)));
+      if(closed || headers.some(h => h.p > prev.p && h.p < p)) return;
+      headers.push({p, y:0, cols:prev.cols, virtual:true, until:firstHere ? firstHere.y : Infinity});
+    });
+    headers.sort((a, b) => a.p - b.p || a.y - b.y);
 
     const people = [];
     const usedRegs = new Set();
     headers.forEach((header, index) => {
       const situation = list.filter(i => i.p === header.p && i.y > header.y && /^SITUA[ÇC][AÃ]O$/i.test(i.s)).map(i => i.y);
-      const next = Math.min(headers[index + 1] && headers[index + 1].p === header.p ? headers[index + 1].y : Infinity, ...situation);
+      const next = Math.min(headers[index + 1] && headers[index + 1].p === header.p ? headers[index + 1].y : Infinity, header.until ?? Infinity, ...situation);
       const onPage = list.filter(i => i.p === header.p && i.y > header.y && i.y < next);
       const regs = onPage.filter(i => /^\d{9}$/.test(i.s)).sort((a, b) => a.y - b.y);
       const step = header.cols.length > 1 ? (header.cols[header.cols.length - 1].cx - header.cols[0].cx) / (header.cols.length - 1) : 15;
       const firstCol = header.cols[0].cx - step * 0.6;
       const lastCol = header.cols[header.cols.length - 1].cx + step * 0.6;
+      // Nomes em várias linhas: agrupa as linhas da coluna NOME em blocos (separados por espaço maior)
+      // e liga cada bloco à matrícula que fica dentro dele.
+      const nameCol = onPage.filter(i => regs.length && i.x > 50 && i.x < regs[0].x - 3 && /[A-Za-zÀ-ÿ]/.test(i.s) && !/^\d+$/.test(i.s) && !/^(N[ºo°]|NOME|MATR[IÍ]CULA)$/i.test(i.s)).sort((a, b) => a.y - b.y || a.x - b.x);
+      const blocks = [];
+      nameCol.forEach(i => {
+        const last = blocks[blocks.length - 1];
+        if(last && i.y - last.bottom <= 10.5){ last.items.push(i); last.bottom = i.y; }
+        else blocks.push({top:i.y, bottom:i.y, items:[i]});
+      });
+      const blockFor = reg => {
+        const inside = blocks.filter(b => reg.y >= b.top - 3 && reg.y <= b.bottom + 3);
+        const regsInside = inside.length === 1 ? regs.filter(o => o.y >= inside[0].top - 3 && o.y <= inside[0].bottom + 3).length : 0;
+        return regsInside === 1 ? inside[0] : null;
+      };
       regs.forEach((reg, r) => {
-        usedRegs.add(reg);
         const top = r === 0 ? reg.y - 30 : (regs[r - 1].y + reg.y) / 2;
         const bottom = r === regs.length - 1 ? reg.y + 30 : (reg.y + regs[r + 1].y) / 2;
         const band = onPage.filter(i => i.y > top && i.y <= bottom);
         const nameParts = band.filter(i => i.x > 50 && i.x < reg.x - 3 && /[A-Za-zÀ-ÿ]/.test(i.s) && !/^\d+$/.test(i.s) && !/^(N[ºo°]|NOME|MATR[IÍ]CULA)$/i.test(i.s)).sort((a, b) => a.y - b.y || a.x - b.x);
-        const name = nameParts.map(i => i.s).join(" ").replace(/\s+/g, " ").trim();
+        const block = blockFor(reg);
+        const name = (block ? block.items : nameParts).map(i => i.s).join(" ").replace(/\s+/g, " ").trim();
         const council = band.find(i => /^\d{3,6}\/[A-Z]{2}$/.test(i.s));
         const ch = band.find(i => /^\d{2}h$/i.test(i.s));
         const sector = band.find(i => /^(NIR|COORDENA[ÇC][AÃ]O)$/i.test(i.s));
@@ -110,6 +136,8 @@
             shifts.push({day:col.day, code});
           });
         });
+        if(header.virtual && !shifts.length) return;
+        usedRegs.add(reg);
         const total = band.find(i => /^\d{1,3}$/.test(i.s) && center(i) > lastCol + 2 && Math.abs(i.y - reg.y) < 9);
         if(!name) return;
         people.push({
@@ -156,8 +184,8 @@
     // Junta pessoas repetidas (mesma matrícula em mais de uma tabela) e liga ao contato.
     const merged = [];
     people.forEach(person => {
-      const same = merged.find(m => m.matricula === person.matricula);
-      if(same){ same.shifts.push(...person.shifts); return; }
+      const same = merged.find(m => m.matricula === person.matricula || strip(m.name).toUpperCase() === strip(person.name).toUpperCase());
+      if(same){ same.shifts.push(...person.shifts); same.shifts.sort((a, b) => a.day - b.day); return; }
       merged.push({...person});
     });
     merged.forEach(person => {
@@ -166,7 +194,7 @@
         const cw = strip(c.name).toUpperCase().split(" ").filter(Boolean);
         return cw.length && cw.every(w => words.includes(w));
       });
-      person.shortName = contact ? contact.name : titleCase(`${person.name.split(" ")[0]} ${person.name.split(" ").slice(-1)[0]}`);
+      person.shortName = contact ? (contact.name === contact.name.toUpperCase() ? titleCase(contact.name) : contact.name) : titleCase(`${person.name.split(" ")[0]} ${person.name.split(" ").slice(-1)[0]}`);
       person.phone = contact ? contact.phone : "";
       person.notes = notesByReg[person.matricula] || [];
       person.shifts = person.shifts.map(s => ({...s, start:(legend[s.code] || [])[0] || "", end:(legend[s.code] || [])[1] || "", hours:hours(s.code, legend), absence:ABSENCE[s.code] || ""}));

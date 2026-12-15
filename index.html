@@ -11521,11 +11521,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         return `<td class="${i + 1 === todayDay ? "today" : ""}">${list.map(shift => `<span class="scale-code ${SCALE_TYPE_CLASS(shift.code)}" title="${escapeHtml(shift.absence || `${shift.start} às ${shift.end}`)}">${escapeHtml(shift.code)}</span>`).join("")}</td>`;
       }).join("");
       const otherSector = person.sector && person.sector !== "NIR" ? `<em class="scale-sector">${escapeHtml(titleCaseScale(person.sector))}</em>` : "";
-      const notesIcon = person.notes?.length ? `<span class="scale-notes-dot" title="${escapeHtml(person.notes.join("\n"))}">i</span>` : "";
-      return `<tr class="${markMe && isMe(person) ? "me" : ""}"><th class="scale-person"><strong>${escapeHtml(person.shortName)}${otherSector}${notesIcon}</strong><small>${escapeHtml(person.crm ? `CRM ${person.crm}` : "")}</small><small>${escapeHtml([person.phone, person.totalHours ? `${person.totalHours}h no mês` : ""].filter(Boolean).join(" · "))}</small></th>${cells}</tr>`;
+      const notesIcon = "";
+      return `<tr class="${markMe && isMe(person) ? "me" : ""}"><th class="scale-person"><strong>${escapeHtml(person.shortName)}${otherSector}${notesIcon}</strong><small>${escapeHtml(person.crm ? `CRM ${person.crm}` : "")}</small>${person.phone ? `<small>${escapeHtml(person.phone)}</small>` : ""}</th>${cells}</tr>`;
     }).join("");
-    const withNotes = scale.people.filter(person => person.notes?.length);
-    const notesHtml = withNotes.length ? `<details class="scale-notes"><summary>Situação dos profissionais <small>(${withNotes.length})</small></summary><ul>${withNotes.map(person => `<li><strong>${escapeHtml(person.shortName)}</strong><span>${person.notes.map(escapeHtml).join("<br>")}</span></li>`).join("")}</ul></details>` : "";
+    const notesHtml = "";
     return `<div class="nir-scale-scroll"><table class="nir-scale-table"><thead><tr><th class="scale-person">Profissional</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
       <div class="nir-scale-legend"><span class="legend-item"><span class="scale-code morning">M</span>manhã</span><span class="legend-item"><span class="scale-code afternoon">T</span>tarde</span><span class="legend-item"><span class="scale-code day">D</span>dia 12h</span><span class="legend-item"><span class="scale-code night">N</span>noite</span><span class="legend-item"><span class="scale-code long">TN/P</span>18–24h</span><span class="legend-item"><span class="scale-code off">FR</span>férias/ausência</span><span class="legend-hint">Passe o mouse sobre o código para ver o horário${scale.legendFromPdf ? " (horários da legenda do próprio PDF)" : ""}.</span></div>${notesHtml}`;
   }
