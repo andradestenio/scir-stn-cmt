@@ -984,6 +984,10 @@
     .shift-coverage-option input:focus-visible+span{outline:3px solid rgba(79,142,220,.4);outline-offset:2px}
     .shift-coverage-option input:disabled+span{opacity:.6;cursor:not-allowed}
     .shift-swap-field.hidden{display:none}
+    .btn.btn-icon-only{display:inline-flex;align-items:center;justify-content:center;width:46px;min-width:46px;padding:0}
+    .btn.btn-icon-only .ui-icon{width:19px;height:19px}
+    .calendar-prefill-note{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-size:13px}
+    .calendar-prefill-note.hidden{display:none}
     @media(max-width:900px){.shift-extra-grid{grid-template-columns:1fr}}
     .patient-profile-fieldset{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
     .patient-profile-title{display:block;margin:0 0 7px;color:#374151;font-size:12px;font-weight:700}
@@ -2634,8 +2638,9 @@
         <div class="actions">
           <button class="btn btn-primary" id="saveShift">Iniciar plantão</button>
           <button class="btn btn-danger" id="closeShift">Encerrar plantão</button>
-          <button class="btn btn-secondary" id="copyShiftGroupMessage" type="button">Copiar mensagem para o grupo</button>
+          <button class="btn btn-secondary btn-icon-only" id="copyShiftGroupMessage" type="button" title="Copiar mensagem para o grupo do WhatsApp" aria-label="Copiar mensagem para o grupo do WhatsApp"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
         </div>
+        <div id="calendarPrefillNote" class="calendar-prefill-note hidden" role="status"></div>
         <div id="closedShiftNotice" class="locked-note hidden">
           Este plantão está encerrado. Os registros permanecem disponíveis para consulta e exportação.
         </div>
@@ -6538,8 +6543,64 @@
 
   setInterval(() => { if(state?.shift && !isShiftClosed()) renderShiftChip(); }, 60 * 1000);
 
+  // ───── Preenchimento a partir de "Meus plantões" ─────
+  // Sem plantão em andamento: se houver plantão de Regulação (NIR) cadastrado para agora
+  // (ou o próximo de hoje), o formulário já vem com a data, o turno e o plantonista.
+  function calendarEntryWindow(entry){
+    const [h, m] = String(entry.start || "").split(":").map(Number);
+    const hours = Number(entry.hours);
+    if(!Number.isFinite(h) || !Number.isFinite(m)) return null;
+    const start = localDateOnly(entry.date);
+    start.setHours(h, m, 0, 0);
+    const end = new Date(start.getTime() + (Number.isFinite(hours) && hours > 0 ? hours : 6) * 3600000);
+    return {start, end};
+  }
+
+  function calendarShiftForNow(now=new Date()){
+    const list = (Array.isArray(state.calendarShifts) ? state.calendarShifts : [])
+      .filter(entry => (entry.sector || "NIR") === "NIR")
+      .map(entry => ({entry, window:calendarEntryWindow(entry)}))
+      .filter(item => item.window);
+    const soon = now.getTime() + 90 * 60000;
+    const current = list.filter(({window}) => window.start.getTime() <= soon && window.end.getTime() > now.getTime())
+      .sort((a,b) => a.window.start - b.window.start)[0];
+    if(current) return current.entry;
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+    return list.filter(({entry, window}) => entry.date === todayKey && window.start.getTime() > now.getTime())
+      .sort((a,b) => a.window.start - b.window.start)[0]?.entry || null;
+  }
+
+  function shiftTypeOptionFor(turn){
+    const wanted = String(turn || "").trim().toLowerCase();
+    return [...($("shiftType")?.options || [])].find(option => option.textContent.trim().toLowerCase().split(/\s*[—–-]\s*/)[0] === wanted)?.textContent || "";
+  }
+
+  function lastProfessionalName(){
+    if(state.shift?.professional) return state.shift.professional;
+    const items = (state.history || []).filter(item => item?.shift?.professional)
+      .sort((a,b) => String(b.shift.endedAt || b.archivedAt || "").localeCompare(String(a.shift.endedAt || a.archivedAt || "")));
+    return items[0]?.shift.professional || "";
+  }
+
+  function applyCalendarPrefill(allowed){
+    const note = $("calendarPrefillNote");
+    const editedByHand = ["shiftDate","shiftType"].some(id => $(id)?.dataset.userEdited === "1");
+    const entry = allowed && !editedByHand ? calendarShiftForNow() : null;
+    if(!entry){ note?.classList.add("hidden"); return; }
+    const option = shiftTypeOptionFor(entry.turn);
+    if($("shiftDate")) $("shiftDate").value = entry.date;
+    if(option && $("shiftType")) $("shiftType").value = option;
+    const professional = lastProfessionalName();
+    if(professional && $("professional") && !$("professional").value.trim()) $("professional").value = professional;
+    if(note){
+      note.innerHTML = `${uiIcon("calendar")}<span>Preenchido a partir de <strong>Meus plantões</strong>: ${escapeHtml(formatDate(entry.date))}, ${escapeHtml(entry.turn)}${entry.start ? ` (início ${escapeHtml(entry.start)})` : ""}.${option ? "" : " Escolha o tipo de plantão correspondente."}</span>`;
+      note.classList.remove("hidden");
+    }
+  }
+
   // ───── Mensagem de início de plantão para o grupo do WhatsApp ─────
   const SHIFT_CONTACT_KEY = "scir-shift-contact";
+  let lastHandoffFillKey = null;
 
   function formatPhoneBr(value){
     const d = String(value || "").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"");
@@ -6603,6 +6664,10 @@
     return lines.join("\n");
   }
 
+  ["shiftDate","shiftType"].forEach(id => $(id)?.addEventListener("change", event => {
+    if(event.isTrusted){ $(id).dataset.userEdited = "1"; $("calendarPrefillNote")?.classList.add("hidden"); }
+  }));
+  $("saveShift")?.addEventListener("click", () => setTimeout(() => ["shiftDate","shiftType"].forEach(id => { if($(id)) delete $(id).dataset.userEdited; }), 0));
   document.querySelectorAll('input[name="shiftCoverage"]').forEach(input => input.addEventListener("change", () => {
     toggleShiftSwapField();
     if(input.value === "troca" && input.checked) $("shiftSwapWith")?.focus();
@@ -6675,11 +6740,17 @@
       renderShiftChip();
     }
 
-    ["shiftDate","shiftType","professional","shiftSwapWith","shiftContact"].forEach(id => {
+    ["shiftDate","shiftType","professional"].forEach(id => {
       if($(id)) $(id).disabled = closed;
     });
-    document.querySelectorAll('input[name="shiftCoverage"]').forEach(input => { input.disabled = closed; });
-    fillShiftHandoffFields(state.shift);
+    // Regime e contato valem para o próximo plantão quando o atual está encerrado:
+    // ficam livres e só são recarregados quando muda o plantão.
+    const handoffKey = !state.shift || closed ? "novo" : (state.shift.id || "atual");
+    if(handoffKey !== lastHandoffFillKey){
+      fillShiftHandoffFields(handoffKey === "novo" ? null : state.shift);
+      lastHandoffFillKey = handoffKey;
+    }
+    applyCalendarPrefill(!state.shift || closed);
 
     $("saveShift").textContent = closed ? "Iniciar novo plantão" : "Iniciar plantão";
     $("closeShift").disabled = !state.shift || closed;

@@ -82,3 +82,10 @@ test("mensagem de início de plantão para o grupo, com regime regular ou troca"
   assert.equal(fn.shiftTurnLabel("Tarde/Noite — 13h00 às 07h00"), "tarde/noite (13h00 – 07h00)");
   assert.match(html,/setInterval\(\(\) => \{ if\(state\?\.shift && !isShiftClosed\(\)\) renderShiftChip\(\); \}, 60 \* 1000\);/, "o relógio do cartão não redesenha o formulário");
 });
+
+test("Meus plantões preenche o formulário quando não há plantão em andamento", () => {
+  assert.match(html,/applyCalendarPrefill\(!state\.shift \|\| closed\)/);
+  assert.match(html,/\.filter\(entry => \(entry\.sector \|\| "NIR"\) === "NIR"\)/, "só plantões do NIR");
+  assert.match(html,/id="calendarPrefillNote"/);
+  assert.match(html,/dataset\.userEdited === "1"/, "não desfaz alteração manual");
+});
