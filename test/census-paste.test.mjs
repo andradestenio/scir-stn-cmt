@@ -56,3 +56,13 @@ test("dashboard do censo: gráfico por perfil e colar mensagem", () => {
   assert.match(html,/const CENSUS_PROFILE_GROUPS = \[/);
   assert.match(html,/<script src="\/assets\/census-parser\.js" defer><\/script>/);
 });
+
+test("autorização usa leito do censo: baixa ao salvar, devolve ao excluir ou trocar", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html,/id="authorizationCensusBed"/);
+  assert.match(html,/censusBed: \$\("module"\)\.value === "green" \? parseCensusBedValue/);
+  assert.match(html,/applyAuthorizationCensusBed\(previousRecord, record\);/);
+  assert.match(html,/if\(before\) moveCensusBed\(before, \+1, previousRecord\);\s*if\(after\) moveCensusBed\(after, -1, record\);/);
+  assert.match(html,/removing\.censusBed\) moveCensusBed\(removing\.censusBed, \+1, removing\)/);
+  assert.match(html,/o censo novo traz como disponível leito\(s\) que você já autorizou/);
+});

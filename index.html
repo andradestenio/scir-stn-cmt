@@ -2732,7 +2732,7 @@
         <div class="bed-census-header census-v2-header">
           <div>
             <h3>Censo de leitos</h3>
-            <p class="census-v2-meta"><span class="bed-census-meta census-v2-meta-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="M12 6v6l4 2"/></svg><span id="bedCensusLastUpdate">Nenhum censo registrado.</span><span id="bedCensusPerformedBy"></span></span></p>
+            <p class="census-v2-meta" id="bedCensusMetaLine"><span class="bed-census-meta census-v2-meta-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="M12 6v6l4 2"/></svg><span id="bedCensusLastUpdate">Nenhum censo registrado.</span><span id="bedCensusPerformedBy"></span></span></p>
           </div>
           <div class="census-v2-actions">
             <button class="btn btn-secondary" id="openBedCensusPaste" type="button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 0 1 2 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg> Colar mensagem</button>
@@ -3087,6 +3087,11 @@
               <span>Preencha a identificação da enfermaria e do leito quando houver definição da vaga.</span>
             </div>
             <div class="form-grid blue-record-details-grid">
+              <div style="grid-column:1/-1">
+                <label for="authorizationCensusBed">Leito do censo</label>
+                <select id="authorizationCensusBed"><option value="">Digitar manualmente (fora do censo)</option></select>
+                <p class="census-bed-hint" id="authorizationCensusBedHint">Ao salvar, o leito escolhido sai do censo. Se a autorização for excluída ou o leito trocado, ele volta.</p>
+              </div>
               <div style="grid-column:1/-1">
                 <label for="authorizationWardBed">Enfermaria/Leito</label>
                 <input id="authorizationWardBed" maxlength="160" placeholder="Ex.: Enfermaria 2 — Leito 05">
@@ -6218,9 +6223,27 @@
     }).join("");
   }
 
+  function renderCensusMovements(census){
+    let box = $("bedCensusMovements");
+    if(!box && $("bedCensusMetaLine")){
+      box = document.createElement("div");
+      box.id = "bedCensusMovements";
+      box.className = "census-v2-movements";
+      $("bedCensusMetaLine").insertAdjacentElement("afterend", box);
+    }
+    if(!box) return;
+    const moves = (Array.isArray(census.movements) ? census.movements : []).slice(-4).reverse();
+    box.innerHTML = moves.map(m => {
+      const time = new Date(m.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+      return `<span class="census-move ${m.action}">${uiIcon(m.action === "ocupado" ? "check" : "rotate")}${escapeHtml(`${time} · ${m.label}${m.bed ? ` ${m.bed}` : ""} ${m.action === "ocupado" ? "ocupado" : "devolvido"}${m.patient ? ` (${m.patient})` : ""}`)}</span>`;
+    }).join("");
+    box.hidden = !moves.length;
+  }
+
   function renderBedCensus(){
     const census = state.bedCensus || {};
     renderBedCensusChart(census);
+    renderCensusMovements(census);
     const infectologia = $("bedCensusInfectologiaResult");
     const clinica = $("bedCensusClinicaResult");
 
@@ -7349,6 +7372,12 @@
     $("blueRecordDetails")?.classList.toggle("hidden", !isBlue);
     $("externalTransferDetails")?.classList.toggle("hidden", !isExternalTransfer);
     $("authorizationLocationDetails")?.classList.toggle("hidden", !isAuthorization);
+    if(isAuthorization && $("authorizationCensusBed") && !$("authorizationCensusBed").dataset.locked){
+      const editing = editingRecordId ? state.records.find(r => r.id === editingRecordId) : null;
+      const keep = $("authorizationCensusBed").value;
+      renderAuthorizationCensusBeds(editing?.module === "green" ? editing.censusBed || null : null);
+      if(keep && [...$("authorizationCensusBed").options].some(o => o.value === keep)) $("authorizationCensusBed").value = keep;
+    }
 
     const destination = $("destination");
     if(destination) destination.placeholder = "Selecione um destino do CEMETRON ou digite outro";
@@ -7391,7 +7420,93 @@
     ["authorizationWardBed"].forEach(id => {
       if($(id)) $(id).value = "";
     });
+    if($("authorizationCensusBed")) $("authorizationCensusBed").value = "";
   }
+
+  // ───── Leito do censo na autorização: baixa ao autorizar, devolução ao excluir/trocar ─────
+  function censusSectorLabel(section, key){
+    return (BED_CENSUS_LABELS[section] || []).find(([k]) => k === key)?.[1] || key;
+  }
+  const censusBedValue = bed => bed ? `${bed.section}|${bed.key}|${bed.bed || ""}` : "";
+  function parseCensusBedValue(value){
+    const [section, key, bed=""] = String(value || "").split("|");
+    return section && key ? {section, key, bed, label:censusSectorLabel(section, key)} : null;
+  }
+  function censusBedText(bed){ return bed ? `${bed.label}${bed.bed ? ` — ${bed.bed}` : ""}` : ""; }
+  function censusBedCodes(list){ return String(list || "").split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean); }
+  const sameBedCode = (a, b) => String(a).replace(/\s+/g,"").toLowerCase() === String(b).replace(/\s+/g,"").toLowerCase();
+
+  function availableCensusBeds(){
+    const census = state.bedCensus || {};
+    const options = [];
+    ["infectologia","clinica"].forEach(section => (BED_CENSUS_LABELS[section] || []).forEach(([key, label]) => {
+      const count = Number(census?.[section]?.[key]);
+      if(!Number.isFinite(count) || count <= 0) return;
+      const codes = censusBedCodes(census?.availableBeds?.[section]?.[key]);
+      const looksLikeCodes = codes.length && codes.every(code => /^(\d{1,3}\s*\/\s*\d{1,3}|leito\s*\d{1,3})$/i.test(code));
+      if(looksLikeCodes) codes.forEach(code => options.push({section, key, bed:code, label}));
+      else options.push({section, key, bed:"", label, generic:true, count, description:String(census?.availableBeds?.[section]?.[key] || "").trim()});
+    }));
+    return options;
+  }
+
+  function renderAuthorizationCensusBeds(current=null){
+    const select = $("authorizationCensusBed");
+    if(!select) return;
+    const options = availableCensusBeds();
+    const groups = {infectologia:"Infectologia", clinica:"Clínica Médica"};
+    const html = ['<option value="">Digitar manualmente (fora do censo)</option>'];
+    if(current) html.push(`<option value="${escapeHtml(censusBedValue(current))}">${escapeHtml(censusBedText(current))} (leito desta autorização)</option>`);
+    Object.entries(groups).forEach(([section, name]) => {
+      const items = options.filter(o => o.section === section && !(current && censusBedValue(current) === censusBedValue(o)));
+      if(!items.length) return;
+      html.push(`<optgroup label="${escapeHtml(name)}">${items.map(o => `<option value="${escapeHtml(censusBedValue(o))}">${escapeHtml(o.generic ? `${o.label} — ${o.description || "sem identificação"} (${o.count} ${o.count > 1 ? "disponíveis" : "disponível"}; desconta 1)` : `${o.label} — ${o.bed}`)}</option>`).join("")}</optgroup>`);
+    });
+    select.innerHTML = html.join("");
+    select.value = current ? censusBedValue(current) : "";
+    const empty = !options.length && !current;
+    if($("authorizationCensusBedHint")) $("authorizationCensusBedHint").textContent = empty
+      ? "Não há leitos disponíveis no censo atual. Digite a enfermaria/leito abaixo."
+      : "Ao salvar, o leito escolhido sai do censo. Se a autorização for excluída ou o leito trocado, ele volta.";
+  }
+
+  function logCensusMovement(action, bed, record){
+    state.bedCensus = state.bedCensus || {};
+    const list = Array.isArray(state.bedCensus.movements) ? state.bedCensus.movements : [];
+    list.push({at:new Date().toISOString(), action, section:bed.section, key:bed.key, bed:bed.bed || "", label:bed.label, patient:record?.patient || "", recordId:record?.id || null});
+    state.bedCensus.movements = list.slice(-60);
+  }
+
+  // Ocupa (delta -1) ou devolve (delta +1) um leito no censo atual.
+  function moveCensusBed(bed, delta, record){
+    if(!bed) return;
+    const census = state.bedCensus = state.bedCensus || {};
+    census[bed.section] = census[bed.section] || {};
+    census.availableBeds = census.availableBeds || {};
+    census.availableBeds[bed.section] = census.availableBeds[bed.section] || {};
+    const raw = census[bed.section][bed.key];
+    const count = Number.isFinite(Number(raw)) && String(raw ?? "").trim() !== "" ? Number(raw) : 0;
+    census[bed.section][bed.key] = String(Math.max(0, count + delta));
+    if(bed.bed){
+      let codes = censusBedCodes(census.availableBeds[bed.section][bed.key]);
+      codes = delta < 0 ? codes.filter(code => !sameBedCode(code, bed.bed)) : (codes.some(code => sameBedCode(code, bed.bed)) ? codes : [...codes, bed.bed]);
+      census.availableBeds[bed.section][bed.key] = codes.join(", ");
+    }
+    logCensusMovement(delta < 0 ? "ocupado" : "devolvido", bed, record);
+  }
+
+  function applyAuthorizationCensusBed(previousRecord, record){
+    const before = previousRecord?.module === "green" ? previousRecord.censusBed || null : null;
+    const after = record.module === "green" ? record.censusBed || null : null;
+    if(censusBedValue(before) === censusBedValue(after)) return;
+    if(before) moveCensusBed(before, +1, previousRecord);
+    if(after) moveCensusBed(after, -1, record);
+  }
+
+  $("authorizationCensusBed")?.addEventListener("change", () => {
+    const bed = parseCensusBedValue($("authorizationCensusBed").value);
+    if(bed && $("authorizationWardBed")) $("authorizationWardBed").value = censusBedText(bed);
+  });
 
   function buildEvaluationReportText(record){
     return [
@@ -9620,6 +9735,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     $("hd").value = record.hd || "";
     $("destination").value = record.destination || "";
     $("authorizationWardBed").value = authorizationWardBedText(record);
+    renderAuthorizationCensusBeds(record.module === "green" ? record.censusBed || null : null);
     $("externalTransferStatus").value = record.externalTransferStatus || "";
     $("externalTransferRequestChannel").value = record.externalTransferRequestChannel || "";
     $("externalTransferProtocol").value = record.externalTransferProtocol || "";
@@ -9654,7 +9770,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       alert("O plantão está encerrado e não pode ser alterado.");
       return;
     }
-    if(confirm("Deseja excluir este registro?")){
+    const removing = state.records.find(r => r.id === id);
+    const bedNote = removing?.module === "green" && removing.censusBed ? `\n\nO leito ${censusBedText(removing.censusBed)} volta para o censo.` : "";
+    if(confirm(`Deseja excluir este registro?${bedNote}`)){
+      if(removing?.module === "green" && removing.censusBed) moveCensusBed(removing.censusBed, +1, removing);
       state.records = state.records.filter(r => r.id !== id);
       if(editingRecordId === id){
         editingRecordId = null;
@@ -9896,6 +10015,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       hd: $("hd").value.trim(),
       destination: $("destination").value.trim(),
       authorizationWardBed: $("module").value === "green" ? $("authorizationWardBed").value.trim() : "",
+      censusBed: $("module").value === "green" ? parseCensusBedValue($("authorizationCensusBed")?.value) : null,
       externalTransferStatus: $("module").value === "transfer" ? $("externalTransferStatus").value : "",
       externalTransferRequestChannel: $("module").value === "transfer" && $("externalTransferStatus").value === "aguardando" ? $("externalTransferRequestChannel").value : "",
       externalTransferProtocol: $("module").value === "transfer" && $("externalTransferStatus").value === "aguardando" && $("externalTransferRequestChannel").value === "regularo" ? $("externalTransferProtocol").value.trim() : "",
@@ -9957,15 +10077,16 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return;
     }
 
+    applyAuthorizationCensusBed(previousRecord, record);
     if(editingRecordId){
       const index = state.records.findIndex(r => r.id === editingRecordId);
       if(index >= 0) state.records[index] = record;
       editingRecordId = null;
       $("addRecord").textContent = "Adicionar registro";
-      toast("Registro atualizado.");
+      toast(record.censusBed ? `Registro atualizado. ${censusBedText(record.censusBed)} saiu do censo.` : "Registro atualizado.");
     }else{
       state.records.push(record);
-      toast("Registro adicionado.");
+      toast(record.censusBed ? `Autorização registrada. ${censusBedText(record.censusBed)} saiu do censo.` : "Registro adicionado.");
     }
 
     saveState();
@@ -11487,6 +11608,11 @@ ${reportHtml}
       alert("Informe a data, a hora e quem realizou o censo.");
       return;
     }
+    // Leitos que você já autorizou neste plantão e que o censo novo ainda traz como disponíveis.
+    const reappeared = (state.shift && !isShiftClosed() ? state.records : [])
+      .filter(r => r.module === "green" && r.censusBed?.bed)
+      .filter(r => censusBedCodes(census.availableBeds?.[r.censusBed.section]?.[r.censusBed.key]).some(code => sameBedCode(code, r.censusBed.bed)));
+    if(reappeared.length && !confirm(`Atenção: o censo novo traz como disponível leito(s) que você já autorizou neste plantão:\n\n${reappeared.map(r => `• ${censusBedText(r.censusBed)} — ${r.patient || "paciente"}`).join("\n")}\n\nConfira com a enfermagem. Salvar o censo assim mesmo?`)) return;
     state.bedCensus = census;
     if(state.shift && !isShiftClosed()){
       state.shiftCensusUpdates = Array.isArray(state.shiftCensusUpdates) ? state.shiftCensusUpdates : [];
