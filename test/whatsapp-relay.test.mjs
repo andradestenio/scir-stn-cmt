@@ -13,7 +13,8 @@ function setup({shift, configured=true, control={}}={}){
     readControl:async () => stored,
     writeControl:async s => { stored = s; },
     send:async text => { sentTexts.push(text); },
-    settings:() => ({configured, phone:"+5569999999999", apikey:"k"})
+    settings:() => ({configured, phone:"+5569999999999", apikey:"k"}),
+    telegram:() => ({configured:false})
   });
   return {handler, sentTexts, get stored(){ return stored; }};
 }
@@ -64,7 +65,7 @@ test("conector precisa do token; só o principal vê o token e testa", async () 
   assert.equal(relayTokenMatches("errado"),false);
   const ctx = setup({shift:open});
   assert.equal((await relay(ctx.handler,[{id:"x",receivedAt:"2026-12-14T12:00:00Z"}],"errado")).status,401);
-  const other = createWhatsappRelayHandler({authorize:() => ({username:"Renata.moreno",primary:false}), settings:() => ({configured:true})});
+  const other = createWhatsappRelayHandler({authorize:() => ({username:"Renata.moreno",primary:false}), settings:() => ({configured:true}), telegram:() => ({configured:false})});
   const r = res(); await other({method:"GET",url:"/api/whatsapp-relay?config=1",headers:{}},r);
   assert.equal(r.statusCode,403);
   const r2 = res(); await ctx.handler({method:"GET",url:"/api/whatsapp-relay?config=1",headers:{}},r2);
