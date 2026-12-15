@@ -258,3 +258,8 @@
 @media(max-width:900px){.nir-scale-table{table-layout:auto}.nir-scale-table thead th{min-width:28px}}
 .scale-code{text-align:center;box-sizing:border-box}
 .nir-scale-legend .scale-code{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:2px 6px;font-size:11px}
+.scale-link-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:4px 0 8px}
+.scale-link-form label{display:grid;gap:4px;flex:1;min-width:260px;max-width:560px;color:#475569;font-size:12px;font-weight:700}
+.scale-refresh{margin-left:6px;padding:2px 10px;border:1px solid #dbe3ec;border-radius:999px;background:#fff;color:#183454;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.sector-scale-actions{display:inline-flex;gap:8px;margin-left:auto}
+.sector-scale summary .sector-scale-actions .btn{margin-left:0}

@@ -2976,6 +2976,10 @@
             <button class="btn btn-secondary" id="nirScaleClear" type="button">Remover escala</button>
           </div>
         </div>
+        <div class="scale-link-form">
+          <label>Ou cole o link do Google Drive<input type="url" id="nirScaleLink" placeholder="https://drive.google.com/file/d/…" autocomplete="off"></label>
+          <button class="btn btn-secondary" type="button" id="nirScaleLinkRead">Ler pelo link</button>
+        </div>
         <p class="nir-scale-status" id="nirScaleStatus" role="status" aria-live="polite"></p>
         <div class="nir-scale-table-wrap" id="nirScaleTable"></div>
       </div>
@@ -2990,6 +2994,10 @@
         <div class="sector-scale-form">
           <label>Setor<input type="text" id="sectorScaleName" placeholder="Ex.: UTI Clínica, Pronto Atendimento, Cardiologia" maxlength="60"></label>
           <label class="btn btn-primary nir-scale-upload">Enviar PDF da escala<input type="file" id="sectorScaleFile" accept="application/pdf,.pdf" hidden></label>
+        </div>
+        <div class="scale-link-form">
+          <label>Ou cole o link do Google Drive<input type="url" id="sectorScaleLink" placeholder="https://drive.google.com/file/d/…" autocomplete="off"></label>
+          <button class="btn btn-secondary" type="button" id="sectorScaleLinkRead">Ler pelo link</button>
         </div>
         <p class="nir-scale-status" id="sectorScaleStatus" role="status" aria-live="polite"></p>
         <div id="sectorScaleList"></div>
@@ -11386,10 +11394,11 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   // ───── Escala do NIR (PDF do SEI): leitura, tabela e sugestões para passagem/recepção ─────
   const SCALE_TYPE_CLASS = code => /^FR|FC|APC|LM|LP$/.test(code) ? "off" : /^TN|^P/.test(code) ? "long" : /^N|^NE/.test(code) ? "night" : /^D|^DE/.test(code) ? "day" : /^T/.test(code) ? "afternoon" : "morning";
-  async function readPdfItems(file){
+  async function readPdfItems(source){
     const pdfjs = await import("/assets/vendor/pdfjs/pdf.min.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = "/assets/vendor/pdfjs/pdf.worker.min.mjs";
-    const doc = await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    const data = source instanceof Uint8Array ? source : new Uint8Array(await source.arrayBuffer());
+    const doc = await pdfjs.getDocument({data}).promise;
     const items = [];
     for(let p = 1; p <= doc.numPages; p++){
       const page = await doc.getPage(p);
@@ -11500,7 +11509,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return;
     }
     const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
-    if(status) status.textContent = `Escala de ${monthName} · ${scale.people.length} profissionais · enviada em ${formatDateTime(scale.importedAt)}${scale.fileName ? ` (${scale.fileName})` : ""}.`;
+    if(status) status.innerHTML = `Escala de ${escapeHtml(monthName)} · ${scale.people.length} profissionais · ${scale.sourceUrl ? "lida pelo link do Google Drive" : "enviada"} em ${escapeHtml(formatDateTime(scale.importedAt))}${scale.fileName ? ` (${escapeHtml(scale.fileName)})` : ""}.${scale.sourceUrl ? ` <button type="button" class="scale-refresh" data-nir-scale-refresh>Atualizar pelo link</button>` : ""}`;
     const {next, prev} = scaleSuggestions();
     box.innerHTML = `${next || prev ? `<div class="nir-scale-today">${prev ? `<span>${uiIcon("handoff")}Recebe de: <strong>${escapeHtml(prev.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(prev.shift))})</small></span>` : ""}${next ? `<span>${uiIcon("send")}Passa para: <strong>${escapeHtml(next.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(next.shift))})</small></span>` : ""}</div>` : ""}${scaleTableHtml(scale, {markMe:true})}`;
   }
@@ -11539,7 +11548,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const onDuty = window.scirScale ? window.scirScale.whoAt(scale, now).filter(item => !item.shift.absence) : [];
       const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
       return `<details class="sector-scale">
-        <summary><svg class="sector-scale-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><div class="sector-scale-head"><div><strong>${escapeHtml(scale.sector)}</strong><small>${escapeHtml(monthName)} · ${scale.people.length} profissionais</small></div><span class="sector-scale-now">De plantão agora: ${onDuty.length ? onDuty.map(item => `<strong>${escapeHtml(item.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(item.shift))}${item.person.phone ? ` · ${escapeHtml(item.person.phone)}` : ""})</small>`).join(", ") : "ninguém pela escala"}</span></div><button class="btn btn-secondary" type="button" data-sector-scale-remove="${escapeHtml(scale.id)}">Remover</button></summary>
+        <summary><svg class="sector-scale-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><div class="sector-scale-head"><div><strong>${escapeHtml(scale.sector)}</strong><small>${escapeHtml(monthName)} · ${scale.people.length} profissionais</small></div><span class="sector-scale-now">De plantão agora: ${onDuty.length ? onDuty.map(item => `<strong>${escapeHtml(item.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(item.shift))}${item.person.phone ? ` · ${escapeHtml(item.person.phone)}` : ""})</small>`).join(", ") : "ninguém pela escala"}</span></div><span class="sector-scale-actions">${scale.sourceUrl ? `<button class="btn btn-secondary" type="button" data-sector-scale-refresh="${escapeHtml(scale.id)}">Atualizar</button>` : ""}<button class="btn btn-secondary" type="button" data-sector-scale-remove="${escapeHtml(scale.id)}">Remover</button></span></summary>
         ${scaleTableHtml(scale)}
       </details>`;
     }).join("");
@@ -11575,6 +11584,61 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     state.sectorScales = (state.sectorScales || []).filter(item => item.id !== btn.dataset.sectorScaleRemove);
     saveState();
     renderSectorScales();
+  });
+  // Escala pelo link do Google Drive: o servidor baixa o PDF e a leitura é a mesma do arquivo.
+  async function scaleFromDriveLink(link){
+    const result = await cloudRequest(`/api/state?drivePdf=${encodeURIComponent(link)}`);
+    if(!result?.base64) throw new Error(result?.error || "Não foi possível baixar o PDF pelo link.");
+    const bytes = Uint8Array.from(atob(result.base64), c => c.charCodeAt(0));
+    const parsed = window.scirScale.parseScale(await readPdfItems(bytes));
+    if(!parsed.people.length) throw new Error("Não encontrei a tabela de plantões neste PDF. Confira se é uma escala do SEI (com os dias do mês na linha de cima).");
+    return {...parsed, fileName:result.fileName || "escala.pdf", sourceUrl:link, importedAt:new Date().toISOString()};
+  }
+  async function readNirScaleLink(link){
+    const status = $("nirScaleStatus");
+    if(viewingUser){ alert("Você está vendo os dados de outro login (somente leitura)."); return; }
+    if(!link){ if(status) status.textContent = "Cole o link do Google Drive."; $("nirScaleLink")?.focus(); return; }
+    if(status) status.textContent = "Baixando a escala do Google Drive…";
+    try{
+      state.nirScale = await scaleFromDriveLink(link);
+      saveState();
+      if($("nirScaleLink")) $("nirScaleLink").value = "";
+      renderNirScale();
+      applyScaleSuggestions();
+      toast(`Escala lida: ${state.nirScale.people.length} profissionais.`);
+    }catch(error){
+      if(status) status.textContent = error.message || "Não foi possível ler a escala pelo link.";
+    }
+  }
+  $("nirScaleLinkRead")?.addEventListener("click", () => readNirScaleLink(($("nirScaleLink")?.value || "").trim()));
+  async function readSectorScaleLink(link, sector, replaceId=""){
+    const status = $("sectorScaleStatus");
+    if(viewingUser){ alert("Você está vendo os dados de outro login (somente leitura)."); return; }
+    if(!sector){ if(status) status.textContent = "Informe o setor antes de ler o link."; $("sectorScaleName")?.focus(); return; }
+    if(!link){ if(status) status.textContent = "Cole o link do Google Drive."; $("sectorScaleLink")?.focus(); return; }
+    if(status) status.textContent = `Baixando a escala de ${sector} do Google Drive…`;
+    try{
+      const result = await scaleFromDriveLink(link);
+      const list = (Array.isArray(state.sectorScales) ? state.sectorScales : []).filter(item => item.id !== replaceId && !(item.sector.toLowerCase() === sector.toLowerCase() && item.month === result.month && item.year === result.year));
+      list.push({...result, id:replaceId || `sc${Date.now()}`, sector});
+      state.sectorScales = list;
+      saveState();
+      if(!replaceId){ if($("sectorScaleName")) $("sectorScaleName").value = ""; if($("sectorScaleLink")) $("sectorScaleLink").value = ""; }
+      if(status) status.textContent = `Escala de ${sector} lida: ${result.people.length} profissionais.`;
+      renderSectorScales();
+    }catch(error){
+      if(status) status.textContent = error.message || "Não foi possível ler a escala pelo link.";
+    }
+  }
+  $("sectorScaleLinkRead")?.addEventListener("click", () => readSectorScaleLink(($("sectorScaleLink")?.value || "").trim(), ($("sectorScaleName")?.value || "").trim()));
+  document.addEventListener("click", event => {
+    const nir = event.target.closest("[data-nir-scale-refresh]");
+    if(nir && state.nirScale?.sourceUrl){ event.preventDefault(); readNirScaleLink(state.nirScale.sourceUrl); return; }
+    const btn = event.target.closest("[data-sector-scale-refresh]");
+    if(!btn) return;
+    event.preventDefault();
+    const scale = (state.sectorScales || []).find(item => item.id === btn.dataset.sectorScaleRefresh);
+    if(scale?.sourceUrl) readSectorScaleLink(scale.sourceUrl, scale.sector, scale.id);
   });
   $("nirScaleFile")?.addEventListener("change", async event => {
     const file = event.target.files?.[0];

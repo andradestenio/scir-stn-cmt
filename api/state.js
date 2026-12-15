@@ -2,6 +2,7 @@ import {json, readJson} from "../lib/http.js";
 import {getState, putState} from "../lib/supabase.js";
 import {requireAuth, configuredUsernames, userStorageKey} from "../lib/auth.js";
 import {findPreviousHandoff} from "../lib/handoff.js";
+import {fetchDrivePdf} from "../lib/drive.js";
 
 function databaseErrorCode(error){
   if(error?.code) return error.code;
@@ -43,7 +44,7 @@ function databaseHttpStatus(code){
   return 503;
 }
 
-export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=configuredUsernames, keyFor=userStorageKey}={}){
+export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=configuredUsernames, keyFor=userStorageKey, drivePdf=fetchDrivePdf}={}){
   return async function handler(req, res){
   try{
     const session = authorize(req,res);
@@ -65,6 +66,12 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
           list.push({username:user.username, primary:user.primary, exists:Boolean(row), state:row?.state || null, updatedAt:row?.updated_at || null});
         }
         return json(res, 200, {users:list});
+      }
+      // Escala por link do Google Drive: o servidor baixa o PDF (o navegador não consegue por CORS).
+      if(params.get("drivePdf")){
+        const result = await drivePdf(params.get("drivePdf"));
+        if(!result.ok) return json(res, result.status || 400, {error:result.error});
+        return json(res, 200, {fileName:result.fileName, base64:result.base64});
       }
       // Passagem de plantão: qualquer login vê quem passou o plantão anterior e o que ficou
       // em aberto — só isso; o restante dos dados de cada login continua separado.
