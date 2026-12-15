@@ -60,3 +60,15 @@ test("resumo de e-mails fica na Caixa de entrada (não no dashboard) e anexos t�
   assert.match(reader, /data-reader-action="open">Abrir<\/button>/);
   assert.doesNotMatch(reader.slice(reader.indexOf("const VIEWABLE"), reader.indexOf("function viewableType")), /html|svg/i, "nunca abre HTML/SVG de anexo na página");
 });
+
+test("responder com autorização: texto na mensagem e PDF anexado (assinado ou não)", () => {
+  const reader = fs.readFileSync(new URL("../assets/email-reader.js", import.meta.url), "utf8");
+  assert.match(reader, /data-compose-auth-select/);
+  assert.match(reader, /window\.scirVidaas\.pdfForEmail\(doc\.html, doc\.title, \{sign\}\)/);
+  assert.match(reader, /attachments:attachment \? \[\{filename:attachment\.filename, contentType:attachment\.contentType, data:attachment\.data\}\] : \[\]/);
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /window\.scirAuthorizationsForEmail = function\(detail, target\)/);
+  assert.match(html, /text:buildAuthorizationText\(record\), html:buildAuthorizationHtml\(record, false\)/);
+  const vidaas = fs.readFileSync(new URL("../assets/vidaas.js", import.meta.url), "utf8");
+  assert.match(vidaas, /post\("renderHtml", \{html:body\}\)/);
+});

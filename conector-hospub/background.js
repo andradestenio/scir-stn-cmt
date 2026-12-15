@@ -265,6 +265,73 @@ function cleanAddresses(list){
   return out;
 }
 
+// Anexos (versão 1.5): o arquivo (ex.: PDF da autorização) é enviado ao webmail e entra na mensagem.
+const MAX_ATTACHMENTS = 5, MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+function cleanAttachments(list){
+  const out = [];
+  for(const item of Array.isArray(list) ? list.slice(0, MAX_ATTACHMENTS) : []){
+    const data = String(item?.data || "");
+    if(!data) continue;
+    if(data.length * 0.75 > MAX_ATTACHMENT_BYTES) throw new WebmailError("invalid","Anexo grande demais (máximo de 15 MB).");
+    const contentType = /^[\w.+-]+\/[\w.+-]+$/.test(String(item.contentType || "")) ? item.contentType : "application/octet-stream";
+    const filename = String(item.filename || "anexo").replace(/[\r\n"\\/]/g, " ").slice(0, 150) || "anexo";
+    out.push({data, contentType, filename});
+  }
+  return out;
+}
+function uploadAid(text){
+  return /"aid"\s*:\s*"([^"]+)"/.exec(String(text || ""))?.[1] || /^\s*200\s*,\s*'[^']*'\s*,\s*'([^']+)'/.exec(String(text || ""))?.[1] || "";
+}
+function asciiName(name){
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "_");
+}
+async function uploadAttachments(attachments){
+  if(!attachments.length) return [];
+  // 1) pelo conector, com a sessão do navegador + token CSRF da página do webmail
+  try{
+    const csrf = await zimbraCsrfToken();
+    const aids = [];
+    for(const file of attachments){
+      const bytes = Uint8Array.from(atob(file.data), c => c.charCodeAt(0));
+      const response = await fetch(`${ZIMBRA_ORIGIN}/service/upload?fmt=raw,extended`, {
+        method:"POST", credentials:"include", cache:"no-store",
+        headers:{"Content-Type":file.contentType, "Content-Disposition":`attachment; filename="${asciiName(file.filename)}"`, ...(csrf ? {"X-Zimbra-Csrf-Token":csrf} : {})},
+        body:bytes
+      });
+      const aid = response.ok ? uploadAid(await response.text()) : "";
+      if(!aid) throw new Error("upload");
+      aids.push(aid);
+    }
+    return aids;
+  }catch{}
+  // 2) de dentro da aba do webmail aberta neste Chrome
+  const tabs = (await queryTabs({url:`${ZIMBRA_ORIGIN}/*`})).filter(tab => tab.id);
+  if(!tabs.length) throw new WebmailError("login","Para anexar, deixe o webmail (webmail.sesau.ro.gov.br) aberto e logado em outra aba deste Chrome.");
+  const [result] = await executeScript({
+    target:{tabId:tabs[0].id}, world:"MAIN",
+    args:[attachments.map(file => ({...file, ascii:asciiName(file.filename)}))],
+    func:async files => {
+      const csrf = window.csrfToken || (window.appCtxt && window.appCtxt.get && window.appCtxt.get("CSRF_TOKEN")) || "";
+      const aids = [];
+      for(const file of files){
+        const bytes = Uint8Array.from(atob(file.data), c => c.charCodeAt(0));
+        const response = await fetch(`/service/upload?fmt=raw,extended`, {
+          method:"POST", credentials:"include", cache:"no-store",
+          headers:{"Content-Type":file.contentType, "Content-Disposition":`attachment; filename="${file.ascii}"`, ...(csrf ? {"X-Zimbra-Csrf-Token":csrf} : {})},
+          body:bytes
+        });
+        const text = await response.text();
+        const aid = /"aid"\s*:\s*"([^"]+)"/.exec(text)?.[1] || /^\s*200\s*,\s*'[^']*'\s*,\s*'([^']+)'/.exec(text)?.[1] || "";
+        aids.push(aid);
+      }
+      return aids;
+    }
+  });
+  const aids = result?.result || [];
+  if(aids.length !== attachments.length || aids.some(aid => !aid)) throw new WebmailError("send_failed","O webmail não aceitou o anexo. Use \"Abrir no webmail\" e anexe o PDF baixado.");
+  return aids;
+}
+
 async function sendWebmailMessage(payload){
   const mode = ["reply","replyAll","forward","new"].includes(payload.mode) ? payload.mode : "new";
   const to = cleanAddresses(payload.to);
@@ -288,6 +355,11 @@ async function sendWebmailMessage(payload){
     m.rt = mode === "forward" ? "w" : "r";
     if(mode === "forward" && payload.attachOriginal !== false) m.attach = {m:[{id:origId}]};
   }
+  const attachments = cleanAttachments(payload.attachments);
+  if(attachments.length){
+    const aids = await uploadAttachments(attachments);
+    m.attach = {...(m.attach || {}), aid:aids.join(",")};
+  }
   const cleanMid = String(payload.messageId || "").replace(/[\r\n]/g,"");
   if(cleanMid && mode !== "new" && mode !== "forward") m.irt = {_content:cleanMid};
 
@@ -296,7 +368,7 @@ async function sendWebmailMessage(payload){
   // 2) sessão do navegador (cookie) + token CSRF da página do webmail;
   // 3) de dentro da aba do webmail aberta neste Chrome (mesma origem, igual ao botão Enviar do Zimbra).
   const request = {Body:{SendMsgRequest:{_jsns:"urn:zimbraMail",m}}};
-  const userAgent = {name:"SCIR-NIR",version:"1.4.1"};
+  const userAgent = {name:"SCIR-NIR",version:"1.5.0"};
   const viaFetch = async (context, headers={}) => {
     let response;
     try{

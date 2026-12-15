@@ -89,7 +89,7 @@ test('caixa de entrada e leitura pelo conector estão integradas à interface', 
   assert.match(background,/auth=co/);
   const zimbra = background.slice(background.indexOf('async function zimbraFetch'), background.indexOf('async function zimbraJson'));
   assert.doesNotMatch(zimbra,/method:/, 'o acesso ao webmail é sempre leitura (GET)');
-  assert.equal((background.match(/method:\s*"(POST|PUT|DELETE)"/g) || []).length, 3, 'envios: o aviso ao SCIR e a resposta pedida pelo plantonista (fora e dentro da aba do webmail)');
+  assert.equal((background.match(/method:\s*"(POST|PUT|DELETE)"/g) || []).length, 5, 'envios: o aviso ao SCIR, a resposta e o anexo pedidos pelo plantonista (fora e dentro da aba do webmail)');
   const send = background.slice(background.indexOf('async function sendWebmailMessage'), background.indexOf('chrome.runtime.onMessage.addListener((message,sender,sendResponse)'));
   assert.match(send,/\/service\/soap\/SendMsgRequest/, 'a resposta só usa o envio de mensagem do Zimbra');
   assert.doesNotMatch(send,/MsgActionRequest|ItemActionRequest|delete|move/i, 'o conector não apaga nem move e-mails');

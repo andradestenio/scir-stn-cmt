@@ -1,6 +1,6 @@
 const APP_SOURCE = "scir-hospub-app-v1";
 const CONNECTOR_SOURCE = "scir-hospub-connector-v1";
-const CONNECTOR_VERSION = "1.4.1";
+const CONNECTOR_VERSION = "1.5.0";
 
 function sendToPage(message){
   window.postMessage({source:CONNECTOR_SOURCE,version:CONNECTOR_VERSION,...message},window.location.origin);
@@ -45,5 +45,5 @@ chrome.runtime.onMessage.addListener(message => {
   }
 });
 
-sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send"]});
-document.addEventListener("DOMContentLoaded",() => sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send"]}),{once:true});
+sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send","email-attach"]});
+document.addEventListener("DOMContentLoaded",() => sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send","email-attach"]}),{once:true});

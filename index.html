@@ -6932,6 +6932,30 @@
   };
   window.scirStandardMessages = () => (Array.isArray(state.standardMessages) ? state.standardMessages : [])
     .map(item => ({title:item.title || "", text:item.text || ""})).filter(item => item.text);
+  // Autorizações do plantão para anexar numa resposta de e-mail. Sugere a do próprio e-mail
+  // (registro criado a partir dele) ou a do paciente cujo nome está no assunto.
+  window.scirAuthorizationsForEmail = function(detail, target){
+    const norm = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+    const subjectPatient = norm(typeof window.scirPatientFromSubject === "function" ? window.scirPatientFromSubject(detail?.subject) : "");
+    const subject = norm(detail?.subject);
+    const keys = [target?.eventKey, target?.messageId, detail?.messageId].filter(Boolean);
+    const list = (Array.isArray(state.records) ? state.records : []).filter(record => record.module === "green");
+    const scored = list.map(record => {
+      const link = record.sourceEmail || {};
+      let score = 0;
+      if(keys.length && (keys.includes(link.eventKey) || keys.includes(link.target?.messageId))) score = 3;
+      else if(subjectPatient && norm(record.patient) === subjectPatient) score = 2;
+      else if(record.patient && norm(record.patient).length > 5 && subject.includes(norm(record.patient))) score = 1;
+      return {id:record.id, label:`${record.patient || "Paciente"} — ${record.destination || "autorização"}${record.requestTime ? ` (${record.requestTime})` : ""}`, score};
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map(item => ({id:item.id, label:item.label, suggested:item.score > 0 && item === scored[0]}));
+  };
+  window.scirAuthorizationDocument = function(id){
+    const record = (state.records || []).find(r => r.id === id && r.module === "green");
+    if(!record) return null;
+    return {text:buildAuthorizationText(record), html:buildAuthorizationHtml(record, false), title:`Autorização - ${record.patient || "paciente"}`};
+  };
   window.scirMarkEmailResponded = function(target, detail){
     const keys = [target?.eventKey, target?.messageId, detail?.messageId,
       (detail?.zimbraId || target?.zimbraId) ? `zimbra:${detail?.zimbraId || target?.zimbraId}` : ""].filter(Boolean);

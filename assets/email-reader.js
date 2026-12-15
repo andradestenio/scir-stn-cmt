@@ -56,6 +56,7 @@
   window.scirEmailBridge = {
     get available(){return connectorEmail;},
     get canSend(){return connectorEmail && connectorFeatures.includes("email-send");},
+    get canAttach(){return connectorEmail && connectorFeatures.includes("email-attach");},
     listInbox:() => bridge("EMAIL_LIST"),
     sendMail:payload => bridge("EMAIL_SEND",payload),
     send:(type,payload) => bridge(type,payload)
@@ -312,6 +313,48 @@
     if(!list.length) return "";
     return `<label class="compose-template"><span>Mensagem padrão</span><select data-compose-template><option value="">Inserir mensagem padrão…</option>${list.map((m, i) => `<option value="${i}">${esc(m.title || `Mensagem ${i + 1}`)}</option>`).join("")}</select></label>`;
   }
+  function authorizationMarkup(){
+    const list = typeof window.scirAuthorizationsForEmail === "function" ? window.scirAuthorizationsForEmail(detail, currentTarget) : [];
+    if(!list.length) return "";
+    const signDefault = Boolean(window.scirVidaas?.authorized);
+    return `<div class="compose-auth">
+      <label><span>Anexar autorização</span><select data-compose-auth-select><option value="">Nenhuma</option>${list.map(item => `<option value="${esc(item.id)}"${item.suggested ? " selected" : ""}>${esc(item.label)}${item.suggested ? " · sugerida" : ""}</option>`).join("")}</select></label>
+      <label class="compose-check"><input type="checkbox" data-compose-auth-sign${signDefault ? " checked" : ""}> Assinar o PDF com VIDaaS</label>
+      <p class="compose-attach-chip" data-compose-attach-chip hidden></p>
+    </div>`;
+  }
+  let insertedAuthText = "", removedSignature = "";
+  const emailSignature = () => typeof window.scirEmailSignature === "function" ? window.scirEmailSignature() : "Atenciosamente,\nNIR CEMETRON";
+  function applyAuthorizationChoice(panel){
+    const select = panel.querySelector("[data-compose-auth-select]");
+    if(!select) return;
+    const body = panel.querySelector("[data-compose-body]");
+    if(insertedAuthText && body.value.includes(insertedAuthText)) body.value = body.value.replace(`${insertedAuthText}\n\n`, "").replace(insertedAuthText, "");
+    insertedAuthText = "";
+    // O texto da autorização já termina com os dados do regulador: tira a assinatura do e-mail para não repetir.
+    if(removedSignature){ body.value = body.value.replace(/^\n*/, `\n\n${removedSignature}\n\n`); removedSignature = ""; }
+    const chip = panel.querySelector("[data-compose-attach-chip]");
+    const doc = select.value && typeof window.scirAuthorizationDocument === "function" ? window.scirAuthorizationDocument(select.value) : null;
+    if(!doc){ chip.hidden = true; return; }
+    insertedAuthText = doc.text.trim();
+    const signature = emailSignature();
+    if(body.value.includes(signature)){ body.value = body.value.replace(`${signature}\n\n`, "").replace(signature, ""); removedSignature = signature; }
+    body.value = `${insertedAuthText}\n\n${body.value.replace(/^\n+/, "")}`;
+    chip.hidden = false;
+    chip.textContent = `📎 ${doc.title}.pdf — o texto foi colocado na mensagem e o PDF será anexado ao enviar.`;
+  }
+  async function authorizationAttachment(){
+    const panel = dialog.querySelector(".reader-compose");
+    const select = panel?.querySelector("[data-compose-auth-select]");
+    if(!select?.value) return null;
+    const doc = window.scirAuthorizationDocument?.(select.value);
+    if(!doc) return null;
+    if(!window.scirVidaas?.pdfForEmail) throw new Error("Gerador de PDF indisponível. Recarregue o SCIR.");
+    const sign = panel.querySelector("[data-compose-auth-sign]")?.checked;
+    composeStatus(sign ? "Gerando e assinando o PDF da autorização (aprove no VIDaaS se pedir)…" : "Gerando o PDF da autorização…");
+    const pdf = await window.scirVidaas.pdfForEmail(doc.html, doc.title, {sign});
+    return {filename:pdf.filename, contentType:"application/pdf", data:pdf.base64, signed:pdf.signed};
+  }
   function openCompose(mode){
     if(!detail) return;
     composeMode = mode;
@@ -325,6 +368,7 @@
       <label><span>Cópia</span><input data-compose-cc type="text" autocomplete="off" value="${esc(d.cc.join(", "))}" placeholder="Opcional"></label>
       <label><span>Assunto</span><input data-compose-subject type="text" value="${esc(d.subject)}"></label>
       ${templatesMarkup()}
+      ${authorizationMarkup()}
       <label><span>Mensagem</span><textarea data-compose-body rows="14"></textarea></label>
       ${mode === "forward" ? `<label class="compose-check"><input type="checkbox" data-compose-attach checked> Anexar o e-mail original (com os anexos dele)</label>` : ""}
       <p class="compose-from">Será enviado de <strong>${OWN_ADDRESS}</strong> pelo webmail aberto neste computador e ficará em "Enviados" do Zimbra.</p>
@@ -343,6 +387,9 @@
       if(item){ body.value = `${String(item.text || "").trim()}\n${body.value}`; body.focus(); body.setSelectionRange(0, 0); }
       event.target.value = "";
     });
+    insertedAuthText = ""; removedSignature = "";
+    const authSelect = panel.querySelector("[data-compose-auth-select]");
+    if(authSelect){ authSelect.addEventListener("change", () => applyAuthorizationChoice(panel)); if(authSelect.value) applyAuthorizationChoice(panel); }
     (mode === "forward" ? panel.querySelector("[data-compose-to]") : body).focus();
     if(mode !== "forward") body.setSelectionRange(0, 0);
     panel.scrollIntoView({block:"start"});
@@ -373,16 +420,22 @@
     const v = composeValues();
     if(!v.to.length){ composeStatus("Informe ao menos um destinatário válido em \"Para\".", "error"); return; }
     if(!v.subject){ composeStatus("Informe o assunto.", "error"); return; }
-    button.disabled = true; composeStatus("Enviando pelo webmail…");
+    button.disabled = true;
     try{
+      const attachment = await authorizationAttachment();
+      if(attachment && !window.scirEmailBridge.canAttach){
+        throw new Error("Para anexar a autorização, atualize o conector do Chrome para a versão 1.5.");
+      }
+      composeStatus(attachment ? `Enviando pelo webmail com o anexo ${attachment.filename}…` : "Enviando pelo webmail…");
       const result = await window.scirEmailBridge.sendMail({
         ...v,
+        attachments:attachment ? [{filename:attachment.filename, contentType:attachment.contentType, data:attachment.data}] : [],
         zimbraId:detail.zimbraId || currentTarget?.zimbraId || "",
         messageId:detail.messageId || currentTarget?.messageId || ""
       });
       if(v.mode !== "forward" && typeof window.scirMarkEmailResponded === "function") window.scirMarkEmailResponded(currentTarget, detail);
       const who = [...(result?.to || v.to), ...(result?.cc || v.cc)].join(", ");
-      composeStatus(`${v.mode === "forward" ? "Encaminhado" : "Resposta enviada"} para ${who}.${v.mode !== "forward" ? " O e-mail foi marcado como Respondido." : ""}`, "ok");
+      composeStatus(`${v.mode === "forward" ? "Encaminhado" : "Resposta enviada"} para ${who}${attachment ? `, com o anexo ${attachment.filename}` : ""}.${v.mode !== "forward" ? " O e-mail foi marcado como Respondido." : ""}`, "ok");
       dialog.querySelector(".compose-actions").innerHTML = `<button type="button" data-compose-back>Voltar ao e-mail</button>`;
     }catch(error){
       button.disabled = false;
@@ -391,11 +444,22 @@
   }
   async function openComposeInWebmail(){
     const v = composeValues();
+    let downloaded = "";
+    try{
+      const attachment = await authorizationAttachment();
+      if(attachment){
+        const blob = new Blob([Uint8Array.from(atob(attachment.data), c => c.charCodeAt(0))], {type:"application/pdf"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = attachment.filename; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        downloaded = attachment.filename;
+      }
+    }catch(error){ composeStatus(error.message || "Não foi possível gerar o PDF.", "error"); return; }
     try{ await navigator.clipboard.writeText(v.body); }catch{}
     const maxBody = 1500;
     const body = v.body.length > maxBody ? `${v.body.slice(0, maxBody)}\n[…texto completo copiado: cole com Ctrl+V]` : v.body;
     const params = new URLSearchParams({view:"compose", to:v.to.join(","), cc:v.cc.join(","), subject:v.subject, body});
     window.open(`${WEBMAIL}/?${params.toString()}`, "_blank", "noopener");
-    composeStatus("O webmail foi aberto com a resposta preenchida e o texto foi copiado (se faltar algo, cole com Ctrl+V). Depois de enviar lá, marque o e-mail como Respondido.", "ok");
+    composeStatus(`O webmail foi aberto com a resposta preenchida e o texto foi copiado (se faltar algo, cole com Ctrl+V).${downloaded ? ` O PDF "${downloaded}" foi baixado: anexe-o no webmail.` : ""} Depois de enviar lá, marque o e-mail como Respondido.`, "ok");
   }
 })();

@@ -191,3 +191,17 @@ test("autorização aceita a resposta do VIDaaS em texto (code=...)", async () =
   const pending = await startPushAuthorization({app:{clientId:"c", clientSecret:"s"}, cpf:"12345678909", hours:4, fetchImpl:fakeFetch});
   assert.equal(pending.code, "a98eb06a-b0ce-41ce-8c78-4d8d2fcdc938");
 });
+
+test("API renderHtml: PDF sem assinatura (anexo de e-mail), não exige VIDaaS", async () => {
+  let footerArg = "não chamado";
+  const handler = createVidaasHandler({
+    authorize:() => ({username:"Stenio", primary:true}),
+    readRow:async () => null, writeRow:async () => {},
+    provider:{renderDocumentPdf:async (html, footer) => { footerArg = footer; return samplePdf(); }}
+  });
+  const r = res();
+  await handler({method:"POST", url:"/api/vidaas?action=renderHtml", headers:{}, body:{html:"<html><body>Parecer do regulador — autorização de transferência</body></html>"}}, r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(footerArg, null, "sem rodapé de assinatura");
+  assert.match(Buffer.from(JSON.parse(r.body).pdf, "base64").toString("latin1"), /^%PDF/);
+});

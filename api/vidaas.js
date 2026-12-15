@@ -14,6 +14,7 @@ import {renderDocumentPdf} from "../lib/pdf-render.js";
 // POST /api/vidaas?action=poll     → confere se foi aprovado
 // POST /api/vidaas?action=sign     {pdf(base64), filename} → devolve o PDF assinado
 // POST /api/vidaas?action=signHtml {html, filename} → gera o PDF do documento e devolve assinado
+// POST /api/vidaas?action=renderHtml {html} → gera o PDF do documento sem assinatura
 // POST /api/vidaas?action=revoke   → encerra a sessão de assinatura neste SCIR
 
 const APP_URL = "https://scir-stn-cmt.vercel.app/";
@@ -48,6 +49,19 @@ export function createVidaasHandler({authorize=requireAuth, readRow=getControlRo
       if(req.method === "GET") return json(res, 200, publicStatus(app, user));
       if(req.method !== "POST") return json(res, 405, {error:"Método não permitido."});
       const body = await readJson(req).catch(() => ({}));
+
+      // PDF do documento sem assinatura (para anexar em e-mail quando não se quer assinar).
+      if(action === "renderHtml"){
+        const html = String(body.html || "");
+        if(html.length < 50 || html.length > 4_200_000) return json(res, 400, {error:"Documento vazio ou grande demais.", code:"html_size"});
+        try{
+          const pdf = await api.renderDocumentPdf(html, null);
+          return json(res, 200, {pdf:Buffer.from(pdf).toString("base64")});
+        }catch(error){
+          return json(res, 502, {error:error.message || "Não foi possível gerar o PDF.", code:"render_failed"});
+        }
+      }
+
 
       if(action === "setup"){
         if(!session.primary) return json(res, 403, {error:"Só o login principal ativa a assinatura no SCIR."});

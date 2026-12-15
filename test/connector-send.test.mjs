@@ -23,6 +23,7 @@ function loadConnector({cookie = "TOKEN123", soapResponse, soapResponses, webmai
       const body = (soapResponses && soapResponses.shift()) || soapResponse || {Body:{SendMsgResponse:{m:[{id:"999"}]}}};
       return {ok:!body.Body.Fault, status:body.Body.Fault ? 500 : 200, text:async () => JSON.stringify(body), headers:{get:() => null}};
     }
+    if(String(url).includes("/service/upload")) return {ok:true, status:200, text:async () => `200,'null',[{"aid":"AID-${calls.length}","ct":"application/pdf"}]`, headers:{get:() => null}};
     if(String(url).includes("msgid")) return {ok:true, status:200, text:async () => JSON.stringify({m:[{id:"321"}]}), headers:{get:() => null}};
     return {ok:true, status:200, text:async () => '<script>window.csrfToken = "CSRF9";</script>', headers:{get:() => null}};
   };
@@ -113,4 +114,19 @@ test("sessão recusada nas duas tentativas: orienta entrar no webmail", async ()
   const res = await send({mode:"reply", to:["a@b.com"], subject:"RE: x", body:"y", zimbraId:"5"});
   assert.equal(res.ok, false);
   assert.match(res.error, /não reconheceu a sessão.*Deixe o webmail/);
+});
+
+test("anexo (PDF da autorização): sobe ao webmail e entra na mensagem pelo aid", async () => {
+  const {send, calls} = loadConnector();
+  const pdf = Buffer.from("%PDF-1.4 teste").toString("base64");
+  const res = await send({mode:"reply", to:["a@b.com"], subject:"RE: x", body:"segue", zimbraId:"5",
+    attachments:[{filename:"Autorização - JOÃO.pdf", contentType:"application/pdf", data:pdf}]});
+  assert.equal(res.ok, true);
+  const up = calls.find(c => c.url.includes("/service/upload"));
+  assert.equal(up.options.method, "POST");
+  assert.equal(up.options.headers["Content-Type"], "application/pdf");
+  assert.match(up.options.headers["Content-Disposition"], /filename="Autorizacao - JOAO\.pdf"/);
+  assert.equal(Buffer.from(up.options.body).toString(), "%PDF-1.4 teste");
+  const m = JSON.parse(calls.find(c => c.url.includes("SendMsgRequest")).options.body).Body.SendMsgRequest.m;
+  assert.match(m.attach.aid, /^AID-/);
 });

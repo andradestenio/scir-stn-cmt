@@ -302,5 +302,23 @@
   }
 
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind); else bind();
-  window.scirVidaas = {afterLogin, refresh, signDocument, addMainButtons};
+  // PDF para anexar em e-mail: assinado com VIDaaS (se pedido) ou simples.
+  async function pdfForEmail(html, title, {sign=false}={}){
+    const body = await standaloneHtml(html);
+    if(body.length > 4_000_000) throw new Error("Documento grande demais para anexar.");
+    const base = String(title || "Documento SCIR").replace(/[^\p{L}\p{N} ._-]/gu," ").replace(/\s+/g," ").trim().slice(0,80) || "Documento SCIR";
+    if(sign){
+      if(!(await ensureAuthorized(null))){
+        const error = new Error("Autorize o VIDaaS no celular (janela aberta) e clique em Enviar de novo. Ou desmarque \"Assinar com VIDaaS\".");
+        error.code = "not_authorized";
+        throw error;
+      }
+      const result = await post("signHtml", {html:body, filename:`${base} - assinado.pdf`});
+      return {base64:result.pdf, filename:`${base} - assinado.pdf`, signed:true};
+    }
+    const result = await post("renderHtml", {html:body});
+    return {base64:result.pdf, filename:`${base}.pdf`, signed:false};
+  }
+
+  window.scirVidaas = {afterLogin, refresh, signDocument, addMainButtons, pdfForEmail, get authorized(){ return Boolean(status?.authorized); }};
 })();
