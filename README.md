@@ -14,6 +14,8 @@ Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com 
 - Rodapé "Documento assinado eletronicamente" em todas as páginas: nome, CPF parcial, data/hora, referência ao validar.iti.gov.br e numeração de páginas.
 - No login, o SCIR pergunta se você autoriza a assinatura por 4, 8, 12 ou 24 horas (aprovação única no app VIDaaS, por PUSH). Se a autorização expirar, o pedido aparece e o documento é assinado assim que aprovar. Cada login tem a própria autorização.
 - Só o hash SHA-256 do PDF vai ao VIDaaS; o token fica no servidor (Supabase). Ativação única pelo login principal (aba Assinatura VIDaaS).
+- Ícones redesenhados com o conjunto Lucide (licença ISC, `assets/LICENSE-lucide.txt`) na tela e nos documentos: menu, módulos (pendências, transferências, avaliações, autorizações, negativas), e-mails, censo e listas de orientações. Os textos copiados para o WhatsApp mantêm os emojis.
+- SBAR: o relatório detalhado segue em sequência ao SBAR (sem página forçada); ícone em "Pendências recebidas".
 - Fontes do PDF no servidor: Liberation Sans (medidas da Arial) e Noto Color Emoji, ambas SIL OFL, em `lib/fonts`.
 
 ### Versão 1.26.0 — SBAR de passagem de plantão

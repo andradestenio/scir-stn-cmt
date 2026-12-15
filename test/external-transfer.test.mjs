@@ -6,8 +6,8 @@ const root = new URL("../",import.meta.url);
 const html = fs.readFileSync(new URL("index.html",root),"utf8");
 
 test("transferências externas são separadas de avaliações e exames",() => {
-  assert.match(html,/<option value="transfer">🟪 Transferências externas<\/option>/);
-  assert.match(html,/<option value="blue">🟦 Avaliações \/ Exames<\/option>/);
+  assert.match(html,/<option value="transfer">Transferências externas<\/option>/);
+  assert.match(html,/<option value="blue">Avaliações \/ Exames<\/option>/);
   assert.doesNotMatch(html,/<option value="transferencia">Transferência externa<\/option>/);
   assert.match(html,/transfer: \{ title: "🟪 TRANSFERÊNCIAS EXTERNAS", css: "transfer" \}/);
   assert.match(html,/blue: \{ title: "🟦 AVALIAÇÕES \/ EXAMES", css: "blue" \}/);

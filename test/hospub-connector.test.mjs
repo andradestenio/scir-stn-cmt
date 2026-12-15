@@ -92,7 +92,7 @@ test("censo diário inclui Masculina 2 - PPL em todos os fluxos",() => {
   const html = fs.readFileSync(new URL("index.html",root),"utf8");
   assert.match(html,/<input id="bedInfMasc2Ppl" type="number" min="0" step="1" inputmode="numeric">/);
   assert.match(html,/bedInfMasc2Ppl:\["infectologia","masc2Ppl"\]/);
-  assert.match(html,/\["masc2Ppl","Masculina 2 - PPL","🛏","male-bed"\]/);
+  assert.match(html,/\["masc2Ppl","Masculina 2 - PPL",uiIcon\("bed-single"\),"male-bed"\]/);
   assert.match(html,/add\("Infectologia - Masculina 2 - PPL", inf\.masc2Ppl, infBeds\.masc2Ppl\)/);
   assert.match(html,/\["INFECTO\/PPL","Masculina 2 - PPL",inf\.masc2Ppl,infBeds\.masc2Ppl\]/);
   assert.match(html,/tag\.includes\("PPL"\) \? "ppl"/);
@@ -138,7 +138,7 @@ test("ocupação máxima exibe alerta e tags assistenciais são configuráveis",
   const html = fs.readFileSync(new URL("index.html",root),"utf8");
   assert.match(html,/metrics\.occupancyRate !== null && metrics\.occupancyRate >= 100/);
   assert.match(html,/aria-label="Ocupação máxima atingida"/);
-  assert.match(html,/>⚠<\/span>/);
+  assert.match(html,/>\$\{uiIcon\("warning"\)\}<\/span>/);
   assert.match(html,/HOSPUB_CARE_AREA_OPTIONS = \["","INFECTO","CM","INFECTO\/CM","INFECTO\/PPL","PPL"\]/);
   assert.match(html,/key:"masculina-2",label:"Masculina 2",careArea:"INFECTO\/PPL"/);
   assert.match(html,/data-hospub-care-key/);

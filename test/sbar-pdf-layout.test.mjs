@@ -8,22 +8,19 @@ const html = fs.readFileSync(new URL("index.html",root),"utf8");
 test("a versão atual mantém o cabeçalho institucional do SBAR",() => {
   assert.match(html,/const SCIR_VERSION = "1\.27\.0"/);
   assert.match(html,/class="sbar-report-logo"/);
-  assert.match(html,/class="sbar-detail-logo"/);
+  assert.doesNotMatch(html,/<img class="sbar-detail-logo"/, "o detalhado segue o SBAR, sem repetir o logotipo");
   assert.match(html,/RELATÓRIO DETALHADO DO PLANTÃO/);
 });
 
-test("a primeira página termina no R e na frase de continuidade; o resumo numérico abre a página detalhada",() => {
+test("o relatório detalhado vem em sequência ao SBAR, sem página forçada",() => {
   const rIndex = html.indexOf('<div class="sbar-section sbar-r-section">');
-  const noteIndex = html.indexOf('<div class="sbar-next-page-note">Relatório detalhado do plantão nas próximas páginas.</div>',rIndex);
-  const detailIndex = html.indexOf('<section class="sbar-full-report-page-break">',noteIndex);
+  const detailIndex = html.indexOf('<section class="sbar-full-report-page-break">',rIndex);
   const summaryIndex = html.indexOf('<div class="sbar-summary-box">',detailIndex);
   const emailIndex = html.indexOf('${sbarEmailBlockMarkup(reportState)}',detailIndex);
-
-  assert.ok(rIndex >= 0,"a seção R deve existir");
-  assert.ok(noteIndex > rIndex,"a frase de continuidade vem após o R");
-  assert.ok(detailIndex > noteIndex,"o relatório detalhado deve começar após a frase");
-  assert.ok(summaryIndex > detailIndex && emailIndex > summaryIndex,"resumo do plantão e produtividade de e-mails abrem a página detalhada");
-  assert.equal(html.slice(rIndex,noteIndex).includes('${sbarEmailBlockMarkup(reportState)}'),false);
+  assert.ok(rIndex >= 0 && detailIndex > rIndex);
+  assert.ok(summaryIndex > detailIndex && emailIndex > summaryIndex);
+  assert.doesNotMatch(html,/nas próximas páginas/);
+  assert.doesNotMatch(html,/\.sbar-full-report-page-break\{break-before:page/);
 });
 
 test("o relatório detalhado segue continuamente e mantém cartões arredondados",() => {
@@ -39,9 +36,8 @@ test("o relatório detalhado segue continuamente e mantém cartões arredondados
   assert.ok(yellowIndex < transferIndex && transferIndex < blueIndex && blueIndex < greenIndex && greenIndex < redIndex);
   assert.ok(closingIndex > redIndex);
   assert.doesNotMatch(html,/class="sbar-full-report-continuation"/);
-  assert.match(html,/\.sbar-full-report-page-break\{break-before:page;page-break-before:always/);
+  assert.match(html,/\.sbar-full-report-page-break\{break-before:auto;page-break-before:auto/);
   assert.match(html,/\.sbar-full-group\{margin-top:4px;border:1px solid #dbe3ec;border-radius:7px/);
-  assert.match(html,/\.sbar-next-page-note\{[\s\S]*?border-radius:8px/);
 });
 
 test("o encerramento e o rodapé seguem o texto e a disposição aprovados",() => {

@@ -116,7 +116,7 @@ test("interface inclui ciência em roxo e produtividade no histórico do plantã
   assert.match(html, /<option value="read"/);
   assert.match(html, /<option value="responded"/);
   assert.match(html, /<option value="acknowledged"/);
-  assert.match(html, /Ciente 👍🏻/);
+  assert.match(html, /uiIcon\("thumbs-up"\)\} Ciente/);
   assert.match(html, /\.email-status-tag\.acknowledged/);
   assert.match(html, /background:#f3e8ff/);
   assert.match(html, /emailSummary:buildEmailProductivitySummary\(\)/);

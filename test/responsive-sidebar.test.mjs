@@ -15,7 +15,7 @@ test("menu lateral possui controle de três barras e modo recolhido persistente"
   assert.match(html,/body\.sidebar-collapsed \.app\{grid-template-columns:76px minmax\(0,1fr\)\}/);
   assert.match(html,/const SIDEBAR_COLLAPSED_STORAGE_KEY = "scirSidebarCollapsedV1"/);
   assert.match(html,/localStorage\.setItem\(SIDEBAR_COLLAPSED_STORAGE_KEY/);
-  assert.match(html,/id="mobileMenuButton"[\s\S]*?>☰<\/button>/);
+  assert.match(html,/id="mobileMenuButton"[\s\S]*?><svg class="ui-icon"[\s\S]*?<\/svg><\/button>/);
 });
 
 test("grades de estatísticas se adaptam à largura disponível",() => {
