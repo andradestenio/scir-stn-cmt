@@ -1235,6 +1235,14 @@
     .sbar-handoff-main strong{color:#111827;font-size:12px}
     .sbar-handoff-main small{color:#6b7280;font-size:11px;overflow-wrap:anywhere}
     .sbar-handoff-since{color:#64748b;font-size:11px;white-space:nowrap}
+    .sbar-handoff-side{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .sbar-handoff-tag{padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800}
+    .sbar-handoff-tag.pendente{background:#fee2e2;color:#b91c1c}
+    .sbar-handoff-tag.monitorar{background:#fef3c7;color:#92400e}
+    .sbar-handoff-tag.solucionada{background:#dcfce7;color:#166534}
+    .sbar-handoff-row.is-solucionada .sbar-handoff-dot{background:#22c55e}
+    .sbar-handoff-row.is-monitorar .sbar-handoff-dot{background:#f59e0b}
+    .sbar-handoff-row.is-pendente .sbar-handoff-dot{background:#ef4444}
     @media(max-width:760px){.sbar-meta-cells,.sbar-meta-v2 .sbar-received-from{grid-template-columns:1fr}.sbar-meta-cells .sbar-meta-cell+.sbar-meta-cell,.sbar-handoff-pend{border-left:0;border-top:1px solid #e2e8f0}}
     .sbar-handoff-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:12px;margin-top:14px}
     .sbar-attention-box{margin:0 0 18px;border:1px solid #fca5a5;border-radius:14px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
@@ -2703,6 +2711,8 @@
     </div>
 
     <section id="dashboard" class="view">
+      <div class="panel dashboard-handoff hidden" id="dashboardHandoff"></div>
+
       <div class="dashboard-attention" id="dashboardAttention"></div>
 
       <div class="panel dashboard-email-summary">
@@ -10049,6 +10059,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     renderScaleLinks();
     renderEmailNotifications();
     renderDashboardAttention();
+    renderDashboardHandoff();
     renderDataSafety();
 
     initAllRichEditors();
@@ -11097,6 +11108,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       handoffLoaded: Boolean(state.sbar?.handoffLoaded),
       receivedTime: $("sbarReceivedTime")?.value || "",
       receivedDate: state.sbar?.receivedDate || "",
+      inheritedStatus: state.sbar?.inheritedStatus || {},
       richHtml: Object.fromEntries(SBAR_RICH_FIELDS.map(field => [field, getRichEditorHtml(field)])),
       vacanciesFromCensus: sbarVacanciesFromCensus
     };
@@ -11132,11 +11144,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       state.sbar.receivedFromInfo = infoText;
       if($("sbarReceivedFromInfo")) $("sbarReceivedFromInfo").textContent = infoText;
       saveState();
+      if(typeof renderDashboardHandoff === "function") renderDashboardHandoff();
       if(!auto) toast("Dados do plantão anterior preenchidos.");
     }catch(error){
       if(!auto) toast(error.message || "Não foi possível buscar o plantão anterior.");
     }finally{
       handoffLoading = false;
+      if(typeof renderDashboardHandoff === "function") renderDashboardHandoff();
     }
   }
   $("sbarLoadHandoff")?.addEventListener("click", () => loadPreviousHandoff({auto:false}));
@@ -11148,7 +11162,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return {informed:Boolean(text), has:!none, lines:none ? [] : lines};
   }
 
-  function sbarInheritedRow(line){
+  // Situação de cada pendência recebida: pendente (padrão), monitorar ou solucionada.
+  const INHERITED_STATUS = {pendente:"Pendente", monitorar:"Monitorar", solucionada:"Solucionada"};
+  const inheritedKey = line => String(line || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 200);
+  function inheritedStatusOf(sbar, line){
+    const value = sbar?.inheritedStatus?.[inheritedKey(line)];
+    return INHERITED_STATUS[value] ? value : "pendente";
+  }
+  function sbarInheritedRow(line, status=""){
     // "PACIENTE — detalhe — desde 03:20" ou "E-mail: PACIENTE > Negado. ..." → nome em destaque + detalhe.
     const clean = String(line || "").trim();
     const since = /\s+—\s+desde\s+(\d{1,2}:\d{2})\s*$/.exec(clean);
@@ -11156,7 +11177,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const split = /\s+(?:—|>|-)\s+/.exec(body);
     const title = split ? body.slice(0, split.index) : body;
     const detail = split ? body.slice(split.index + split[0].length) : "";
-    return `<div class="sbar-handoff-row"><span class="sbar-handoff-dot"></span><span class="sbar-handoff-main"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>${since ? `<span class="sbar-handoff-since">desde ${escapeHtml(since[1])}</span>` : ""}</div>`;
+    return `<div class="sbar-handoff-row${status ? ` is-${status}` : ""}"><span class="sbar-handoff-dot"></span><span class="sbar-handoff-main"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span><span class="sbar-handoff-side">${since ? `<span class="sbar-handoff-since">desde ${escapeHtml(since[1])}</span>` : ""}${status ? `<span class="sbar-handoff-tag ${status}">${INHERITED_STATUS[status]}</span>` : ""}</span></div>`;
   }
 
   function sbarReceivedFromMarkup(reportState){
@@ -11165,12 +11186,15 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const inherited = sbarInheritedState(reportState);
     const badge = !inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>`
       : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>`
-      : `<span class="sbar-handoff-badge yes">${inherited.lines.length} ${inherited.lines.length > 1 ? "itens" : "item"}</span>`;
+      : (() => {
+          const open = inherited.lines.filter(line => inheritedStatusOf(reportState.sbar, line) === "pendente").length;
+          return `<span class="sbar-handoff-badge yes">${inherited.lines.length} ${inherited.lines.length > 1 ? "itens" : "item"}${open !== inherited.lines.length ? ` · ${open} ${open === 1 ? "pendente" : "pendentes"}` : ""}</span>`;
+        })();
     return `<div class="sbar-received-from sbar-handoff-block">
       <div class="sbar-meta-cell">${sbarIcon("handoff","sm")}<div><span class="sbar-meta-label">Plantão recebido de</span><span class="sbar-meta-value">${escapeHtml(from || "Não informado")}</span>${info ? `<span class="sbar-received-info">${escapeHtml(info)}</span>` : ""}</div></div>
       <div class="sbar-handoff-pend">
         <div class="sbar-handoff-head">${sbarIcon("received","sm")}<span class="sbar-meta-label">Pendências recebidas</span>${badge}</div>
-        ${inherited.has && inherited.lines.length ? `<div class="sbar-handoff-rows">${inherited.lines.map(sbarInheritedRow).join("")}</div>` : ""}
+        ${inherited.has && inherited.lines.length ? `<div class="sbar-handoff-rows">${inherited.lines.map(line => sbarInheritedRow(line, inheritedStatusOf(reportState.sbar, line))).join("")}</div>` : ""}
       </div>
     </div>`;
   }
@@ -11310,6 +11334,46 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         ${alert.badge ? `<span class="sbar-attention-badge">${escapeHtml(alert.badge)}</span>` : ""}
       </div>`).join("")}</div></div>`;
   }
+
+  // ───── Plantão recebido (dashboard): quem passou e as pendências, com situação de cada uma ─────
+  function renderDashboardHandoff(){
+    const box = $("dashboardHandoff");
+    if(!box) return;
+    const open = state.shift && !isShiftClosed();
+    box.classList.toggle("hidden", !open);
+    if(!open) return;
+    const sbar = state.sbar || {};
+    const from = String(sbar.receivedFrom || "").trim();
+    const info = String(sbar.receivedFromInfo || "").trim();
+    const inherited = sbarInheritedState({sbar});
+    const locked = Boolean(viewingUser);
+    const rows = inherited.has ? inherited.lines.map(line => {
+      const status = inheritedStatusOf(sbar, line);
+      const key = inheritedKey(line);
+      return `<div class="handoff-dash-row is-${status}">${sbarInheritedRow(line)}<div class="handoff-dash-tags" role="group" aria-label="Situação">${Object.entries(INHERITED_STATUS).map(([value, label]) =>
+        `<button type="button" class="handoff-dash-tag ${value}${value === status ? " active" : ""}" data-handoff-key="${escapeHtml(key)}" data-handoff-status="${value}" aria-pressed="${value === status}"${locked ? " disabled" : ""}>${label}</button>`).join("")}</div></div>`;
+    }).join("") : "";
+    const counts = Object.keys(INHERITED_STATUS).map(value => [value, inherited.lines.filter(line => inheritedStatusOf(sbar, line) === value).length]);
+    box.innerHTML = `<div class="handoff-dash-head">
+        <div class="handoff-dash-title">${uiIcon("handoff")}<div><span>Plantão recebido de</span><strong>${escapeHtml(from || (sbar.handoffLoaded ? "Não encontrado" : "Buscando o plantão anterior…"))}</strong>${info ? `<small>${escapeHtml(info)}</small>` : ""}</div></div>
+        <button class="btn btn-secondary" type="button" data-handoff-reload${locked ? " disabled" : ""}>Buscar de novo</button>
+      </div>
+      <div class="handoff-dash-sub">${uiIcon("received")}<strong>Pendências recebidas</strong>
+        ${!inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>` : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>` : counts.filter(([, n]) => n).map(([value, n]) => `<span class="sbar-handoff-tag ${value}">${n} ${INHERITED_STATUS[value].toLowerCase()}${n > 1 && value !== "monitorar" ? "s" : ""}</span>`).join("")}
+      </div>
+      ${rows ? `<div class="handoff-dash-rows">${rows}</div>` : ""}`;
+  }
+  document.addEventListener("click", event => {
+    const tag = event.target.closest("[data-handoff-status]");
+    if(tag){
+      state.sbar = state.sbar || {};
+      state.sbar.inheritedStatus = {...(state.sbar.inheritedStatus || {}), [tag.dataset.handoffKey]:tag.dataset.handoffStatus};
+      saveState();
+      renderDashboardHandoff();
+      return;
+    }
+    if(event.target.closest("[data-handoff-reload]")) loadPreviousHandoff({auto:false}).then(renderDashboardHandoff);
+  });
 
   // "Atenção imediata" também no dashboard (mesma conta do SBAR), atualizada a cada minuto.
   function renderDashboardAttention(){
@@ -11758,6 +11822,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-handoff-main strong{color:#111827;font-size:9px}
   .sbar-handoff-main small{color:#6b7280;font-size:8.2px;overflow-wrap:anywhere}
   .sbar-handoff-since{color:#64748b;font-size:8px;white-space:nowrap}
+  .sbar-handoff-side{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .sbar-handoff-tag{padding:0 6px;border-radius:999px;font-size:7.8px;font-weight:800}
+  .sbar-handoff-tag.pendente{background:#fee2e2;color:#b91c1c}
+  .sbar-handoff-tag.monitorar{background:#fef3c7;color:#92400e}
+  .sbar-handoff-tag.solucionada{background:#dcfce7;color:#166534}
+  .sbar-handoff-row.is-solucionada .sbar-handoff-dot{background:#22c55e}
+  .sbar-handoff-row.is-monitorar .sbar-handoff-dot{background:#f59e0b}
+  .sbar-handoff-row.is-pendente .sbar-handoff-dot{background:#ef4444}
   .sbar-attention-box{margin:0 0 6px;border:1px solid #fca5a5;border-radius:8px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
   .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
   .sbar-attention-title{display:flex;align-items:center;gap:5px;padding:3px 8px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:800}

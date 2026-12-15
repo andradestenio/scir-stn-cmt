@@ -114,3 +114,12 @@ test("passagem do plantão registra data e hora de quando o SBAR é salvo", () =
   assert.match(html, /stampSbarHandoff\(\);\s*state\.sbar = readCurrentSbarFields\(\);\s*await loadEmailNotifications/);
   assert.match(html, /<strong>em<\/strong><span class="sbar-handoff-time">/);
 });
+
+test("pendências recebidas: situação (pendente/monitorar/solucionada) no dashboard e no SBAR", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /const INHERITED_STATUS = \{pendente:"Pendente", monitorar:"Monitorar", solucionada:"Solucionada"\};/);
+  assert.match(html, /id="dashboardHandoff"/);
+  assert.match(html, /function renderDashboardHandoff\(\)/);
+  assert.match(html, /inheritedStatus: state\.sbar\?\.inheritedStatus \|\| \{\},/);
+  assert.match(html, /sbarInheritedRow\(line, inheritedStatusOf\(reportState\.sbar, line\)\)/);
+});

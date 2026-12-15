@@ -167,3 +167,32 @@ button.email-summary-tag{font-size:12px;font-weight:700;line-height:1.2}
 @keyframes recordFlash{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}15%,60%{box-shadow:0 0 0 4px rgba(220,38,38,.35)}}
 .record.record-flash{animation:recordFlash 1.6s ease 2;border-color:#f87171!important}
 @media (prefers-reduced-motion:reduce){.record.record-flash{animation:none;box-shadow:0 0 0 3px rgba(220,38,38,.35)}}
+/* Plantão recebido (dashboard) */
+.dashboard-handoff{padding:14px 18px!important}
+.handoff-dash-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.handoff-dash-title{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.handoff-dash-title>.ui-icon{width:18px;height:18px;margin-top:2px;color:#4f6b8f;flex:0 0 auto}
+.handoff-dash-title>div{display:flex;flex-direction:column;min-width:0}
+.handoff-dash-title span{color:#64748b;font-size:11.5px;font-weight:700}
+.handoff-dash-title strong{color:#0f2747;font-size:15px}
+.handoff-dash-title small{color:#64748b;font-size:12px}
+.handoff-dash-head .btn{min-height:32px;padding:5px 12px;font-size:12.5px}
+.handoff-dash-sub{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 6px;padding-top:10px;border-top:1px solid #eef2f7;color:#0f2747;font-size:13px}
+.handoff-dash-sub>.ui-icon{width:16px;height:16px;color:#4f6b8f}
+.handoff-dash-sub .sbar-handoff-badge{margin-left:0}
+.handoff-dash-rows{display:grid}
+.handoff-dash-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:6px 0;border-top:1px solid #f1f5f9}
+.handoff-dash-row:first-child{border-top:0}
+.handoff-dash-row .sbar-handoff-row{border-top:0;padding:0}
+.handoff-dash-tags{display:inline-flex;gap:4px}
+.handoff-dash-tag{min-height:0;padding:4px 10px;border:1px solid #dbe3ec;border-radius:999px;background:#fff;color:#64748b;font:700 11.5px/1.2 inherit;cursor:pointer}
+.handoff-dash-tag:hover{border-color:#94a3b8;color:#334155}
+.handoff-dash-tag.active.pendente{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
+.handoff-dash-tag.active.monitorar{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+.handoff-dash-tag.active.solucionada{background:#dcfce7;border-color:#86efac;color:#166534}
+.handoff-dash-tag:disabled{opacity:.55;cursor:not-allowed}
+.handoff-dash-row.is-solucionada .sbar-handoff-main strong{color:#64748b;text-decoration:line-through}
+@media(max-width:760px){.handoff-dash-row{grid-template-columns:1fr}}
+.handoff-dash-row.is-pendente .sbar-handoff-dot{background:#ef4444}
+.handoff-dash-row.is-monitorar .sbar-handoff-dot{background:#f59e0b}
+.handoff-dash-row.is-solucionada .sbar-handoff-dot{background:#22c55e}
