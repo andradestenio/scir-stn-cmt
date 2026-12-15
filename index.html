@@ -11149,9 +11149,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       kind:item.kind,
       text:`${item.patient} — ${item.kind === "transfer" ? "transferência sem resposta" : "pendência"} há ${formatMinutesLabel(item.waitMinutes)}`
     }));
-    const mail = sbarEmailSummary(reportState);
-    const unanswered = Math.max(0, mail.received - mail.acknowledged - mail.responded);
-    if(unanswered > 0) alerts.push({kind:"email", text:`${unanswered} e-mail${unanswered > 1 ? "s" : ""} sem ciência nem resposta registrada`});
+    // E-mails não entram em "Atenção imediata" (a produtividade de e-mails já aparece no SBAR).
     return alerts;
   }
 
