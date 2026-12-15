@@ -10,6 +10,7 @@ Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com 
 
 ### Versão 1.26.0 — SBAR de passagem de plantão
 
+- No topo: **Plantão recebido de** (plantonista do plantão encerrado anterior, de qualquer login) e **Pendências recebidas** (o que ficou em aberto nele), preenchidos sozinhos e editáveis. A consulta `/api/state?handoff=1` devolve só isso — o restante dos dados de cada login continua separado.
 - Quadro **Atenção imediata** no topo: pendências e transferências externas paradas há 2 h ou mais e e-mails sem ciência nem resposta.
 - **S** com a situação calculada: leitos livres no censo (e UTI), pendências em aberto, transferências aguardando, avaliações/exames a acompanhar.
 - **R — Recomendações para o próximo plantão**: lista automática dos itens em aberto com o tempo de espera; o texto livre continua como "Relatório do plantão".

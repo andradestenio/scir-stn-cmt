@@ -1138,6 +1138,15 @@
     .sbar-record:first-of-type{border-top:0}
     .sbar-record p{margin:2px 0}
     .sbar-empty{padding:12px;color:#64748b;font-size:13px}
+    .sbar-inherited-fields{display:grid;gap:6px;margin-top:16px;padding:14px;border:1px solid #dbe3ec;border-radius:12px;background:#f8fafc}
+    .sbar-inherited-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .sbar-inherited-info{font-size:12px;color:#64748b;min-height:0}
+    .sbar-received-from{grid-column:1/-1;margin-top:4px;padding-top:8px;border-top:1px dashed #dbe3ec;line-height:1.5}
+    .sbar-received-info{color:#64748b;font-size:12px}
+    .sbar-inherited-line{margin-top:4px}
+    .sbar-inherited-none{color:#166534;font-weight:700}
+    .sbar-inherited-yes{color:#9a3412;font-weight:800}
+    .sbar-inherited-list{margin:4px 0 0;padding-left:22px;font-size:12.5px}
     .sbar-handoff-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:12px;margin-top:14px}
     .sbar-attention-box{margin:14px 0 4px;border:1px solid #fca5a5;border-radius:14px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
     .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
@@ -3694,6 +3703,17 @@
             </div>
             <div class="rich-help">A formatação, Enter, linhas em branco e espaçamento serão preservados no relatório e no PDF.</div>
           </div>
+        </div>
+
+        <div class="sbar-inherited-fields">
+          <div class="sbar-inherited-head">
+            <label for="sbarReceivedFrom">Plantão recebido de</label>
+            <button class="btn btn-secondary" id="sbarLoadHandoff" type="button">Buscar do plantão anterior</button>
+          </div>
+          <input id="sbarReceivedFrom" type="text" autocomplete="off" placeholder="Preenchido sozinho com o plantonista do plantão anterior">
+          <div class="sbar-inherited-info" id="sbarReceivedFromInfo"></div>
+          <label for="sbarInheritedPendings">Pendências recebidas</label>
+          <textarea id="sbarInheritedPendings" rows="3" placeholder="Preenchido sozinho com o que ficou em aberto no plantão anterior. Pode editar."></textarea>
         </div>
 
         <div class="sbar-handoff-fields">
@@ -7176,6 +7196,10 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     $("recommendation").value = state.sbar.recommendation || "";
     if($("sbarReceivedBy")) $("sbarReceivedBy").value = state.sbar.receivedBy || "";
     if($("sbarReceivedTime")) $("sbarReceivedTime").value = state.sbar.receivedTime || "";
+    if($("sbarReceivedFrom")) $("sbarReceivedFrom").value = state.sbar.receivedFrom || "";
+    if($("sbarInheritedPendings")) $("sbarInheritedPendings").value = state.sbar.inheritedPendings || "";
+    if($("sbarReceivedFromInfo")) $("sbarReceivedFromInfo").textContent = state.sbar.receivedFromInfo || "";
+    if(state.shift && !isShiftClosed() && !state.sbar.handoffLoaded && !viewingUser) setTimeout(() => loadPreviousHandoff({auto:true}), 0);
     state.sbar.richHtml = state.sbar.richHtml && typeof state.sbar.richHtml === "object" ? state.sbar.richHtml : {};
     SBAR_RICH_FIELDS.forEach(field => {
       initRichEditor(field);
@@ -9929,10 +9953,71 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       assessment: $("assessment").value.trim(),
       recommendation: $("recommendation").value.trim(),
       receivedBy: ($("sbarReceivedBy")?.value || "").trim(),
+      receivedFrom: ($("sbarReceivedFrom")?.value || "").trim(),
+      receivedFromInfo: state.sbar?.receivedFromInfo || "",
+      inheritedPendings: ($("sbarInheritedPendings")?.value || "").trim(),
+      handoffLoaded: Boolean(state.sbar?.handoffLoaded),
       receivedTime: $("sbarReceivedTime")?.value || "",
       richHtml: Object.fromEntries(SBAR_RICH_FIELDS.map(field => [field, getRichEditorHtml(field)])),
       vacanciesFromCensus: sbarVacanciesFromCensus
     };
+  }
+
+  // ───── Plantão recebido de / pendências recebidas (do plantão encerrado anterior, de qualquer login) ─────
+  let handoffLoading = false;
+  function handoffPendingLines(items){
+    if(!items.length) return "Nenhuma pendência em aberto no encerramento do plantão anterior.";
+    return items.map(item => `• ${item.patient} — ${item.kind === "transfer" ? "transferência externa aguardando" : "pendência"}${[item.destination, item.status].filter(Boolean).length ? ` (${sbarShortText([item.destination, item.status].filter(Boolean).join(" · "),110)})` : ""}${item.requestTime ? ` — desde ${item.requestTime}` : ""}`).join("\n");
+  }
+
+  async function loadPreviousHandoff({auto=false}={}){
+    if(handoffLoading || !state.shift || typeof cloudRequest !== "function") return;
+    handoffLoading = true;
+    try{
+      const query = new URLSearchParams({handoff:"1", startedAt:state.shift.startedAt || new Date().toISOString(), shiftId:state.shift.id || ""});
+      const result = await cloudRequest(`/api/state?${query}`);
+      state.sbar = state.sbar || {};
+      state.sbar.handoffLoaded = true;
+      if(!result?.found){
+        if(!auto) toast("Nenhum plantão encerrado encontrado nas últimas 24 horas.");
+        saveState();
+        return;
+      }
+      const info = regulatorInfoFor({shift:{professional:result.professional}});
+      const from = info.crm ? `${info.name} | ${info.crm}` : info.name;
+      const ended = result.endedAt ? new Date(result.endedAt) : null;
+      const infoText = `${result.type ? `Plantão ${result.type}` : "Plantão"}${result.date ? ` de ${formatDate(result.date)}` : ""}${ended ? `, encerrado em ${ended.toLocaleDateString("pt-BR")} às ${ended.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}` : ""}`;
+      const fromInput = $("sbarReceivedFrom"), pendInput = $("sbarInheritedPendings");
+      if(!auto || !String(fromInput?.value || "").trim()){ if(fromInput) fromInput.value = from; state.sbar.receivedFrom = from; }
+      if(!auto || !String(pendInput?.value || "").trim()){ const text = handoffPendingLines(result.openItems || []); if(pendInput) pendInput.value = text; state.sbar.inheritedPendings = text; }
+      state.sbar.receivedFromInfo = infoText;
+      if($("sbarReceivedFromInfo")) $("sbarReceivedFromInfo").textContent = infoText;
+      saveState();
+      if(!auto) toast("Dados do plantão anterior preenchidos.");
+    }catch(error){
+      if(!auto) toast(error.message || "Não foi possível buscar o plantão anterior.");
+    }finally{
+      handoffLoading = false;
+    }
+  }
+  $("sbarLoadHandoff")?.addEventListener("click", () => loadPreviousHandoff({auto:false}));
+
+  function sbarInheritedState(reportState){
+    const text = String(reportState.sbar?.inheritedPendings || "").trim();
+    const lines = text.split(/\n+/).map(line => line.replace(/^\s*[•\-*]\s*/,"").trim()).filter(Boolean);
+    const none = !text || /^nenhuma\b/i.test(text) || /^(não|nao)\b/i.test(text);
+    return {informed:Boolean(text), has:!none, lines:none ? [] : lines};
+  }
+
+  function sbarReceivedFromMarkup(reportState){
+    const from = String(reportState.sbar?.receivedFrom || "").trim();
+    const info = String(reportState.sbar?.receivedFromInfo || "").trim();
+    const inherited = sbarInheritedState(reportState);
+    const head = `<div class="sbar-received-from"><div class="sbar-title-with-icon">${sbarIcon("user","sm")}<span><strong>Plantão recebido de:</strong> ${escapeHtml(from || "Não informado")}${info ? ` <span class="sbar-received-info">(${escapeHtml(info)})</span>` : ""}</span></div>`;
+    if(!inherited.informed) return `${head}<div class="sbar-inherited-line"><strong>Pendências recebidas:</strong> não informado</div></div>`;
+    if(!inherited.has) return `${head}<div class="sbar-inherited-line"><strong>Pendências recebidas:</strong> <span class="sbar-inherited-none">Não havia pendências</span></div></div>`;
+    return `${head}<div class="sbar-inherited-line"><strong>Pendências recebidas:</strong> <span class="sbar-inherited-yes">Sim (${inherited.lines.length})</span></div>
+      <ul class="sbar-inherited-list">${inherited.lines.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ul></div>`;
   }
 
   // ───── Passagem de plantão: itens em aberto, alertas e situação (calculados dos registros) ─────
@@ -10070,8 +10155,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const lines = [
       "*SBAR — NIR CEMETRON*",
       `Plantão ${sbarShiftLabel(shift.type)} · ${shift.date ? formatDate(shift.date) : "data não informada"} · ${regulator.name}`,
-      ""
+      `Recebido de: ${reportState.sbar?.receivedFrom || "não informado"}`
     ];
+    const inherited = sbarInheritedState(reportState);
+    lines.push(!inherited.informed ? "Pendências recebidas: não informado" : !inherited.has ? "Pendências recebidas: não havia" : `Pendências recebidas: ${inherited.lines.length}`);
+    inherited.lines.forEach(line => lines.push(`  ◦ ${sbarShortText(line,120)}`));
+    lines.push("");
     lines.push(alerts.length ? "*⚠️ Atenção imediata:*" : "*Atenção imediata:* nada crítico.");
     alerts.forEach(alert => lines.push(`• ${alert.text}`));
     lines.push("");
@@ -10111,6 +10200,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       `DATA: ${dateLabel}`,
       `PLANTÃO: ${shiftLabel}`,
       `PLANTONISTA: ${plantonistaLabel}`,
+      "",
+      `PLANTÃO RECEBIDO DE: ${reportState.sbar.receivedFrom || "NÃO INFORMADO"}${reportState.sbar.receivedFromInfo ? ` (${reportState.sbar.receivedFromInfo})` : ""}`,
+      ...(() => { const i = sbarInheritedState(reportState); return !i.informed ? ["PENDÊNCIAS RECEBIDAS: NÃO INFORMADO"] : !i.has ? ["PENDÊNCIAS RECEBIDAS: NÃO HAVIA"] : [`PENDÊNCIAS RECEBIDAS: SIM (${i.lines.length})`, ...i.lines.map(line => `• ${line}`)]; })(),
       "",
       "ATENÇÃO IMEDIATA",
       ...(attention.length ? attention.map(alert => `• ${alert.text}`) : ["Nada crítico."]),
@@ -10185,6 +10277,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
             <div class="sbar-title-with-icon">${sbarIcon("calendar","sm")}<span><strong>Data:</strong> ${escapeHtml(dateLabel)}</span></div>
             <div class="sbar-title-with-icon">${sbarIcon("clock","sm")}<span><strong>Plantão:</strong> ${escapeHtml(shiftLabel)}</span></div>
             <div class="sbar-title-with-icon">${sbarIcon("user","sm")}<span><strong>Plantonista:</strong> ${escapeHtml(plantonistaLabel)}</span></div>
+            ${sbarReceivedFromMarkup(reportState)}
           </div>
 
           ${sbarAttentionMarkup(attention)}
@@ -10355,7 +10448,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-report-header h2{margin:0;color:#0f2747;font-size:18px;letter-spacing:.02em}
   .sbar-report-header p{margin:4px 0 0;color:#64748b;font-size:11px;font-weight:600}
   .sbar-report-body{padding:10px 0}
-  .sbar-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;margin-bottom:10px;font-size:10.5px}
+  .sbar-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;margin-bottom:6px;font-size:10.5px}
   .sbar-meta strong{color:#0f2747}
   .sbar-sections{border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff}
   .sbar-section{display:grid;grid-template-columns:52px 1fr;border-top:1px solid #dbe3ec}
@@ -10405,17 +10498,24 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-record:first-of-type{border-top:0}
   .sbar-record p{margin:3px 0}
   .sbar-empty{padding:7px 9px;color:#64748b;font-size:9.8px}
-  .sbar-attention-box{margin:6px 0 4px;border:1px solid #fca5a5;border-radius:7px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
+  .sbar-received-from{grid-column:1/-1;margin-top:1px;padding-top:3px;border-top:1px dashed #dbe3ec;line-height:1.4}
+  .sbar-received-from svg{width:10px;height:10px}
+  .sbar-received-info{color:#64748b;font-size:9px}
+  .sbar-inherited-line{margin-top:2px}
+  .sbar-inherited-none{color:#166534;font-weight:700}
+  .sbar-inherited-yes{color:#9a3412;font-weight:800}
+  .sbar-inherited-list{margin:1px 0 0;padding-left:16px;font-size:9.2px;line-height:1.35}
+  .sbar-attention-box{margin:4px 0 3px;border:1px solid #fca5a5;border-radius:7px;overflow:hidden;background:#fff7f7;break-inside:avoid;page-break-inside:avoid}
   .sbar-attention-box.calm{border-color:#bbf7d0;background:#f4fbf6}
-  .sbar-attention-title{display:flex;align-items:center;gap:5px;padding:5px 8px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:800}
+  .sbar-attention-title{display:flex;align-items:center;gap:5px;padding:3px 8px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:800}
   .sbar-attention-box.calm .sbar-attention-title{background:#dcfce7;color:#166534}
   .sbar-attention-title svg{width:11px;height:11px}
-  .sbar-attention-list{margin:0;padding:5px 8px 5px 22px;font-size:9.5px;line-height:1.45}
+  .sbar-attention-list{margin:0;padding:3px 8px 3px 22px;font-size:9.5px;line-height:1.35}
   .sbar-attention-empty{padding:5px 8px;font-size:9.5px;color:#166534}
-  .sbar-situation-chips{margin:3px 0 5px}
+  .sbar-situation-chips{margin:2px 0 3px}
   .sbar-r-section .sbar-summary-box{break-inside:avoid;page-break-inside:avoid}
   .sbar-badge.sbar-chip-yellow{background:#fffaf0;border-color:#fde68a}.sbar-badge.sbar-chip-transfer{background:#f7f2ff;border-color:#ddd6fe}.sbar-badge.sbar-chip-blue{background:#f2f7ff;border-color:#bfdbfe}
-  .sbar-recommend-list{margin:4px 0 6px;padding-left:16px;font-size:9.5px;line-height:1.4}
+  .sbar-recommend-list{margin:3px 0 4px;padding-left:16px;font-size:9.3px;line-height:1.35}
   .sbar-recommend-list li{padding:1px 0;border-bottom:1px solid #eef2f7;break-inside:avoid}
   .sbar-recommend-list li:last-child{border-bottom:0}
   .sbar-recommend-head{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:5px;margin-right:5px}
@@ -10496,8 +10596,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   ${regulatorFooterCss()}
 
     .sbar-next-page-note{
-      margin:14px 0 0;
-      padding:10px 14px;
+      margin:4px 0 0;
+      padding:3px 10px;
       border:1px solid #d7e0ea;
       border-radius:8px;
       background:#f8fafc;

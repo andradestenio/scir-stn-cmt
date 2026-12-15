@@ -35,3 +35,11 @@ test("resumo do plantão passa para a página de detalhes", () => {
   const summary = html.indexOf('<div class="sbar-summary-title">Resumo do plantão</div>');
   assert.ok(detail > 0 && summary > detail);
 });
+
+test("topo do SBAR mostra de quem o plantão foi recebido e se havia pendências", () => {
+  assert.match(html,/\$\{sbarReceivedFromMarkup\(reportState\)\}\s*<\/div>\s*\$\{sbarAttentionMarkup\(attention\)\}/);
+  assert.match(html,/id="sbarReceivedFrom"/);
+  assert.match(html,/id="sbarInheritedPendings"/);
+  assert.match(html,/Não havia pendências/);
+  assert.match(html,/\/api\/state\?\$\{query\}/);
+});

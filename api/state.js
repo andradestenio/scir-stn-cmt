@@ -1,6 +1,7 @@
 import {json, readJson} from "../lib/http.js";
 import {getState, putState} from "../lib/supabase.js";
 import {requireAuth, configuredUsernames, userStorageKey} from "../lib/auth.js";
+import {findPreviousHandoff} from "../lib/handoff.js";
 
 function databaseErrorCode(error){
   if(error?.code) return error.code;
@@ -64,6 +65,16 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
           list.push({username:user.username, primary:user.primary, exists:Boolean(row), state:row?.state || null, updatedAt:row?.updated_at || null});
         }
         return json(res, 200, {users:list});
+      }
+      // Passagem de plantão: qualquer login vê quem passou o plantão anterior e o que ficou
+      // em aberto — só isso; o restante dos dados de cada login continua separado.
+      if(params.get("handoff") === "1"){
+        const states = [];
+        for(const user of users()){
+          const row = await read(keyFor(user.username));
+          if(row?.state) states.push(row.state);
+        }
+        return json(res, 200, findPreviousHandoff(states, {startedAt:params.get("startedAt"), excludeShiftId:params.get("shiftId")}));
       }
       const target = params.get("user");
       let key = ownKey;
