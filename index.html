@@ -11424,7 +11424,15 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(end <= start) end += 24 * 3600 * 1000;
     return {start, end};
   }
-  function scaleShiftLabel(shift){ return `${shift.code}${shift.start ? ` ${shift.start.replace(":00","h").replace(":","h")}–${shift.end.replace(":00","h").replace(":","h")}` : ""}`; }
+  // Só o tipo do plantão: M, T, D, N, T/N, P (24h); ausências (FR, LM…) ficam como estão.
+  function scaleShiftType(code){
+    const c = String(code || "").toUpperCase();
+    if(/^(FR|FC|APC|LM|LP)$/.test(c)) return c;
+    if(/^TNE?\d/.test(c)) return "T/N";
+    const m = /^([MTDNP])E?\d/.exec(c);
+    return m ? m[1] : c;
+  }
+  function scaleShiftLabel(shift){ return `${scaleShiftType(shift.code)}${shift.start ? ` ${shift.start.replace(":00","h").replace(":","h")}–${shift.end.replace(":00","h").replace(":","h")}` : ""}`; }
   // Sugestões pela escala: quem entra quando o meu plantão termina e quem saiu quando ele começou.
   function scaleSuggestions(){
     const scale = state.nirScale;
@@ -11440,7 +11448,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const {next, prev} = scaleSuggestions();
     const ordered = [next?.person, prev?.person, ...people].filter(Boolean).filter((p, i, arr) => arr.findIndex(x => x.matricula === p.matricula) === i);
     list.innerHTML = ordered.map(person => {
-      const tag = next?.person === person ? `entra às ${next.shift.start} (${next.shift.code})` : prev?.person === person ? `saiu às ${prev.shift.end} (${prev.shift.code})` : person.role || "";
+      const tag = next?.person === person ? `entra às ${next.shift.start} (${scaleShiftType(next.shift.code)})` : prev?.person === person ? `saiu às ${prev.shift.end} (${scaleShiftType(prev.shift.code)})` : person.role || "";
       return `<option value="${escapeHtml(person.shortName)}" label="${escapeHtml(tag)}"></option>`;
     }).join("");
   }
@@ -11483,7 +11491,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(prev && from && sameScalePerson(from, prev.person)){
       const start = new Date(prev.win.start), end = new Date(prev.win.end);
       const hour = d => `${String(d.getHours()).padStart(2,"0")}h${d.getMinutes() ? String(d.getMinutes()).padStart(2,"0") : "00"}`;
-      info = `Plantão ${prev.shift.code} — ${hour(start)} às ${hour(end)} de ${start.toLocaleDateString("pt-BR")} (pela escala)`;
+      info = `Plantão ${scaleShiftType(prev.shift.code)} — ${hour(start)} às ${hour(end)} de ${start.toLocaleDateString("pt-BR")} (pela escala)`;
     }
     const src = sbar.handoffSource;
     const ended = src?.endedAt ? new Date(src.endedAt).getTime() : NaN;
@@ -11527,7 +11535,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       person.shifts.forEach(shift => { (byDay[shift.day] = byDay[shift.day] || []).push(shift); });
       const cells = Array.from({length:days}, (_, i) => {
         const list = byDay[i + 1] || [];
-        return `<td class="${i + 1 === todayDay ? "today" : ""}">${list.map(shift => `<span class="scale-code ${SCALE_TYPE_CLASS(shift.code)}" title="${escapeHtml(shift.absence || `${shift.start} às ${shift.end}`)}">${escapeHtml(shift.code)}</span>`).join("")}</td>`;
+        return `<td class="${i + 1 === todayDay ? "today" : ""}">${list.map(shift => `<span class="scale-code ${SCALE_TYPE_CLASS(shift.code)}" title="${escapeHtml(shift.absence || `${shift.start} às ${shift.end}`)}">${escapeHtml(scaleShiftType(shift.code))}</span>`).join("")}</td>`;
       }).join("");
       const otherSector = person.sector && person.sector !== "NIR" ? `<em class="scale-sector">${escapeHtml(titleCaseScale(person.sector))}</em>` : "";
       const notesIcon = "";
@@ -11535,7 +11543,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }).join("");
     const notesHtml = "";
     return `<div class="nir-scale-scroll"><table class="nir-scale-table"><thead><tr><th class="scale-person">Profissional</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="nir-scale-legend"><span class="legend-item"><span class="scale-code morning">M</span>manhã</span><span class="legend-item"><span class="scale-code afternoon">T</span>tarde</span><span class="legend-item"><span class="scale-code day">D</span>dia 12h</span><span class="legend-item"><span class="scale-code night">N</span>noite</span><span class="legend-item"><span class="scale-code long">TN/P</span>18–24h</span><span class="legend-item"><span class="scale-code off">FR</span>férias/ausência</span><span class="legend-hint">Passe o mouse sobre o código para ver o horário${scale.legendFromPdf ? " (horários da legenda do próprio PDF)" : ""}.</span></div>${notesHtml}`;
+      <div class="nir-scale-legend"><span class="legend-item"><span class="scale-code morning">M</span>manhã</span><span class="legend-item"><span class="scale-code afternoon">T</span>tarde</span><span class="legend-item"><span class="scale-code day">D</span>dia 12h</span><span class="legend-item"><span class="scale-code night">N</span>noite</span><span class="legend-item"><span class="scale-code long">T/N</span>tarde e noite</span><span class="legend-item"><span class="scale-code long">P</span>24h</span><span class="legend-item"><span class="scale-code off">FR</span>férias/ausência</span><span class="legend-hint">Passe o mouse sobre o código para ver o horário${scale.legendFromPdf ? " (horários da legenda do próprio PDF)" : ""}.</span></div>${notesHtml}`;
   }
   // Escalas de outros setores: só consulta (quem está de plantão agora + tabela do mês).
   function renderSectorScales(){
