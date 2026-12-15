@@ -20,7 +20,8 @@ const APP_URL = "https://scir-stn-cmt.vercel.app/";
 
 export function createVidaasHandler({authorize=requireAuth, readRow=getControlRow, writeRow=putControlRow, provider={}}={}){
   const api = {registerApplication, startPushAuthorization, pollPushAuthorization, discoverCertificate, signHash, signPdf, renderDocumentPdf, ...provider};
-  const readState = async id => (await readRow(id))?.state || {};
+  // getControlRow já devolve o próprio estado guardado (não a linha inteira).
+  const readState = async id => (await readRow(id)) || {};
 
   function publicStatus(app, user){
     const authorized = Boolean(user.accessToken && new Date(user.expiresAt).getTime() > Date.now());

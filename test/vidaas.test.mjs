@@ -82,7 +82,7 @@ test("API: cada login tem a própria autorização; o token nunca sai do servido
   let who = {username:"Stenio", primary:true};
   const handler = createVidaasHandler({
     authorize:() => who,
-    readRow:async id => rows[id] || null,
+    readRow:async id => rows[id]?.state || null,
     writeRow:async (id, state) => { rows[id] = {state}; },
     provider:{
       startPushAuthorization:async ({hours}) => ({code:"c", verifier:"v", lifetime:hours * 3600, startedAt:new Date().toISOString()}),
@@ -134,7 +134,7 @@ test("API signHtml: gera, assina sem carimbo extra e exige autorização", async
   let rendered = null, stampOption = null;
   const handler = createVidaasHandler({
     authorize:() => ({username:"Stenio", primary:true}),
-    readRow:async id => rows[id] || null,
+    readRow:async id => rows[id]?.state || null,
     writeRow:async (id, state) => { rows[id] = {state}; },
     provider:{
       renderDocumentPdf:async (html, footer) => { rendered = {html, footer}; return samplePdf(); },
@@ -167,4 +167,19 @@ test("cadastro tenta outro formato de endereço quando o VIDaaS recusa a URI", a
   assert.deepEqual(sent[1], ["https://scir-stn-cmt.vercel.app"]);
   const other = async () => new Response(JSON.stringify({message:"email invalido"}),{status:400});
   await assert.rejects(registerApplication({email:"x", appUrl:"https://scir-stn-cmt.vercel.app/", fetchImpl:other, log:null}), /email invalido/);
+});
+
+test("API lê o estado no mesmo formato do getControlRow real (cadastro fica salvo)", async () => {
+  const store = {};
+  const handler = createVidaasHandler({
+    authorize:() => ({username:"Stenio", primary:true}),
+    readRow:async id => store[id] || null,            // igual ao getControlRow: devolve o estado
+    writeRow:async (id, state) => { store[id] = state; },
+    provider:{registerApplication:async () => ({clientId:"cid", clientSecret:"sec"})}
+  });
+  const call = async (method, url, body) => { const r = res(); await handler({method, url, headers:{}, body}, r); return JSON.parse(r.body); };
+  assert.equal((await call("GET","/api/vidaas")).configured, false);
+  await call("POST","/api/vidaas?action=setup",{email:"a@b.co"});
+  assert.equal((await call("GET","/api/vidaas")).configured, true, "depois de cadastrar, o SCIR reconhece a ativação");
+  assert.equal((await call("POST","/api/vidaas?action=setup",{email:"a@b.co"})).already, true, "não cadastra de novo");
 });
