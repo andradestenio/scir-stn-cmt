@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const ctx = {};
+vm.runInNewContext(fs.readFileSync(new URL("../assets/email-patient.js", import.meta.url), "utf8"), ctx);
+const fromSubject = ctx.scirPatientFromSubject;
+
+test("nome do paciente a partir do assunto do e-mail", () => {
+  assert.equal(fromSubject("SOLICITAÇÃO DE VAGA - JOÃO DA SILVA - UPA LESTE"), "JOÃO DA SILVA");
+  assert.equal(fromSubject("RE: ENC: Transferência paciente Maria Aparecida Souza (65 anos)"), "MARIA APARECIDA SOUZA");
+  assert.equal(fromSubject("Paciente: JOSÉ CARLOS PEREIRA - HD sepse"), "JOSÉ CARLOS PEREIRA");
+  assert.equal(fromSubject("Fwd: PEDIDO DE PARECER INFECTO | FRANCISCO DAS CHAGAS LIMA | HB"), "FRANCISCO DAS CHAGAS LIMA");
+  assert.equal(fromSubject("SOLICITAÇÃO DE LEITO DE UTI PARA O PACIENTE ANTONIO MARCOS DE OLIVEIRA"), "ANTONIO MARCOS DE OLIVEIRA");
+  assert.equal(fromSubject("Pcte Raimundo Nonato da Costa - UTI"), "RAIMUNDO NONATO DA COSTA");
+  // Sem nome claro: deixa em branco para o plantonista preencher.
+  assert.equal(fromSubject("CRUE - Solicitação de vaga UTI"), "");
+  assert.equal(fromSubject("Resposta transferência"), "");
+  assert.equal(fromSubject("LEITO - ENF 105/20"), "");
+});
+
+test("criar registro a partir do e-mail usa o nome do assunto; negativa com motivos", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<script src="\/assets\/email-patient\.js" defer><\/script>/);
+  assert.match(html, /window\.scirPatientFromSubject\(info\.subject\)/);
+  assert.match(html, /const DENIAL_REASONS = \{sem_leito:"Sem leito disponível", fora_carta:"Fora da carta de serviços"\};/);
+  assert.match(html, /<input type="checkbox" name="denialReason" value="sem_leito">/);
+  assert.match(html, /<input type="checkbox" name="denialReason" value="fora_carta">/);
+  assert.match(html, /denialReasons: \$\("module"\)\.value === "red" \? selectedDenialReasons\(\) : \[\],/);
+  assert.match(html, /Motivo da negativa: \$\{denialReasonText\(record\)\}/);
+});
