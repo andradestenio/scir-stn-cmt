@@ -50,4 +50,7 @@ test("assinatura VIDaaS: aba, pergunta no login e script carregado", () => {
   assert.match(html,/<dialog id="vidaasLoginDialog"/);
   assert.match(html,/window\.scirVidaas\?\.afterLogin\(/);
   assert.match(html,/<script src="\/assets\/vidaas\.js" defer><\/script>/);
+  const js = fs.readFileSync(new URL("../assets/vidaas.js", import.meta.url), "utf8");
+  assert.match(js,/document\.querySelectorAll\("button\.btn-pdf, #exportCalendarPdf"\)/, "botão ao lado de todo Gerar PDF");
+  assert.match(js,/post\("signHtml"/);
 });

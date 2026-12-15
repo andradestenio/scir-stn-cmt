@@ -8,12 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
-### Versão 1.27.0 — assinatura digital VIDaaS
+### Versão 1.27.0 — assinatura eletrônica VIDaaS nos documentos
 
-- Aba **Assinar PDF**: envie o PDF gerado pelo SCIR (autorização de transferência, SBAR etc.) e receba-o assinado com o certificado em nuvem VIDaaS (ICP-Brasil, PAdES `ETSI.CAdES.detached`), com carimbo no topo da primeira página.
-- No login, o SCIR pergunta se você autoriza a assinatura por 4, 8, 12 ou 24 horas; a aprovação é feita uma vez no app VIDaaS do celular (PUSH). Cada login tem a própria autorização.
-- Só o hash SHA-256 do documento vai ao VIDaaS; o token da sessão fica no servidor (Supabase), nunca no navegador.
-- Ativação única pelo login principal (cadastro do SCIR como aplicação no VIDaaS, com e-mail de contato). `VIDAAS_BASE_URL` opcional (padrão: produção).
+- Ao lado de cada **Gerar PDF** (SBAR, relatório do plantão, histórico, Meus plantões, informes, parecer/autorização, negativa, relatório gerencial) há o botão **Assinar com VIDaaS**: o SCIR gera o PDF no servidor (Chromium, mesma página da impressão) e devolve-o assinado (ICP-Brasil, PAdES `ETSI.CAdES.detached`).
+- Rodapé "Documento assinado eletronicamente" em todas as páginas: nome, CPF parcial, data/hora, referência ao validar.iti.gov.br e numeração de páginas.
+- No login, o SCIR pergunta se você autoriza a assinatura por 4, 8, 12 ou 24 horas (aprovação única no app VIDaaS, por PUSH). Se a autorização expirar, o pedido aparece e o documento é assinado assim que aprovar. Cada login tem a própria autorização.
+- Só o hash SHA-256 do PDF vai ao VIDaaS; o token fica no servidor (Supabase). Ativação única pelo login principal (aba Assinatura VIDaaS).
+- Fontes do PDF no servidor: Liberation Sans (medidas da Arial) e Noto Color Emoji, ambas SIL OFL, em `lib/fonts`.
 
 ### Versão 1.26.0 — SBAR de passagem de plantão
 

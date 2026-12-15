@@ -6,18 +6,20 @@ import {
   registerApplication, startPushAuthorization, pollPushAuthorization, discoverCertificate, signerFromCertificate, signHash
 } from "../lib/vidaas.js";
 import {signPdf} from "../lib/pdf-sign.js";
+import {renderDocumentPdf} from "../lib/pdf-render.js";
 
 // GET  /api/vidaas                 → situação da assinatura deste login
 // POST /api/vidaas?action=setup    → cadastra o SCIR no VIDaaS (login principal, uma vez)
 // POST /api/vidaas?action=authorize {cpf?, hours} → pede aprovação no celular (sessão de X horas)
 // POST /api/vidaas?action=poll     → confere se foi aprovado
 // POST /api/vidaas?action=sign     {pdf(base64), filename} → devolve o PDF assinado
+// POST /api/vidaas?action=signHtml {html, filename} → gera o PDF do documento e devolve assinado
 // POST /api/vidaas?action=revoke   → encerra a sessão de assinatura neste SCIR
 
 const APP_URL = "https://scir-stn-cmt.vercel.app/";
 
 export function createVidaasHandler({authorize=requireAuth, readRow=getControlRow, writeRow=putControlRow, provider={}}={}){
-  const api = {registerApplication, startPushAuthorization, pollPushAuthorization, discoverCertificate, signHash, signPdf, ...provider};
+  const api = {registerApplication, startPushAuthorization, pollPushAuthorization, discoverCertificate, signHash, signPdf, renderDocumentPdf, ...provider};
   const readState = async id => (await readRow(id))?.state || {};
 
   function publicStatus(app, user){
@@ -91,6 +93,27 @@ export function createVidaasHandler({authorize=requireAuth, readRow=getControlRo
       if(action === "revoke"){
         await writeRow(userId, {...user, pending:null, accessToken:null, expiresAt:null});
         return json(res, 200, {ok:true});
+      }
+
+      if(action === "signHtml"){
+        const status = publicStatus(app, user);
+        if(!status.authorized) return json(res, 401, {error:"Autorize a assinatura VIDaaS antes de assinar.", code:"not_authorized"});
+        const html = String(body.html || "");
+        if(html.length < 50 || html.length > 4_200_000) return json(res, 400, {error:"Documento vazio ou grande demais.", code:"html_size"});
+        const signedAt = new Date().toISOString();
+        const signerName = user.signerName || "Titular do certificado";
+        try{
+          const pdf = await api.renderDocumentPdf(html, {signerName, cpfMasked:maskCpf(user.cpf), signedAt});
+          const signed = await api.signPdf(pdf, {
+            signerName, cpfMasked:maskCpf(user.cpf), signedAt, stamp:false,
+            signHash:hash => api.signHash({accessToken:user.accessToken, hash, alias:user.certificateAlias})
+          });
+          return json(res, 200, {pdf:Buffer.from(signed).toString("base64"), signerName});
+        }catch(error){
+          if(error.code === "vidaas_expired") await writeRow(userId, {...user, accessToken:null, expiresAt:null});
+          const code = error.code || "render_failed";
+          return json(res, code === "vidaas_expired" ? 401 : 502, {error:error.message || "Não foi possível gerar o PDF assinado.", code});
+        }
       }
 
       if(action === "sign"){

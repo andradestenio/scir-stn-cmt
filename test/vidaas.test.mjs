@@ -110,3 +110,45 @@ test("API: cada login tem a própria autorização; o token nunca sai do servido
   assert.equal(other.body.authorized, false, "a autorização de um login não vale para outro");
   assert.equal((await call("POST","/api/vidaas?action=setup",{email:"a@b.co"})).status, 403);
 });
+
+test("documento para o servidor: margem para o rodapé, sem scripts, Arial = Liberation Sans", async () => {
+  const {prepareDocumentHtml, pageBottomMarginMm, signatureFooterHtml, FOOTER_SPACE_MM} = await import("../lib/pdf-render.js");
+  assert.equal(pageBottomMarginMm("<style>@page{size:A4;margin:18mm}</style>"), 18);
+  assert.equal(pageBottomMarginMm("<style>@page{size:A4;margin:10mm 10mm 18mm}</style>"), 18);
+  const html = prepareDocumentHtml('<html><head><style>@page{size:A4;margin:18mm}</style></head><body><script>alert(1)</script><div class="screen-actions">x</div>ok</body></html>');
+  assert.doesNotMatch(html, /alert\(1\)/);
+  assert.match(html, new RegExp(`@page\\{margin-bottom:${(18 + FOOTER_SPACE_MM).toFixed(1)}mm\\}`));
+  assert.match(html, /font-family:"Arial";src:url\(data:font\/ttf;base64,/);
+  const sbar = prepareDocumentHtml('<html><head><style>@page{size:A4;margin:10mm 10mm 18mm} .regulator-footer{position:fixed;bottom:-12mm}</style></head><body></body></html>');
+  assert.match(sbar, /\.regulator-footer\{position:static!important/);
+  const footer = signatureFooterHtml({signerName:"FULANO <b>", cpfMasked:"***.456.789-**", signedAt:"2026-12-15T14:42:00Z"});
+  assert.match(footer, /Documento assinado eletronicamente/);
+  assert.match(footer, /FULANO &lt;b&gt;/);
+  assert.match(footer, /15\/12\/2026 às 10:42/);
+  assert.match(footer, /class="pageNumber"/);
+});
+
+test("API signHtml: gera, assina sem carimbo extra e exige autorização", async () => {
+  const rows = {"nir-cemetron-vidaas-app":{state:{clientId:"cid", clientSecret:"sec"}},
+    "nir-cemetron-vidaas:stenio":{state:{cpf:"12345678909", accessToken:"AT", expiresAt:new Date(Date.now() + 3600e3).toISOString(), signerName:"STENIO TESTE"}}};
+  let rendered = null, stampOption = null;
+  const handler = createVidaasHandler({
+    authorize:() => ({username:"Stenio", primary:true}),
+    readRow:async id => rows[id] || null,
+    writeRow:async (id, state) => { rows[id] = {state}; },
+    provider:{
+      renderDocumentPdf:async (html, footer) => { rendered = {html, footer}; return samplePdf(); },
+      signPdf:async (pdf, options) => { stampOption = options.stamp; return signPdf(pdf, {...options, signHash:async h => cmsFromHash(h)}); }
+    }
+  });
+  const r = res();
+  await handler({method:"POST", url:"/api/vidaas?action=signHtml", headers:{}, body:{html:"<html><head><title>Parecer do Regulador</title></head><body>conteúdo do parecer</body></html>"}}, r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(rendered.footer.signerName, "STENIO TESTE");
+  assert.equal(rendered.footer.cpfMasked, "***.456.789-**");
+  assert.equal(stampOption, false);
+  rows["nir-cemetron-vidaas:stenio"].state.expiresAt = new Date(Date.now() - 1000).toISOString();
+  const r2 = res();
+  await handler({method:"POST", url:"/api/vidaas?action=signHtml", headers:{}, body:{html:"<html><body>conteúdo suficiente para passar do mínimo de tamanho</body></html>"}}, r2);
+  assert.equal(r2.statusCode, 401);
+});
