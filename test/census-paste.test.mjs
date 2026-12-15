@@ -107,8 +107,8 @@ test("censo no formato da enfermagem (CM1/CM2/CM3/CMF com subitens, 'sem vagas',
 
 ✔️ UTI CLINICA:  sem vagas`;
   const r = parse(msg);
-  assert.deepEqual(r.unrecognized, []);
-  assert.deepEqual(r.warnings, []);
+  assert.equal(r.unrecognized.length, 0);
+  assert.equal(r.warnings.length, 0);
   assert.equal(r.clinica.masc1, "0");
   assert.equal(r.clinica.masc1Isolamento, "1");
   assert.equal(r.availableBeds.clinica.masc1Isolamento, "111/31");

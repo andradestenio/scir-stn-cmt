@@ -120,6 +120,7 @@
         const count = explicitCount(rest.replace(BED_RE(), " "));
         // Mais de uma linha para o mesmo setor (ex.: dois isolamentos da Masc 1): soma.
         if(count !== null) entry.count = entry.count === null ? count : entry.count + count;
+        else entry.implicit = (entry.implicit || 0) + beds.length;
         current = sector;
         const sec = byId[sector];
         if(sec.key === "fem" && !hint && !section && !femParent) warnings.push(`"${raw.trim()}": não ficou claro se é Feminina da Infectologia ou da Clínica Médica (considerei Infectologia). Confira.`);
@@ -137,9 +138,9 @@
     const result = {infectologia:{}, clinica:{}, availableBeds:{infectologia:{}, clinica:{}}, items:[], unrecognized, warnings, notes};
     for(const [id, entry] of Object.entries(found)){
       const sec = byId[id];
-      const count = entry.count !== null ? entry.count : entry.beds.length;
-      if(entry.count !== null && entry.beds.length && entry.count !== entry.beds.length){
-        warnings.push(`${sec.label}: a mensagem diz ${entry.count} leito(s), mas lista ${entry.beds.length} identificação(ões). Usei ${entry.count}.`);
+      const count = entry.count !== null ? entry.count + (entry.implicit || 0) : entry.beds.length;
+      if(entry.count !== null && entry.beds.length && count !== entry.beds.length){
+        warnings.push(`${sec.label}: a mensagem diz ${count} leito(s), mas lista ${entry.beds.length} identificação(ões). Usei ${count}.`);
       }
       result[sec.section][sec.key] = String(count);
       result.availableBeds[sec.section][sec.key] = entry.beds.join(", ");
