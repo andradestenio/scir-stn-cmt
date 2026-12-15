@@ -40,7 +40,7 @@ test("transferências antigas são migradas sem apagar dados",() => {
 
 test("nova categoria participa de indicadores estatísticas e SBAR",() => {
   assert.match(html,/id="countTransfer"/);
-  assert.match(html,/id="chartTransferValue"/);
+  assert.match(html,/\["transfer","Transfer","Transferências externas"\]/);
   assert.match(html,/const moduleCounts = \{yellow:0,transfer:0,blue:0,green:0,red:0\}/);
   assert.match(html,/sbarFullGroupMarkup\("transfer", reportState\)/);
   assert.match(html,/TRANSFERÊNCIAS EXTERNAS: \$\{counts\.transfer\}/);
@@ -58,7 +58,8 @@ test("transferência externa permite copiar e gerar PDF com cores próprias",() 
 });
 
 test("indicadores do dashboard ficam simétricos em uma linha",() => {
-  assert.match(html,/\.dashboard-record-stats\{\s*grid-template-columns:repeat\(6,minmax\(0,1fr\)\);/);
-  assert.match(html,/\.dashboard-record-stats \.stat\{[\s\S]*?min-height:116px;[\s\S]*?flex-direction:column;/);
-  assert.match(html,/\.dashboard-record-stats \.stat \.label\{[\s\S]*?min-height:32px;/);
+  const css = fs.readFileSync(new URL("../assets/scir-summary.css", import.meta.url),"utf8");
+  assert.match(css,/\.summary-kpis\{[\s\S]*?grid-template-columns:repeat\(6,minmax\(0,1fr\)\);/);
+  assert.match(css,/\.summary-kpi\{[\s\S]*?flex-direction:column;/);
+  assert.match(html,/<link rel="stylesheet" href="\/assets\/scir-summary\.css">/);
 });
