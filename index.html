@@ -2870,8 +2870,8 @@
       <div class="panel hidden" id="whatsappPanel">
         <div class="dashboard-panel-header">
           <div>
-            <h3>Aviso no WhatsApp</h3>
-            <p>Quando chega e-mail no NIR durante o seu plantão, o conector do Chrome avisa no seu WhatsApp. Cada e-mail vira uma mensagem com remetente, destinatário, assunto, um resumo do texto e o nome dos anexos.</p>
+            <h3 id="notifyPanelTitle">Aviso de e-mail no Telegram</h3>
+            <p>Quando chega e-mail no NIR durante o seu plantão, o conector do Chrome avisa você pelo bot do NIR no Telegram (<a href="https://t.me/SCIR_NIR_CMT_bot" target="_blank" rel="noopener noreferrer">t.me/SCIR_NIR_CMT_bot</a>). Cada e-mail vira uma mensagem com remetente, destinatário, assunto, um resumo do texto e o nome dos anexos.</p>
           </div>
         </div>
         <ul class="whatsapp-status" id="whatsappStatus"><li>Carregando…</li></ul>
@@ -4497,9 +4497,15 @@
     const list = $("whatsappStatus");
     if(!list || !whatsappConfig) return;
     const items = [];
-    items.push(whatsappConfig.configured
-      ? ["ok", `Servidor configurado para o número ${whatsappConfig.phoneHint}.`]
-      : ["bad", "Falta cadastrar o seu número e a chave do CallMeBot no servidor."]);
+    const telegram = whatsappConfig.channel === "telegram";
+    if($("notifyPanelTitle")) $("notifyPanelTitle").textContent = telegram ? "Aviso de e-mail no Telegram" : "Aviso de e-mail no WhatsApp";
+    items.push(!whatsappConfig.configured
+      ? ["bad", "Falta cadastrar o bot do Telegram no servidor."]
+      : telegram
+        ? (whatsappConfig.telegramLinked
+          ? ["ok", `Bot do Telegram ligado${whatsappConfig.telegramName ? ` à conversa de ${whatsappConfig.telegramName}` : ""}.`]
+          : ["warn", "Abra t.me/SCIR_NIR_CMT_bot no Telegram, toque em Iniciar (/start) e depois clique em “Enviar mensagem de teste”."])
+        : ["ok", `Servidor configurado para o número ${whatsappConfig.phoneHint}.`]);
     const ago = minutesAgoLabel(whatsappConfig.lastPollAt);
     const connectorOk = whatsappConfig.lastPollAt && Date.now() - new Date(whatsappConfig.lastPollAt).getTime() < 12 * 60 * 1000;
     items.push(connectorOk
@@ -4552,8 +4558,9 @@
     if(event.target?.id === "whatsappTest"){
       event.target.disabled = true;
       try{
-        await cloudRequest("/api/whatsapp-relay?test=1",{method:"POST",body:JSON.stringify({})});
-        renderWhatsappStatus("Mensagem de teste enviada. Confira o seu WhatsApp em alguns segundos.");
+        const result = await cloudRequest("/api/whatsapp-relay?test=1",{method:"POST",body:JSON.stringify({})});
+        whatsappConfig = await cloudRequest("/api/whatsapp-relay?config=1").catch(() => whatsappConfig);
+        renderWhatsappStatus(`Mensagem de teste enviada. Confira o seu ${result?.channel === "telegram" ? "Telegram" : "WhatsApp"} em alguns segundos.`);
       }catch(error){
         renderWhatsappStatus(error.message || "O teste falhou.");
       }finally{ event.target.disabled = false; }

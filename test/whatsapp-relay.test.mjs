@@ -86,3 +86,36 @@ test("envio pelo CallMeBot monta a URL e reconhece recusa", async () => {
   assert.match(called,/^https:\/\/api\.callmebot\.com\/whatsapp\.php\?phone=%2B5569999999999&text=Ol%C3%A1&apikey=123$/);
   await assert.rejects(sendWhatsapp("x",{settings:{configured:true,phone:"+55",apikey:"1"}, fetchImpl:async () => new Response("APIKey is invalid",{status:200})}), e => e.code === "provider");
 });
+
+test("Telegram: com token, avisa pelo bot (acha o chat pelo /start) e não usa o WhatsApp", async () => {
+  const {toTelegramHtml, discoverTelegramChat, telegramSettings} = await import("../lib/telegram.js");
+  assert.equal(toTelegramHtml("*De:* A <b@c>"), "<b>De:</b> A &lt;b@c&gt;");
+  assert.equal(telegramSettings({TELEGRAM_BOT_TOKEN:"123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ"}).configured, true);
+  assert.equal(telegramSettings({}).configured, false);
+  const fakeFetch = async () => ({ok:true, json:async () => ({ok:true, result:[{message:{chat:{id:777, type:"private", first_name:"Stênio"}, text:"/start"}}]})});
+  assert.deepEqual(await discoverTelegramChat("t", {fetchImpl:fakeFetch}), {chatId:"777", name:"Stênio"});
+
+  const tgSent = [], waSent = []; let stored = {};
+  const handler = createWhatsappRelayHandler({
+    authorize:() => ({username:"stenio",primary:true}),
+    readPrimaryState:async () => ({state:{shift:open}}),
+    readControl:async () => stored, writeControl:async s => { stored = s; },
+    send:async text => { waSent.push(text); },
+    settings:() => ({configured:false}),
+    telegram:() => ({configured:true, token:"123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ", chatId:""}),
+    discoverTg:async () => ({chatId:"777", name:"Stênio"}),
+    sendTg:async (text, {chatId}) => { tgSent.push({text, chatId}); }
+  });
+  const out = await relay(handler, [{id:"m1", sender:"CRUE <c@x>", subject:"Vaga", receivedAt:"2026-12-14T12:00:00Z"}]);
+  assert.equal(out.status, 200);
+  assert.equal(tgSent.length, 1);
+  assert.equal(tgSent[0].chatId, "777");
+  assert.equal(waSent.length, 0);
+  assert.equal(stored.telegramChatId, "777");
+  const r = res();
+  await handler({method:"GET", url:"/api/whatsapp-relay?config=1", headers:{}}, r);
+  const cfg = JSON.parse(r.body);
+  assert.equal(cfg.channel, "telegram");
+  assert.equal(cfg.telegramLinked, true);
+  assert.equal(JSON.stringify(cfg).includes("ABCDEFGHIJ"), false, "o token do bot nunca vai para o navegador");
+});

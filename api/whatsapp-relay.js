@@ -5,14 +5,39 @@ import {
   WHATSAPP_CONTROL_ID, whatsappSettings, relayToken, relayTokenMatches,
   composeWhatsappText, planWhatsappMessages, sendWhatsapp, selectMessagesToNotify, rememberSent
 } from "../lib/whatsapp.js";
+import {telegramSettings, sendTelegram, discoverTelegramChat} from "../lib/telegram.js";
 
 // GET  ?config=1  (login principal) → token do conector e situação da configuração
 // POST ?test=1    (login principal) → mensagem de teste
 // POST            (conector, cabeçalho X-SCIR-Relay-Token) → {messages:[{id,sender,receivedAt}]}
 export function createWhatsappRelayHandler({
   authorize=requireAuth, readPrimaryState=() => getState(""), readControl=() => getControlRow(WHATSAPP_CONTROL_ID),
-  writeControl=state => putControlRow(WHATSAPP_CONTROL_ID, state), send=sendWhatsapp, settings=() => whatsappSettings()
+  writeControl=state => putControlRow(WHATSAPP_CONTROL_ID, state), send=sendWhatsapp, settings=() => whatsappSettings(),
+  telegram=() => telegramSettings(), sendTg=sendTelegram, discoverTg=discoverTelegramChat
 }={}){
+  // Telegram (quando o token existe) tem prioridade sobre o WhatsApp/CallMeBot.
+  async function telegramChat(control, tg){
+    if(tg.chatId) return {chatId:tg.chatId, control};
+    if(control.telegramChatId) return {chatId:control.telegramChatId, control};
+    const found = await discoverTg(tg.token);
+    if(!found) return {chatId:"", control};
+    const next = {...control, telegramChatId:found.chatId, telegramName:found.name || "", telegramLinkedAt:new Date().toISOString()};
+    await writeControl(next);
+    return {chatId:found.chatId, control:next};
+  }
+  async function deliver(texts, control){
+    const tg = telegram();
+    if(tg.configured){
+      const linked = await telegramChat(control, tg);
+      if(!linked.chatId) throw Object.assign(new Error("Abra o bot do NIR no Telegram e mande /start."), {code:"not_linked"});
+      for(const text of texts) await sendTg(text, {token:tg.token, chatId:linked.chatId});
+      return linked.control;
+    }
+    const config = settings();
+    for(const text of texts) await send(text, {settings:config});
+    return control;
+  }
+  const anyConfigured = () => telegram().configured || settings().configured;
   return async function handler(req,res){
     try{
       const params = new URL(req.url || "/","https://scir.local").searchParams;
@@ -29,14 +54,15 @@ export function createWhatsappRelayHandler({
           await writeControl(control);
         }
         if(!Array.isArray(body.messages) || !body.messages.length) return json(res,200,{sent:0, reason:"heartbeat"});
-        if(!config.configured) return json(res,409,{error:"WhatsApp não configurado no servidor.",code:"not_configured"});
+        if(!anyConfigured()) return json(res,409,{error:"Aviso (Telegram/WhatsApp) não configurado no servidor.",code:"not_configured"});
         const row = await readPrimaryState();
         const {reason, selected} = selectMessagesToNotify(body.messages, {shift:row?.state?.shift, alreadySent:control.sent});
         if(!selected.length) return json(res,200,{sent:0, reason});
         // Registra antes de enviar: na dúvida, prefere não repetir o aviso.
-        await writeControl({...control, sent:rememberSent(control.sent, selected.map(m => m.id)), lastAttemptAt:new Date().toISOString()});
+        control = {...control, sent:rememberSent(control.sent, selected.map(m => m.id)), lastAttemptAt:new Date().toISOString()};
+        await writeControl(control);
         try{
-          for(const text of planWhatsappMessages(selected)) await send(text, {settings:config});
+          control = await deliver(planWhatsappMessages(selected), control);
           await writeControl({...control, sent:rememberSent(control.sent, selected.map(m => m.id)), lastSentAt:new Date().toISOString(), lastError:null});
           return json(res,200,{sent:selected.length, reason:"ok"});
         }catch(error){
@@ -46,12 +72,16 @@ export function createWhatsappRelayHandler({
       }
       const session = authorize(req,res);
       if(!session) return;
-      if(!session.primary) return json(res,403,{error:"Apenas o login principal configura o WhatsApp."});
+      if(!session.primary) return json(res,403,{error:"Apenas o login principal configura os avisos."});
       const config = settings();
+      const tg = telegram();
       if(req.method === "GET"){
         const control = (await readControl()) || {};
         return json(res,200,{
-          configured:config.configured,
+          configured:config.configured || tg.configured,
+          channel:tg.configured ? "telegram" : "whatsapp",
+          telegramLinked:Boolean(tg.chatId || control.telegramChatId),
+          telegramName:control.telegramName || "",
           phoneHint:config.phone ? `${config.phone.slice(0,5)}…${config.phone.slice(-2)}` : "",
           token:relayToken(),
           lastSentAt:control.lastSentAt || null,
@@ -62,9 +92,15 @@ export function createWhatsappRelayHandler({
         });
       }
       if(req.method === "POST" && params.get("test") === "1"){
-        if(!config.configured) return json(res,409,{error:"Cadastre WHATSAPP_PHONE e CALLMEBOT_APIKEY na Vercel.",code:"not_configured"});
-        await send("SCIR · NIR CEMETRON\nTeste: os avisos de e-mail no WhatsApp estão funcionando.", {settings:config});
-        return json(res,200,{ok:true});
+        if(!anyConfigured()) return json(res,409,{error:"Cadastre o token do Telegram (ou o WhatsApp) na Vercel.",code:"not_configured"});
+        const control = (await readControl()) || {};
+        try{
+          await deliver([`*SCIR · NIR CEMETRON*\nTeste: os avisos de e-mail no ${tg.configured ? "Telegram" : "WhatsApp"} estão funcionando.`], control);
+        }catch(error){
+          if(error.code === "not_linked") return json(res,409,{error:error.message, code:"not_linked"});
+          throw error;
+        }
+        return json(res,200,{ok:true, channel:tg.configured ? "telegram" : "whatsapp"});
       }
       return json(res,405,{error:"Método não permitido."});
     }catch(error){
