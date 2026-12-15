@@ -975,7 +975,9 @@
 
     .patient-profile-fieldset{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
     .patient-profile-title{display:block;margin:0 0 7px;color:#374151;font-size:12px;font-weight:700}
-    .patient-profile-options{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:9px;max-width:720px}
+    .patient-profile-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;max-width:960px}
+    .patient-profile-title small{margin-left:6px;color:#64748b;font-weight:500}
+    .patient-profile-tags{display:inline-flex;flex-wrap:wrap;gap:5px;vertical-align:middle}
     .patient-profile-option{position:relative;display:block;margin:0;cursor:pointer}
     .patient-profile-option input{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
     .patient-profile-option span,.patient-profile-tag{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 13px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:800;line-height:1;text-align:center;white-space:nowrap}
@@ -987,6 +989,9 @@
     .patient-profile-option.isolamento input:checked+span,.patient-profile-tag.isolamento{border-color:#c084fc;background:#faf5ff;color:#7e22ce;box-shadow:0 0 0 1px rgba(192,132,252,.12)}
     .patient-profile-option.uti input:checked+span,.patient-profile-tag.uti{border-color:#f87171;background:#fef2f2;color:#991b1b;box-shadow:0 0 0 1px rgba(248,113,113,.12)}
     .patient-profile-option.pronto-atendimento input:checked+span,.patient-profile-tag.pronto-atendimento{border-color:#fb923c;background:#fff7ed;color:#9a3412;box-shadow:0 0 0 1px rgba(251,146,60,.12)}
+    .patient-profile-option.infectologia input:checked+span,.patient-profile-tag.infectologia{border-color:#2dd4bf;background:#f0fdfa;color:#0f766e;box-shadow:0 0 0 1px rgba(45,212,191,.14)}
+    .patient-profile-option.clinica-medica input:checked+span,.patient-profile-tag.clinica-medica{border-color:#60a5fa;background:#eff6ff;color:#1d4ed8;box-shadow:0 0 0 1px rgba(96,165,250,.14)}
+    .patient-profile-option input:checked+span::before{content:"";width:13px;height:13px;margin-right:6px;flex:0 0 auto;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
     .patient-profile-tag.not-informed{border-color:#cbd5e1;background:#f8fafc;color:#64748b;font-weight:700;box-shadow:none}
 
     .record{
@@ -2950,23 +2955,31 @@
             </div>
           </fieldset>
           <fieldset class="patient-profile-fieldset" id="patientProfileFieldset">
-            <legend class="patient-profile-title">Perfil do paciente:</legend>
-            <div class="patient-profile-options" role="radiogroup" aria-label="Perfil do paciente">
+            <legend class="patient-profile-title">Perfil do paciente: <small>pode marcar mais de um</small></legend>
+            <div class="patient-profile-options" role="group" aria-label="Perfil do paciente (pode marcar mais de um)">
               <label class="patient-profile-option enfermaria">
-                <input type="radio" name="patientProfile" value="enfermaria">
+                <input type="checkbox" name="patientProfile" value="enfermaria">
                 <span>Enfermaria</span>
               </label>
-              <label class="patient-profile-option isolamento">
-                <input type="radio" name="patientProfile" value="isolamento">
-                <span>Isolamento</span>
-              </label>
               <label class="patient-profile-option uti">
-                <input type="radio" name="patientProfile" value="uti">
+                <input type="checkbox" name="patientProfile" value="uti">
                 <span>UTI</span>
               </label>
               <label class="patient-profile-option pronto-atendimento">
-                <input type="radio" name="patientProfile" value="pronto_atendimento">
+                <input type="checkbox" name="patientProfile" value="pronto_atendimento">
                 <span>Pronto Atendimento</span>
+              </label>
+              <label class="patient-profile-option isolamento">
+                <input type="checkbox" name="patientProfile" value="isolamento">
+                <span>Isolamento</span>
+              </label>
+              <label class="patient-profile-option infectologia">
+                <input type="checkbox" name="patientProfile" value="infectologia">
+                <span>Infectologia</span>
+              </label>
+              <label class="patient-profile-option clinica-medica">
+                <input type="checkbox" name="patientProfile" value="clinica_medica">
+                <span>Clínica Médica</span>
               </label>
             </div>
           </fieldset>
@@ -3386,6 +3399,8 @@
               <option value="isolamento">Isolamento</option>
               <option value="uti">UTI</option>
               <option value="pronto_atendimento">Pronto Atendimento</option>
+              <option value="infectologia">Infectologia</option>
+              <option value="clinica_medica">Clínica Médica</option>
             </select>
           </div>
           <div>
@@ -4029,8 +4044,11 @@
     enfermaria:{label:"Enfermaria",css:"enfermaria"},
     isolamento:{label:"Isolamento",css:"isolamento"},
     uti:{label:"UTI",css:"uti"},
-    pronto_atendimento:{label:"Pronto Atendimento",css:"pronto-atendimento"}
+    pronto_atendimento:{label:"Pronto Atendimento",css:"pronto-atendimento"},
+    infectologia:{label:"Infectologia",css:"infectologia"},
+    clinica_medica:{label:"Clínica Médica",css:"clinica-medica"}
   });
+  const PATIENT_PROFILE_ORDER = ["enfermaria","uti","pronto_atendimento","isolamento","infectologia","clinica_medica"];
 
   // Cópia local separada por login. O login principal mantém as chaves históricas;
   // os demais usam as mesmas chaves com o sufixo "::<login>".
@@ -6786,26 +6804,35 @@
     });
   }
 
+  // Perfil do paciente: pode ter mais de um (ex.: UTI + Isolamento). Registros antigos guardam
+  // um texto só; os novos guardam uma lista.
+  function patientProfileKeys(value){
+    const list = Array.isArray(value) ? value : String(value || "").split(/[,;]/);
+    const keys = [...new Set(list.map(item => String(item || "").trim().toLowerCase()).filter(key => PATIENT_PROFILE_META[key]))];
+    return keys.sort((a,b) => PATIENT_PROFILE_ORDER.indexOf(a) - PATIENT_PROFILE_ORDER.indexOf(b));
+  }
+
   function patientProfileLabel(value){
-    return PATIENT_PROFILE_META[String(value || "").toLowerCase()]?.label || "Não informado";
+    const keys = patientProfileKeys(value);
+    return keys.length ? keys.map(key => PATIENT_PROFILE_META[key].label).join(" + ") : "Não informado";
   }
 
   function patientProfileTagHtml(value){
-    const key = String(value || "").toLowerCase();
-    const meta = PATIENT_PROFILE_META[key];
-    return meta
-      ? `<span class="patient-profile-tag ${meta.css}">${escapeHtml(meta.label)}</span>`
+    const keys = patientProfileKeys(value);
+    return keys.length
+      ? `<span class="patient-profile-tags">${keys.map(key => `<span class="patient-profile-tag ${PATIENT_PROFILE_META[key].css}">${escapeHtml(PATIENT_PROFILE_META[key].label)}</span>`).join("")}</span>`
       : '<span class="patient-profile-tag not-informed">Não informado</span>';
   }
 
   function selectedPatientProfile(){
-    return document.querySelector('input[name="patientProfile"]:checked')?.value || "";
+    return [...document.querySelectorAll('input[name="patientProfile"]:checked')].map(input => input.value)
+      .sort((a,b) => PATIENT_PROFILE_ORDER.indexOf(a) - PATIENT_PROFILE_ORDER.indexOf(b));
   }
 
   function setSelectedPatientProfile(value=""){
-    const selected = String(value || "").toLowerCase();
+    const selected = new Set(patientProfileKeys(value));
     document.querySelectorAll('input[name="patientProfile"]').forEach(input => {
-      input.checked = input.value === selected;
+      input.checked = selected.has(input.value);
     });
   }
 
@@ -8111,7 +8138,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
         ].join(" "));
         if(filters.module && record.module !== filters.module) return;
         if(filters.requestSource && normalizeRequestSource(record.requestSource) !== filters.requestSource) return;
-        if(filters.patientProfile && record.patientProfile !== filters.patientProfile) return;
+        if(filters.patientProfile && !patientProfileKeys(record.patientProfile).includes(filters.patientProfile)) return;
         if(filters.origin && !statisticsSearchText(record.origin).includes(filters.origin)) return;
         if(filters.destination && !statisticsSearchText(recordDestinationText(record)).includes(filters.destination)) return;
         const transferStatus = record.externalTransferStatus === "solicitada" ? "aguardando" : String(record.externalTransferStatus || "");
@@ -8152,12 +8179,13 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
   function statisticsRankingMarkup(rows, field){
     const counts = new Map();
     rows.forEach(({record}) => {
-      const label = field === "requestSource"
-        ? requestSourceLabel(record.requestSource)
+      // Um paciente com dois perfis conta em cada um deles.
+      const labels = field === "requestSource"
+        ? [requestSourceLabel(record.requestSource)]
         : field === "patientProfile"
-          ? patientProfileLabel(record.patientProfile)
-          : String(record[field] || "Não informado").trim() || "Não informado";
-      counts.set(label, (counts.get(label) || 0) + 1);
+          ? (patientProfileKeys(record.patientProfile).map(key => PATIENT_PROFILE_META[key].label).filter(Boolean).length ? patientProfileKeys(record.patientProfile).map(key => PATIENT_PROFILE_META[key].label) : ["Não informado"])
+          : [String(record[field] || "Não informado").trim() || "Não informado"];
+      labels.forEach(label => counts.set(label, (counts.get(label) || 0) + 1));
     });
     const ranking = [...counts.entries()].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0],"pt-BR")).slice(0,8);
     return ranking.length
@@ -8167,7 +8195,11 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
 
   function statisticsCountBy(rows, labelOf){
     const counts = new Map();
-    rows.forEach(row => { const label = labelOf(row) || "Não informado"; counts.set(label,(counts.get(label) || 0) + 1); });
+    rows.forEach(row => {
+      const value = labelOf(row);
+      const labels = Array.isArray(value) ? (value.length ? value : ["Não informado"]) : [value || "Não informado"];
+      labels.forEach(label => counts.set(label,(counts.get(label) || 0) + 1));
+    });
     return [...counts.entries()].sort((a,b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]),"pt-BR"));
   }
 
@@ -8317,7 +8349,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
         ${managementBars("Registros por tipo", Object.entries(moduleCounts).map(([key,count]) => [MANAGEMENT_MODULE_LABELS[key] || statisticsModuleLabel(key), count, key]).filter(([,count]) => count).sort((a,b) => b[1] - a[1]), total, {colorFor:key => MANAGEMENT_MODULE_COLORS[key] || MANAGEMENT_INK})}
         ${managementDecisionBar(moduleCounts.green, moduleCounts.red)}
         ${managementBars("Origem da solicitação", statisticsCountBy(rows, ({record}) => requestSourceLabel(record.requestSource)), total)}
-        ${managementBars("Perfil dos pacientes", statisticsCountBy(rows, ({record}) => patientProfileLabel(record.patientProfile)), total)}
+        ${managementBars("Perfil dos pacientes", statisticsCountBy(rows, ({record}) => patientProfileKeys(record.patientProfile).map(key => PATIENT_PROFILE_META[key].label)), total)}
         ${managementBars("Principais unidades de origem", statisticsCountBy(rows, ({record}) => String(record.origin || "").trim()), total)}
         ${managementBars("Principais destinos", statisticsCountBy(rows, ({record}) => String(record.destination || "").trim()), total)}
         ${managementBars("Registros por turno", statisticsCountBy(rows, ({item}) => item.shift?.type), total)}
@@ -9415,8 +9447,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       record.updatedAt = new Date().toISOString();
     }
 
-    if(!record.patientProfile){
-      alert("Selecione o perfil do paciente: Enfermaria, Isolamento, UTI ou Pronto Atendimento.");
+    if(!patientProfileKeys(record.patientProfile).length){
+      alert("Selecione ao menos um perfil do paciente (Enfermaria, UTI, Pronto Atendimento, Isolamento, Infectologia ou Clínica Médica).");
       return;
     }
     if(!record.patient || !record.origin || !record.hd || !record.destination || !record.status){
