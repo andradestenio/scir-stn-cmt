@@ -2801,6 +2801,8 @@
         </div>
       </div>
 
+      <div class="panel dashboard-onduty hidden" id="dashboardOnDuty"></div>
+
       <div class="panel data-security-panel">
         <div class="dashboard-panel-header">
           <div>
@@ -11546,7 +11548,42 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       <div class="nir-scale-legend"><span class="legend-item"><span class="scale-code morning">M</span>manhã</span><span class="legend-item"><span class="scale-code afternoon">T</span>tarde</span><span class="legend-item"><span class="scale-code day">D</span>dia 12h</span><span class="legend-item"><span class="scale-code night">N</span>noite</span><span class="legend-item"><span class="scale-code long">T/N</span>tarde e noite</span><span class="legend-item"><span class="scale-code long">P</span>24h</span><span class="legend-item"><span class="scale-code off">FR</span>férias/ausência</span><span class="legend-hint">Passe o mouse sobre o código para ver o horário${scale.legendFromPdf ? " (horários da legenda do próprio PDF)" : ""}.</span></div>${notesHtml}`;
   }
   // Escalas de outros setores: só consulta (quem está de plantão agora + tabela do mês).
+  const scalePersonName = person => { const n = String(person?.shortName || ""); return n && n === n.toUpperCase() ? titleCaseScale(n) : n; };
+  const scaleHour = t => { const [h, m] = String(t || "").split(":"); return h ? `${h}h${m && m !== "00" ? m : ""}` : ""; };
+  const scaleShiftHours = shift => shift.start ? `${scaleHour(shift.start)} às ${scaleHour(shift.end)}` : (shift.absence || "");
+  // WhatsApp: telefone da escala (sem DDD → 69, Porto Velho).
+  function whatsappLink(phone){
+    let digits = String(phone || "").replace(/\D/g, "");
+    if(!digits) return "";
+    if(digits.length <= 9) digits = `69${digits}`;
+    if(!digits.startsWith("55")) digits = `55${digits}`;
+    return `https://wa.me/${digits}`;
+  }
+  const WHATSAPP_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-2.99-.2-.31a8.2 8.2 0 1 1 6.85 3.74Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.14.16-.29.19-.53.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.22-1.46-1.37-1.7-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.84-.86 2.06 0 1.21.88 2.38 1 2.55.13.16 1.74 2.65 4.2 3.72.59.25 1.05.4 1.4.52.6.19 1.13.16 1.56.1.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.07.14-1.18-.06-.1-.22-.16-.47-.29Z"/></svg>`;
+  function renderDashboardOnDuty(){
+    const box = $("dashboardOnDuty");
+    if(!box) return;
+    const list = Array.isArray(state.sectorScales) ? state.sectorScales : [];
+    box.classList.toggle("hidden", !list.length);
+    if(!list.length){ box.innerHTML = ""; return; }
+    const now = Date.now();
+    const rows = list.map(scale => {
+      const onDuty = window.scirScale ? window.scirScale.whoAt(scale, now).filter(item => !item.shift.absence) : [];
+      const people = onDuty.length ? onDuty.map(item => {
+        const link = whatsappLink(item.person.phone);
+        return `<span class="onduty-person"><strong>${escapeHtml(scalePersonName(item.person))}</strong><small>${escapeHtml(scaleShiftHours(item.shift))}</small>${link ? `<a class="onduty-wa" href="${escapeHtml(link)}" target="_blank" rel="noopener" title="Abrir WhatsApp de ${escapeHtml(scalePersonName(item.person))} (${escapeHtml(item.person.phone)})" aria-label="WhatsApp de ${escapeHtml(scalePersonName(item.person))}">${WHATSAPP_ICON}</a>` : ""}</span>`;
+      }).join("") : `<span class="onduty-none">Ninguém pela escala agora</span>`;
+      return `<div class="onduty-row"><span class="onduty-sector">${escapeHtml(scale.sector)}</span><div class="onduty-people">${people}</div></div>`;
+    }).join("");
+    box.innerHTML = `<div class="onduty-head">${uiIcon("handoff")}<strong>No plantão agora</strong><button type="button" class="onduty-link" data-goto-scales>Ver escalas</button></div>${rows}`;
+  }
+  setInterval(() => { if(!document.hidden) renderDashboardOnDuty(); }, 60000);
+  document.addEventListener("click", event => {
+    if(!event.target.closest("[data-goto-scales]")) return;
+    document.querySelector('nav button[data-view="consultarEscalas"]')?.click();
+  });
   function renderSectorScales(){
+    renderDashboardOnDuty();
     const box = $("sectorScaleList");
     if(!box) return;
     const list = Array.isArray(state.sectorScales) ? state.sectorScales : [];
@@ -11556,7 +11593,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const onDuty = window.scirScale ? window.scirScale.whoAt(scale, now).filter(item => !item.shift.absence) : [];
       const monthName = new Date(scale.year, scale.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
       return `<details class="sector-scale">
-        <summary><svg class="sector-scale-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><div class="sector-scale-head"><div><strong>${escapeHtml(scale.sector)}</strong><small>${escapeHtml(monthName)} · ${scale.people.length} profissionais</small></div><span class="sector-scale-now">De plantão agora: ${onDuty.length ? onDuty.map(item => `<strong>${escapeHtml(item.person.shortName)}</strong> <small>(${escapeHtml(scaleShiftLabel(item.shift))}${item.person.phone ? ` · ${escapeHtml(item.person.phone)}` : ""})</small>`).join(", ") : "ninguém pela escala"}</span></div><span class="sector-scale-actions">${scale.sourceUrl ? `<button class="btn btn-secondary" type="button" data-sector-scale-refresh="${escapeHtml(scale.id)}">Atualizar</button>` : ""}<button class="btn btn-secondary" type="button" data-sector-scale-remove="${escapeHtml(scale.id)}">Remover</button></span></summary>
+        <summary><svg class="sector-scale-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><div class="sector-scale-head"><div><strong>${escapeHtml(scale.sector)}</strong><small>${escapeHtml(monthName)} · ${scale.people.length} profissionais</small></div><span class="sector-scale-now">No plantão agora: ${onDuty.length ? onDuty.map(item => `<strong>${escapeHtml(scalePersonName(item.person))}</strong> <small>(${escapeHtml(scaleShiftHours(item.shift))})</small>`).join(", ") : "ninguém pela escala"}</span></div><span class="sector-scale-actions">${scale.sourceUrl ? `<button class="btn btn-secondary" type="button" data-sector-scale-refresh="${escapeHtml(scale.id)}">Atualizar</button>` : ""}<button class="btn btn-secondary" type="button" data-sector-scale-remove="${escapeHtml(scale.id)}">Remover</button></span></summary>
         ${scaleTableHtml(scale)}
       </details>`;
     }).join("");
