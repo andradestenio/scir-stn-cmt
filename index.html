@@ -5318,9 +5318,11 @@
       dashboardList.innerHTML = activeNotifications.length
         ? activeNotifications.slice(0,4).map(emailNotificationMarkup).join("")
         : `<div class="email-notification-empty">${
-            !emailIntegration?.configured
-              ? "Clique em “Configurar e-mail” e informe somente a senha do Zimbra."
-              : "Nenhum e-mail pendente ou lido em acompanhamento."
+            !state.shift
+              ? "Inicie um plantão para acompanhar os e-mails da caixa de entrada."
+              : allEmails.length
+                ? "Todos os e-mails deste plantão já foram respondidos ou marcados como ciente."
+                : "Nenhum e-mail na caixa de entrada deste plantão até agora."
           }</div>`;
     }
 
@@ -5782,19 +5784,13 @@
   }
 
   // Notificações do servidor + e-mails da caixa de entrada do plantão (sem repetir o mesmo e-mail).
-  function sameEmail(a, b){
-    if(a.eventKey && a.eventKey === b.eventKey) return true;
-    const ta = new Date(a.receivedAt).getTime(), tb = new Date(b.receivedAt).getTime();
-    return Boolean(a.subject) && String(a.subject).trim() === String(b.subject || "").trim()
-      && Number.isFinite(ta) && Number.isFinite(tb) && Math.abs(ta - tb) < 3 * 60000;
-  }
-  function combinedShiftEmails(notifications=emailNotifications){
-    const base = Array.isArray(notifications) ? notifications : [];
-    const extra = inboxShiftItems().filter(item => !base.some(n => sameEmail(n, item))).map(item => ({...item, fromInbox:true}));
-    return [...base, ...extra].sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
+  // O painel do dashboard e a produtividade do SBAR são o reflexo da caixa de entrada do plantão.
+  function combinedShiftEmails(){
+    return inboxShiftItems().map(item => ({...item, fromInbox:true}))
+      .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
   }
   function inboxItemKey(eventKey){
-    return state.inboxMail?.shiftId === state.shift?.id && state.inboxMail?.items?.[eventKey] && !emailNotifications.some(n => n.eventKey === eventKey) ? eventKey : null;
+    return state.inboxMail?.shiftId === state.shift?.id && state.inboxMail?.items?.[eventKey] ? eventKey : null;
   }
 
   function buildEmailProductivitySummary(notifications=emailNotifications){
