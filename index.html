@@ -1218,6 +1218,17 @@
     .sbar-attention-list{margin:0;padding:10px 14px 10px 32px;font-size:13px;line-height:1.55;color:#111827}
     .sbar-attention-list li.email{color:#7c2d12}
     .sbar-attention-empty{padding:10px 14px;font-size:13px;color:#166534}
+    .sbar-attention-rows{display:grid}
+    .sbar-attention-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid #fde2e2;break-inside:avoid;page-break-inside:avoid}
+    .sbar-attention-row:first-child{border-top:0}
+    .sbar-attention-icon{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#fee2e2;color:#b91c1c}
+    .sbar-attention-row.transfer .sbar-attention-icon{background:#ede9fe;color:#6d28d9}
+    .sbar-attention-row.email .sbar-attention-icon{background:#ffedd5;color:#c2410c}
+    .sbar-attention-icon svg{width:14px;height:14px}
+    .sbar-attention-main{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+    .sbar-attention-main strong{color:#111827;font-size:13px}
+    .sbar-attention-main small{color:#6b7280;font-size:11.5px;overflow-wrap:anywhere}
+    .sbar-attention-badge{padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #fca5a5;color:#b91c1c;font-size:11.5px;font-weight:800;white-space:nowrap}
     .sbar-situation-chips{margin:6px 0 10px}
     .sbar-badge.sbar-chip-yellow{background:#fffaf0;border-color:#fde68a}.sbar-badge.sbar-chip-transfer{background:#f7f2ff;border-color:#ddd6fe}.sbar-badge.sbar-chip-blue{background:#f2f7ff;border-color:#bfdbfe}
     .sbar-recommend-list{margin:8px 0 12px;padding-left:22px;font-size:13px;line-height:1.5}
@@ -5282,11 +5293,11 @@
     const summary = $("emailStatusSummary");
     if(summary){
       summary.innerHTML = `
-        <span class="email-summary-tag pending"><strong>${pendingNotifications.length}</strong> Pendentes</span>
-        <span class="email-summary-tag read"><strong>${readNotifications.length}</strong> Lidos</span>
-        <span class="email-summary-tag responded"><strong>${respondedNotifications.length}</strong> Respondidos</span>
-        <span class="email-summary-tag acknowledged"><strong>${acknowledgedNotifications.length}</strong> Cientes ${uiIcon("thumbs-up")}</span>
-        ${overdueCount ? `<span class="email-summary-tag overdue"><strong>${overdueCount}</strong> ${uiIcon("alarm")} Sem resposta há +${EMAIL_OVERDUE_MINUTES} min</span>` : ""}
+        <button type="button" class="email-summary-tag pending" data-inbox-filter="pending" title="Mostrar os pendentes"><strong>${pendingNotifications.length}</strong> Pendentes</button>
+        <button type="button" class="email-summary-tag read" data-inbox-filter="read" title="Mostrar os lidos"><strong>${readNotifications.length}</strong> Lidos</button>
+        <button type="button" class="email-summary-tag responded" data-inbox-filter="responded" title="Mostrar os respondidos"><strong>${respondedNotifications.length}</strong> Respondidos</button>
+        <button type="button" class="email-summary-tag acknowledged" data-inbox-filter="acknowledged" title="Mostrar os cientes"><strong>${acknowledgedNotifications.length}</strong> Cientes ${uiIcon("thumbs-up")}</button>
+        ${overdueCount ? `<button type="button" class="email-summary-tag overdue" data-inbox-filter="overdue" title="Mostrar os e-mails sem resposta"><strong>${overdueCount}</strong> ${uiIcon("alarm")} Sem resposta há +${EMAIL_OVERDUE_MINUTES} min</button>` : ""}
         ${averageHandled !== null ? `<span class="email-summary-tag average" title="Do recebimento até marcar como respondido ou ciente">${uiIcon("timer")} Tempo médio de resposta: <strong>${formatMinutesLabel(averageHandled)}</strong></span>` : ""}`;
     }
 
@@ -11147,9 +11158,24 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarAttentionItems(reportState, generatedAt, openItems=sbarOpenItems(reportState, generatedAt)){
     const alerts = openItems.filter(item => item.alert).map(item => ({
       kind:item.kind,
+      title:item.patient,
+      detail:item.kind === "transfer" ? "Transferência sem resposta" : "Pendência",
+      badge:`há ${formatMinutesLabel(item.waitMinutes)}`,
       text:`${item.patient} — ${item.kind === "transfer" ? "transferência sem resposta" : "pendência"} há ${formatMinutesLabel(item.waitMinutes)}`
     }));
-    // E-mails não entram em "Atenção imediata" (a produtividade de e-mails já aparece no SBAR).
+    // E-mails sem ciência nem resposta há mais de 30 min (mesma conta do resumo da Caixa de entrada).
+    const live = reportState === state ? combinedShiftEmails().filter(isEmailOverdue) : null;
+    const overdue = live ? live.length : Number(sbarEmailSummary(reportState).overdue || 0);
+    if(overdue > 0){
+      const subjects = live ? live.slice(0, 3).map(item => item.subject || "Sem assunto") : [];
+      alerts.push({
+        kind:"email",
+        title:`${overdue} e-mail${overdue > 1 ? "s" : ""} sem ciência nem resposta`,
+        detail:subjects.length ? `${subjects.join(" · ")}${live.length > 3 ? ` e mais ${live.length - 3}` : ""}` : "Confira na Caixa de entrada.",
+        badge:`+${EMAIL_OVERDUE_MINUTES} min`,
+        text:`${overdue} e-mail${overdue > 1 ? "s" : ""} sem ciência nem resposta há mais de ${EMAIL_OVERDUE_MINUTES} min`
+      });
+    }
     return alerts;
   }
 
@@ -11179,8 +11205,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return `<div class="sbar-attention-box calm"><div class="sbar-attention-title">${sbarIcon("check","sm")}<span>Atenção imediata</span></div>
         <div class="sbar-attention-empty">Nada crítico: nenhuma pendência ou transferência parada há mais de 2 h e nenhum e-mail sem resposta.</div></div>`;
     }
-    return `<div class="sbar-attention-box"><div class="sbar-attention-title">${sbarIcon("hourglass","sm")}<span>Atenção imediata (${alerts.length})</span></div>
-      <ul class="sbar-attention-list">${alerts.map(alert => `<li class="${alert.kind}">${escapeHtml(alert.text)}</li>`).join("")}</ul></div>`;
+    const iconFor = kind => kind === "email" ? "mail" : kind === "transfer" ? "transfer" : "hourglass";
+    return `<div class="sbar-attention-box"><div class="sbar-attention-title">${sbarIcon("warning","sm")}<span>Atenção imediata (${alerts.length})</span></div>
+      <div class="sbar-attention-rows">${alerts.map(alert => `<div class="sbar-attention-row ${alert.kind}">
+        <span class="sbar-attention-icon">${sbarIcon(iconFor(alert.kind),"sm")}</span>
+        <span class="sbar-attention-main"><strong>${escapeHtml(alert.title || alert.text)}</strong>${alert.detail ? `<small>${escapeHtml(alert.detail)}</small>` : ""}</span>
+        ${alert.badge ? `<span class="sbar-attention-badge">${escapeHtml(alert.badge)}</span>` : ""}
+      </div>`).join("")}</div></div>`;
   }
 
   function sbarRecommendationsMarkup(openItems){
@@ -11563,6 +11594,17 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-attention-title svg{width:11px;height:11px}
   .sbar-attention-list{margin:0;padding:3px 8px 3px 22px;font-size:9.5px;line-height:1.35}
   .sbar-attention-empty{padding:5px 8px;font-size:9.5px;color:#166534}
+  .sbar-attention-rows{display:grid}
+  .sbar-attention-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:7px;padding:3px 8px;border-top:1px solid #fde2e2;break-inside:avoid;page-break-inside:avoid}
+  .sbar-attention-row:first-child{border-top:0}
+  .sbar-attention-icon{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:5px;background:#fee2e2;color:#b91c1c}
+  .sbar-attention-row.transfer .sbar-attention-icon{background:#ede9fe;color:#6d28d9}
+  .sbar-attention-row.email .sbar-attention-icon{background:#ffedd5;color:#c2410c}
+  .sbar-attention-icon svg{width:10px;height:10px}
+  .sbar-attention-main{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+  .sbar-attention-main strong{color:#111827;font-size:9.6px}
+  .sbar-attention-main small{color:#6b7280;font-size:8.6px;overflow-wrap:anywhere}
+  .sbar-attention-badge{padding:1px 6px;border-radius:999px;background:#fff;border:1px solid #fca5a5;color:#b91c1c;font-size:8.6px;font-weight:800;white-space:nowrap}
   .sbar-situation-chips{margin:2px 0 3px}
   .sbar-r-section .sbar-summary-box{break-inside:avoid;page-break-inside:avoid}
   .sbar-badge.sbar-chip-yellow{background:#fffaf0;border-color:#fde68a}.sbar-badge.sbar-chip-transfer{background:#f7f2ff;border-color:#ddd6fe}.sbar-badge.sbar-chip-blue{background:#f2f7ff;border-color:#bfdbfe}

@@ -134,7 +134,7 @@
   function orphanItems(){
     if(loading || !messages.length) return [];
     const present = new Set(messages.map(keyOf));
-    return (window.scirInbox?.shiftItems?.() || []).filter(item => !present.has(item.eventKey))
+    return (window.scirInbox?.shiftItems?.() || []).filter(item => !present.has(item.eventKey) && matchesFilter(item))
       .sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt));
   }
   function orphanMarkup(){
@@ -160,6 +160,31 @@
       </div>`;
     }).join("")}</div>`;
   }
+  // Filtro pelos números do "Resumo do plantão" (Pendentes, Lidos, Respondidos, Cientes, Sem resposta).
+  let statusFilter = "";
+  const FILTER_LABELS = {pending:"Pendentes", read:"Lidos", responded:"Respondidos", acknowledged:"Cientes", overdue:`Sem resposta há +${window.scirInbox?.overdueMinutes || 30} min`};
+  function matchesFilter(entry){
+    if(!statusFilter) return true;
+    if(!entry || entry.excludedAt) return false;
+    if(statusFilter === "overdue"){
+      const minutes = (Date.now() - new Date(entry.receivedAt).getTime()) / 60000;
+      return !entry.acknowledgedAt && !entry.respondedAt && minutes >= (window.scirInbox?.overdueMinutes || 30);
+    }
+    return statusOf(entry) === statusFilter;
+  }
+  function filterBar(){
+    let bar = $("inboxFilterBar");
+    const list = $("inboxList");
+    if(!bar && list){ bar = document.createElement("div"); bar.id = "inboxFilterBar"; bar.className = "inbox-filter-bar"; list.before(bar); }
+    if(!bar) return;
+    bar.hidden = !statusFilter;
+    bar.innerHTML = statusFilter ? `<span>Mostrando só: <strong>${esc(FILTER_LABELS[statusFilter] || statusFilter)}</strong></span><button type="button" data-inbox-clear-filter>Mostrar todos</button>` : "";
+  }
+  window.scirInboxFilter = name => {
+    statusFilter = FILTER_LABELS[name] ? (statusFilter === name ? "" : name) : "";
+    render();
+    $("inboxFilterBar")?.scrollIntoView({behavior:"smooth", block:"start"});
+  };
   function render(){
     const list = $("inboxList");
     if(!list) return;
@@ -167,11 +192,13 @@
     const term = ($("inboxSearch")?.value || "").trim().toLocaleLowerCase("pt-BR");
     const onlyUnread = $("inboxOnlyUnread")?.checked;
     const scoped = shiftFilter(messages);
+    filterBar();
     const visible = scoped.filter(m => (!onlyUnread || statusOf(window.scirInbox?.status?.(keyOf(m))) === "pending") &&
+      matchesFilter(window.scirInbox?.status?.(keyOf(m))) &&
       (!term || `${m.from} ${m.subject} ${m.preview || ""}`.toLocaleLowerCase("pt-BR").includes(term)));
     $("inboxCount").textContent = scoped.length ? `${visible.length} de ${scoped.length} e-mail(s)` : "";
     if(!visible.length){
-      list.innerHTML = `<div class="inbox-empty">${loading ? "Carregando a caixa de entrada…" : scoped.length ? "Nenhuma mensagem corresponde ao filtro." : messages.length ? "Nenhum e-mail recebido neste plantão até agora." : "Nenhuma mensagem para exibir."}</div>${orphanMarkup()}`;
+      list.innerHTML = `<div class="inbox-empty">${loading ? "Carregando a caixa de entrada…" : scoped.length ? (statusFilter ? "Nenhum e-mail com esse status na caixa de entrada." : "Nenhuma mensagem corresponde ao filtro.") : messages.length ? "Nenhum e-mail recebido neste plantão até agora." : "Nenhuma mensagem para exibir."}</div>${orphanMarkup()}`;
       return;
     }
     // Conversas: mensagens com o mesmo assunto (ignorando RE:/ENC:/FW:) ficam juntas.
@@ -184,7 +211,8 @@
     const ordered = [...groups.entries()]
       .map(([key, items]) => [key, items.sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt))])
       .sort((a, b) => new Date(b[1][0].receivedAt) - new Date(a[1][0].receivedAt));
-    list.innerHTML = ordered.map(([key, items]) => items.length === 1 ? itemMarkup(items[0]) : threadMarkup(key, items)).join("") + orphanMarkup();
+    // Com filtro ativo, mostra cada e-mail solto (sem agrupar em conversa) para ir direto a ele.
+    list.innerHTML = ordered.map(([key, items]) => items.length === 1 || statusFilter ? items.map(itemMarkup).join("") : threadMarkup(key, items)).join("") + orphanMarkup();
     if(ordered.length < visible.length) $("inboxCount").textContent += ` · ${ordered.length} conversa(s)`;
   }
   async function load(){
@@ -292,6 +320,11 @@
       if(select){ window.scirInbox?.setStatus(select.dataset.inboxKey, select.value); render(); }
     });
     document.addEventListener("scir-inbox-changed",render);
+    document.addEventListener("click",event => {
+      if(event.target.closest("[data-inbox-clear-filter]")){ statusFilter = ""; render(); return; }
+      const tag = event.target.closest("[data-inbox-filter]");
+      if(tag) window.scirInboxFilter(tag.dataset.inboxFilter);
+    });
     document.addEventListener("scir-email-connector",() => { if(window.scirInbox?.shiftWindow?.()?.active) setTimeout(load, 1500); });
     document.querySelectorAll('nav button[data-view="caixaEntrada"], [data-open-inbox]').forEach(button =>
       button.addEventListener("click",() => {

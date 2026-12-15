@@ -7,7 +7,7 @@ const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 test("SBAR traz quadro de atenção imediata com alerta a partir de 2 horas", () => {
   assert.match(html,/const SBAR_ALERT_MINUTES = 120;/);
   assert.match(html,/\$\{sbarAttentionMarkup\(attention\)\}\s*<div class="sbar-sections">/);
-  assert.doesNotMatch(html,/sem ciência nem resposta registrada/, "e-mails não entram em Atenção imediata");
+  assert.match(html,/title:`\$\{overdue\} e-mail\$\{overdue > 1 \? "s" : ""\} sem ciência nem resposta`/);
 });
 
 test("R lista recomendações automáticas e mantém o relatório livre do plantão", () => {
