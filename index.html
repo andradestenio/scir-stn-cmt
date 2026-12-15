@@ -3700,7 +3700,7 @@
     <section id="calendarioPlantoes" class="view hidden">
       <div class="panel"><h3>Cadastrar meus plantões</h3><div class="form-grid">
         <div><label for="calendarShiftDate">Data</label><input id="calendarShiftDate" type="date"></div>
-        <div><label for="calendarShiftTurn">Turno</label><select id="calendarShiftTurn"><option value="">Selecione</option><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Tarde/Noite</option><option>24 horas</option></select></div>
+        <div><label for="calendarShiftTurn">Turno</label><select id="calendarShiftTurn"><option value="">Selecione</option><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Tarde/Noite</option><option>Dia (12h)</option><option>24 horas</option></select></div>
         
         <div><label for="calendarShiftSector">Setor</label>
           <select id="calendarShiftSector">
@@ -11543,9 +11543,38 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return `<option value="${escapeHtml(person.shortName)}" label="${escapeHtml(tag)}"></option>`;
     }).join("");
   }
+  // Meus plantões a partir da escala do NIR: cadastra os do plantonista deste login que ainda
+  // não estão no calendário (cada um só uma vez; se você apagar, não volta).
+  const SCALE_TURN = {M:"Manhã", T:"Tarde", N:"Noite", "T/N":"Tarde/Noite", D:"Dia (12h)", P:"24 horas"};
+  function importMyShiftsFromScale(){
+    const scale = state.nirScale;
+    if(!scale?.people?.length || viewingUser) return 0;
+    const me = scaleMe(scale);
+    if(!me) return 0;
+    state.calendarShifts = Array.isArray(state.calendarShifts) ? state.calendarShifts : [];
+    const done = new Set(state.scaleImportedShifts || []);
+    let added = 0;
+    me.shifts.filter(shift => !shift.absence && shift.start && SCALE_TURN[scaleShiftType(shift.code)]).forEach(shift => {
+      const date = `${scale.year}-${String(scale.month).padStart(2, "0")}-${String(shift.day).padStart(2, "0")}`;
+      const key = `${date}|${shift.code}`;
+      if(done.has(key)) return;
+      done.add(key);
+      if(state.calendarShifts.some(item => item.date === date && (item.sector || "NIR") === "NIR")) return;
+      const hours = String(shift.hours || "");
+      state.calendarShifts.push({id:crypto.randomUUID ? crypto.randomUUID() : `calendar-${Date.now()}-${shift.day}`, date, turn:SCALE_TURN[scaleShiftType(shift.code)], sector:"NIR", start:shift.start, hours, end:calculateShiftEnd(shift.start, hours), fromScale:true});
+      added++;
+    });
+    state.scaleImportedShifts = [...done];
+    if(added){
+      saveState();
+      toast(`${added} ${added === 1 ? "plantão seu da escala cadastrado" : "plantões seus da escala cadastrados"} em Meus plantões.`);
+    }
+    return added;
+  }
   // Preenche sozinho quando o campo está vazio (dá para trocar pela lista).
   function applyScaleSuggestions(){
     renderScalePeopleList();
+    importMyShiftsFromScale();
     if(!state.shift || isShiftClosed() || viewingUser) return;
     const {next, prev} = scaleSuggestions();
     state.sbar = state.sbar || {};

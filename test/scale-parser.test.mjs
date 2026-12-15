@@ -77,3 +77,10 @@ test("escala: tabela que continua na página seguinte sem repetir os dias", () =
   assert.equal(diego.name, "DIEGO NUNES ALVES ALVES");
   assert.equal(diego.shifts.map(s => `${s.day}:${s.code}`).join(" "), "15:D3 20:N3");
 });
+
+test("escala do NIR cadastra meus plantões que faltam em Meus plantões", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /function importMyShiftsFromScale\(\)/);
+  assert.match(html, /item\.date === date && \(item\.sector \|\| "NIR"\) === "NIR"/);
+  assert.match(html, /<option>Dia \(12h\)<\/option>/);
+});
