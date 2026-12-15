@@ -20,14 +20,18 @@
   const norm = text => String(text || "")
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, " ")
+    .replace(/[\u00A0\u200B-\u200F\u2060-\u2064\uFEFF]/g, " ")
     .replace(/[*_~`]/g, " ")
     .toLowerCase()
+    // Siglas usadas pela enfermagem: CM1/CM2/CM3 = Masculina 1/2/3; CMF = Feminina.
+    .replace(/\bcm\s*-?\s*([123])\b/g, "masc $1")
+    .replace(/\bcmf\b/g, "fem")
     .replace(/\bii\b/g, "2").replace(/\biii\b/g, "3").replace(/\bi\b(?=\s*(?:-|:|coletiv|isol|$))/g, "1")
     .replace(/\s+/g, " ").trim();
 
   function sectionHint(line){
     if(/\binfect|\binfecto\b|\bdip\b/.test(line)) return "infectologia";
-    if(/\bclinica\b|\bcm\b|\bclin\b/.test(line)) return "clinica";
+    if(/\bclinic[oa]s?\b|\bcm\b|\bclin\b/.test(line)) return "clinica";
     return null;
   }
 
@@ -58,7 +62,7 @@
   const BED_RE = () => /\b(?:enf(?:ermaria)?\.?\s*)?(\d{1,3})\s*[\/\\]\s*(\d{1,3})\b|\benf(?:ermaria)?\.?\s*(\d{1,3})\s*(?:,|\/)?\s*(?:leito|l)\.?\s*(\d{1,3})\b|\b(?:leitos?|l)\.?\s*(\d{1,3}(?:\s*(?:,|e)\s*\d{1,3})*)\b(?!\s*(?:leitos?|vagas?))/g;
   function bedIds(text){
     const ids = [];
-    const re = /\b(?:enf(?:ermaria)?\.?\s*)?(\d{1,3})\s*[\/\\]\s*(\d{1,3})\b|\benf(?:ermaria)?\.?\s*(\d{1,3})\s*(?:,|\/)?\s*(?:leito|l)\.?\s*(\d{1,3})\b|\b(?:leitos?|l)\.?\s*(\d{1,3}(?:\s*(?:,|e)\s*\d{1,3})*)\b/g;
+    const re = /\b(?:enf(?:ermaria)?\.?\s*)?(\d{1,3})\s*[\/\\]\s*(\d{1,3})\b(?!\s*[\/\\]\s*\d)|\benf(?:ermaria)?\.?\s*(\d{1,3})\s*(?:,|\/)?\s*(?:leito|l)\.?\s*(\d{1,3})\b|\b(?:leitos?|l)\.?\s*(\d{1,3}(?:\s*(?:,|e)\s*\d{1,3})*)\b/g;
     let m;
     while((m = re.exec(text))){
       if(m[1] && m[2]) ids.push(`${m[1]}/${m[2]}`);
@@ -72,6 +76,7 @@
     return line
       .replace(/\bmasc(?:ulin[oa])?\.?\s*\d\b/g, " ")
       .replace(/\bm\s*\d\b(?=\s*(?:-|:|coletiv|isol|ppl|\(|$))/g, " ")
+      .replace(/\bjp\s*(?:ii|2)\b|\bcovid\b|\binfluenza\b|\bmpox\b|\bclinic[oa]s?\b|\binfect[oa]?s?\b|\bleitos?\b(?=\s*(?:clinic|infect|\/|:))/g, " ")
       .replace(/\bfem(?:inin[oa])?\.?\b|\buti\b|\bcti\b|\bgeral\b|\bcoletiv[oa]s?\b|\bisolamento\b|\bisol\.?\b|\bppl\b|\btb\b|\binfecto(?:logia)?\b|\bclinica( medica)?\b|\bcm\b/g, " ");
   }
 
@@ -83,7 +88,7 @@
 
   function parseCensusMessage(text){
     const lines = String(text || "").split(/\r?\n/);
-    let section = null, current = null;
+    let section = null, current = null, femParent = false;
     const found = {};        // id -> {count, beds:[], lines:[]}
     const unrecognized = [], warnings = [], notes = [];
     for(const raw of lines){
@@ -94,9 +99,17 @@
         notes.push(raw.trim().replace(/^[*_\s]+|[*_\s]+$/g, ""));
         continue;
       }
+      if(/^(vagas? disponive|leitos? disponive|censo|bom dia|boa tarde|boa noite|segue)/.test(line)) continue;
       const hint = sectionHint(line);
-      const sector = detectSector(line, hint || section);
+      let sector = detectSector(line, hint || section);
+      // Subitens de "CMF:" (Feminina tem leitos da Infecto e da Clínica): "* Leitos clínicos", "* Leitos infecto".
+      if(femParent && (!sector || sector.endsWith(".fem")) && hint) sector = hint === "clinica" ? "clinica.fem" : "infectologia.fem";
+      else if(sector) femParent = false;
       if(hint && !sector){ section = hint; current = null; continue; }
+      // "CMF:" sozinho é só um cabeçalho: os leitos vêm nos subitens.
+      if(sector && sector.endsWith(".fem") && !hint && /:\s*$/.test(line) && !bedIds(removeSectorWords(line)).length){
+        femParent = true; current = null; continue;
+      }
       if(hint) section = hint;
       if(sector){
         const entry = found[sector] || (found[sector] = {count:null, beds:[], lines:[]});
@@ -105,10 +118,11 @@
         const beds = bedIds(rest);
         beds.forEach(b => entry.beds.includes(b) || entry.beds.push(b));
         const count = explicitCount(rest.replace(BED_RE(), " "));
-        if(count !== null) entry.count = count;
+        // Mais de uma linha para o mesmo setor (ex.: dois isolamentos da Masc 1): soma.
+        if(count !== null) entry.count = entry.count === null ? count : entry.count + count;
         current = sector;
         const sec = byId[sector];
-        if(sec.key === "fem" && !hint && !section) warnings.push(`"${raw.trim()}": não ficou claro se é Feminina da Infectologia ou da Clínica Médica (considerei Infectologia). Confira.`);
+        if(sec.key === "fem" && !hint && !section && !femParent) warnings.push(`"${raw.trim()}": não ficou claro se é Feminina da Infectologia ou da Clínica Médica (considerei Infectologia). Confira.`);
         continue;
       }
       const beds = bedIds(line);

@@ -83,3 +83,43 @@ test("caixa de entrada do plantão: status por e-mail, aviso no menu e sigla do 
   assert.match(html,/function censusBedText\(bed\)\{ return bed \? `\$\{censusSectorShort\(bed\)\}/);
   assert.doesNotMatch(html,/"UTI Geral - Coletivo"/);
 });
+
+test("censo no formato da enfermagem (CM1/CM2/CM3/CMF com subitens, 'sem vagas', data no cabeçalho)", () => {
+  const msg = `VAGAS DISPONÍVEIS 🏥 15/12/2026
+
+✔️ CM1 Coletivo Clinico/ Geral :JPII:   sem vagas
+✔️ CM1 isolamento infecto/clinico:  sem vagas
+✔️ CM1 isolamento/COVID /Influenza/ Mpox: 111/31
+
+✔️ CM2:  sem vagas
+
+✔️ CM3:  20/52
+
+✔️ CMF:
+* LEITOS CLINICOS/JPII:     12/04
+* ⁠LEITOS INFECTO:  sem vagas
+
+✔️ ISOLAMENTO TB:  28/67, 30/71, 32/75, 37/85
+
+✔️  UTI INFECTO COLETIVO:  43/88
+
+✔️  UTI INFECTO ISOLAMENTO:  sem vagas
+
+✔️ UTI CLINICA:  sem vagas`;
+  const r = parse(msg);
+  assert.deepEqual(r.unrecognized, []);
+  assert.deepEqual(r.warnings, []);
+  assert.equal(r.clinica.masc1, "0");
+  assert.equal(r.clinica.masc1Isolamento, "1");
+  assert.equal(r.availableBeds.clinica.masc1Isolamento, "111/31");
+  assert.equal(r.infectologia.masc2, "0");
+  assert.equal(r.infectologia.masc3, "1");
+  assert.equal(r.availableBeds.infectologia.masc3, "20/52");
+  assert.equal(r.clinica.fem, "1");
+  assert.equal(r.availableBeds.clinica.fem, "12/04");
+  assert.equal(r.infectologia.fem, "0");
+  assert.equal(r.infectologia.tb, "4");
+  assert.equal(r.infectologia.utiColetivo, "1");
+  assert.equal(r.infectologia.utiIsolamento, "0");
+  assert.equal(r.clinica.utiGeral, "0");
+});
