@@ -4557,6 +4557,7 @@
     if(event.target?.id === "whatsappActivate") activateWhatsappConnector({silent:false});
     if(event.target?.id === "whatsappTest"){
       event.target.disabled = true;
+      renderWhatsappStatus("Enviando a mensagem de teste…");
       try{
         const result = await cloudRequest("/api/whatsapp-relay?test=1",{method:"POST",body:JSON.stringify({})});
         whatsappConfig = await cloudRequest("/api/whatsapp-relay?config=1").catch(() => whatsappConfig);

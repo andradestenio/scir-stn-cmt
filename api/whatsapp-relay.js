@@ -97,8 +97,9 @@ export function createWhatsappRelayHandler({
         try{
           await deliver([`*SCIR · NIR CEMETRON*\nTeste: os avisos de e-mail no ${tg.configured ? "Telegram" : "WhatsApp"} estão funcionando.`], control);
         }catch(error){
-          if(error.code === "not_linked") return json(res,409,{error:error.message, code:"not_linked"});
-          throw error;
+          console.error("Teste do aviso:", error?.code || "", error?.message || error, error?.detail || "");
+          if(error.code === "not_linked") return json(res,409,{error:"O bot ainda não recebeu o seu /start. Abra t.me/SCIR_NIR_CMT_bot, toque em Iniciar (ou envie /start) e teste de novo.", code:"not_linked"});
+          return json(res,502,{error:`${error.message}${error.detail ? ` (${error.detail})` : ""}`, code:error.code || "provider"});
         }
         return json(res,200,{ok:true, channel:tg.configured ? "telegram" : "whatsapp"});
       }
