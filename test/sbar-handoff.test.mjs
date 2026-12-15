@@ -27,7 +27,7 @@ test("passagem: recebido por, resumo para WhatsApp e estilos no PDF", () => {
   assert.match(html,/id="copySbarShort"/);
   assert.match(html,/\$\{sbarHandoffMarkup\(reportState\)\}/);
   assert.match(html,/<strong>Passagem do plantão para:<\/strong>/);
-  assert.match(html,/sbarIcon\("thumbs-up","lg"\)<span>Cientes<\/span>/);
+  assert.match(html,/sbarIcon\("thumbs-up","lg"\)\}<span>Cientes<\/span>/);
   const printCss = html.slice(html.indexOf("<title>Relatório SBAR - NIR CEMETRON</title>"));
   for(const cls of ["sbar-attention-box","sbar-recommend-list","sbar-handoff","sbar-situation-chips"]) assert.match(printCss.slice(0,20000),new RegExp(`\\.${cls}\\{`));
 });
