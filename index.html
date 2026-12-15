@@ -1212,15 +1212,15 @@
     .sbar-inherited-list{margin:4px 0 0;padding-left:22px;font-size:12.5px}
     .sbar-meta.sbar-meta-v2{display:block;padding:0;overflow:hidden;background:#fff}
     .sbar-meta-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #e2e8f0;background:#f8fafc}
-    .sbar-meta-cell{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:11px 14px}
+    .sbar-meta-cell{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:8px 12px}
     .sbar-meta-cells .sbar-meta-cell+.sbar-meta-cell{border-left:1px solid #e2e8f0}
     .sbar-meta-cell>svg{flex:0 0 auto;width:16px;height:16px;margin-top:2px;color:#4f6b8f}
     .sbar-meta-cell>div{display:flex;flex-direction:column;min-width:0}
-    .sbar-meta-label{color:#64748b;font-size:11.5px;font-weight:700}
-    .sbar-meta-value{color:#0f2747;font-size:14px;font-weight:700;overflow-wrap:anywhere}
-    .sbar-meta-v2 .sbar-received-from{margin:0;padding:0;border-top:0;display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.6fr)}
+    .sbar-meta-label{color:#64748b;font-size:11px;font-weight:700}
+    .sbar-meta-value{color:#0f2747;font-size:13px;font-weight:800;overflow-wrap:anywhere}
+    .sbar-meta-v2 .sbar-received-from{margin:0;padding:0;border-top:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
     .sbar-meta-v2 .sbar-received-info{display:block;margin-top:2px;color:#64748b;font-size:11.5px;font-weight:500}
-    .sbar-handoff-pend{min-width:0;padding:11px 14px;border-left:1px solid #e2e8f0}
+    .sbar-handoff-pend{min-width:0;padding:8px 12px;border-left:1px solid #e2e8f0}
     .sbar-handoff-head{display:flex;align-items:center;gap:8px}
     .sbar-handoff-head>svg{width:16px;height:16px;color:#4f6b8f}
     .sbar-handoff-badge{margin-left:auto;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
@@ -1228,12 +1228,12 @@
     .sbar-handoff-badge.ok{background:#dcfce7;color:#166534}
     .sbar-handoff-badge.muted{background:#f1f5f9;color:#64748b}
     .sbar-handoff-rows{display:grid;margin-top:6px}
-    .sbar-handoff-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid #f1f5f9}
+    .sbar-handoff-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid #f1f5f9}
     .sbar-handoff-row:first-child{border-top:0}
     .sbar-handoff-dot{width:6px;height:6px;border-radius:50%;background:#f59e0b;transform:translateY(-1px)}
     .sbar-handoff-main{display:flex;flex-direction:column;min-width:0;line-height:1.35}
-    .sbar-handoff-main strong{color:#111827;font-size:12.5px}
-    .sbar-handoff-main small{color:#6b7280;font-size:11.5px;overflow-wrap:anywhere}
+    .sbar-handoff-main strong{color:#111827;font-size:12px}
+    .sbar-handoff-main small{color:#6b7280;font-size:11px;overflow-wrap:anywhere}
     .sbar-handoff-since{color:#64748b;font-size:11px;white-space:nowrap}
     @media(max-width:760px){.sbar-meta-cells,.sbar-meta-v2 .sbar-received-from{grid-template-columns:1fr}.sbar-meta-cells .sbar-meta-cell+.sbar-meta-cell,.sbar-handoff-pend{border-left:0;border-top:1px solid #e2e8f0}}
     .sbar-handoff-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:12px;margin-top:14px}
@@ -11741,7 +11741,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-meta-cell>div{display:flex;flex-direction:column;min-width:0}
   .sbar-meta-label{color:#64748b;font-size:8.2px;font-weight:700}
   .sbar-meta-value{color:#0f2747;font-size:10px;font-weight:700;overflow-wrap:anywhere}
-  .sbar-meta-v2 .sbar-received-from{margin:0;padding:0;border-top:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr)}
+  .sbar-meta-v2 .sbar-received-from{margin:0;padding:0;border-top:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
   .sbar-meta-v2 .sbar-received-info{display:block;margin-top:1px;color:#64748b;font-size:8.2px;font-weight:500}
   .sbar-handoff-pend{min-width:0;padding:5px 8px;border-left:1px solid #e2e8f0}
   .sbar-handoff-head{display:flex;align-items:center;gap:5px}
