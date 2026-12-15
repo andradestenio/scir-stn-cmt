@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const ctx = {};
+vm.runInNewContext(fs.readFileSync(new URL("../assets/census-parser.js", import.meta.url), "utf8"), ctx);
+const parse = ctx.scirParseCensus;
+
+test("lê a mensagem da enfermagem: setores, quantidade e leitos", () => {
+  const r = parse(`*CENSO 15/12*
+INFECTOLOGIA
+Masc 2: 02 leitos (31/74, 37/85)
+Masc 2 PPL: sem vagas
+Masc 3: 01 - 40/90
+Feminina: 0
+UTI coletivo: 1 leito - 39/82
+UTI isolamento: lotado
+CLÍNICA MÉDICA
+Feminina: 03
+UTI geral: 107/34, 108/39
+Previsão de alta na masc 3 à tarde`);
+  const get = id => r.items.find(i => i.id === id);
+  assert.equal(get("infectologia.masc2").count, 2);
+  assert.deepEqual([...get("infectologia.masc2").beds], ["31/74","37/85"]);
+  assert.equal(get("infectologia.masc2Ppl").count, 0);
+  assert.equal(get("infectologia.masc3").count, 1);
+  assert.deepEqual([...get("infectologia.masc3").beds], ["40/90"]);
+  assert.equal(get("infectologia.fem").count, 0);
+  assert.equal(get("clinica.fem").count, 3, "Feminina depois de CLÍNICA MÉDICA é da Clínica");
+  assert.equal(get("clinica.utiGeral").count, 2, "conta pelos leitos listados quando não há número");
+  assert.equal(get("infectologia.utiIsolamento").count, 0);
+  assert.deepEqual([...r.notes], ["Previsão de alta na masc 3 à tarde"]);
+});
+
+test("formatos alternativos: algarismo romano, enf/leito por extenso, DIP", () => {
+  const r = parse(`Boa tarde, segue leitos disponíveis:
+MASCULINA II - enf 12 leito 3 e enf 14 leito 2
+FEM DIP 1 vaga
+UTI GERAL 2 vagas
+TB nenhum`);
+  const get = id => r.items.find(i => i.id === id);
+  assert.equal(get("infectologia.masc2").count, 2);
+  assert.deepEqual([...get("infectologia.masc2").beds], ["12/3","14/2"]);
+  assert.equal(get("infectologia.fem").count, 1);
+  assert.equal(get("clinica.utiGeral").count, 2);
+  assert.equal(get("infectologia.tb").count, 0);
+  assert.equal(r.unrecognized.length, 0);
+});
+
+test("dashboard do censo: gráfico por perfil e colar mensagem", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html,/id="openBedCensusPaste"/);
+  assert.match(html,/id="censusPasteText"/);
+  assert.match(html,/id="bedCensusChart"/);
+  assert.match(html,/const CENSUS_PROFILE_GROUPS = \[/);
+  assert.match(html,/<script src="\/assets\/census-parser\.js" defer><\/script>/);
+});

@@ -1,0 +1,86 @@
+/* ───── Censo de leitos no dashboard (1.30) ───── */
+.bed-census-panel .census-v2-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.bed-census-panel .census-v2-header h3{margin:0 0 4px}
+.census-v2-meta{margin:0;color:#64748b;font-size:13px}
+.census-v2-meta-inline{display:inline-flex!important;align-items:center;gap:6px;min-height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+.census-v2-meta-inline .ui-icon{width:14px;height:14px}
+.census-v2-actions{display:flex;gap:8px;flex-wrap:wrap}
+.census-v2-actions .ui-icon{width:16px;height:16px;margin-right:4px}
+
+.census-v2-summary{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:16px;margin-bottom:18px}
+.census-v2-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.census-v2-kpi{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.census-v2-kpi span{display:flex;align-items:center;gap:6px;color:#64748b;font-size:12.5px;font-weight:600}
+.census-v2-kpi strong{color:#0f2747;font-size:24px;font-weight:700;line-height:1.1}
+.census-v2-kpi.total{grid-column:1/-1;background:#0f2747;border-color:#0f2747}
+.census-v2-kpi.total span{color:#c7d6ea}
+.census-v2-kpi.total strong{color:#fff;font-size:34px}
+.census-dot{display:inline-block;width:9px;height:9px;border-radius:3px}
+.census-dot.infecto{background:#14a38b}
+.census-dot.clinica{background:#3b6fd8}
+
+.census-v2-chart{margin:0;padding:14px 16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.census-v2-chart figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;color:#0f2747;font-size:13.5px}
+.census-v2-legend{display:flex;gap:14px;color:#475569;font-size:12px;font-weight:600}
+.census-v2-legend span{display:inline-flex;align-items:center;gap:6px}
+.census-v2-bars{display:grid;gap:9px}
+.census-v2-row{display:grid;grid-template-columns:92px minmax(0,1fr) 32px;align-items:center;gap:10px}
+.census-v2-row-label{color:#334155;font-size:13px;font-weight:600}
+.census-v2-track{display:flex;gap:2px;height:22px;border-radius:6px;background:#f1f5f9;overflow:hidden}
+.census-v2-seg{display:flex;align-items:center;justify-content:center;min-width:4px;height:100%;color:#fff;font-size:11.5px;font-weight:700}
+.census-v2-seg.infecto{background:#14a38b}
+.census-v2-seg.clinica{background:#3b6fd8}
+.census-v2-seg:last-child{border-radius:0 6px 6px 0}
+.census-v2-row-total{color:#0f2747;font-size:14px;text-align:right}
+.census-v2-row.zero .census-v2-row-label,.census-v2-row.zero .census-v2-row-total{color:#94a3b8}
+.census-v2-empty{margin:6px 0;color:#64748b;font-size:13px}
+
+/* Tabelas por setor: zero esmaecido, leitos como etiquetas */
+.bed-census-overview-table tr.census-row-zero td{opacity:.55}
+.bed-available-list{display:inline-flex!important;flex-wrap:wrap;gap:4px;background:none!important;padding:0!important}
+.bed-chip{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid #cbd5e1;border-radius:999px;background:#f8fafc;color:#0f2747;font-size:12px;font-weight:700}
+.bed-available-list.empty{color:#94a3b8}
+.bed-census-overview-footer .bed-census-grand-total{visibility:hidden;width:0;height:0;overflow:hidden}
+.bed-census-overview-footer{justify-content:flex-end!important}
+
+/* Colar mensagem da enfermagem (janela do censo) */
+.census-paste{margin:0 0 16px;border:1px solid #bfdbfe;border-radius:12px;background:#f5f9ff}
+.census-paste>summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}
+.census-paste>summary::-webkit-details-marker{display:none}
+.census-paste>summary .ui-icon{width:20px;height:20px;color:#1d4ed8;flex:0 0 auto}
+.census-paste>summary span{display:flex;flex-direction:column;gap:2px}
+.census-paste>summary strong{color:#0f2747;font-size:14px}
+.census-paste>summary small{color:#475569;font-size:12.5px}
+.census-paste textarea{display:block;width:calc(100% - 28px);margin:0 14px;min-height:130px;font-size:13.5px}
+.census-paste-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:10px 14px}
+.census-paste-check{display:flex!important;align-items:center;gap:7px;margin:0!important;color:#475569;font-size:13px;font-weight:500!important}
+.census-paste-check input{width:auto!important;min-height:0;margin:0}
+.census-paste-preview{margin:0 14px 14px;padding:12px;border:1px solid #dbe3ec;border-radius:10px;background:#fff}
+.census-paste-title{margin:0 0 8px;color:#0f2747;font-size:13px;font-weight:700}
+.census-paste-title.bad{color:#b42318}
+.census-paste-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.census-paste-list li{display:grid;grid-template-columns:minmax(160px,1.2fr) 40px minmax(0,2fr);align-items:center;gap:10px;font-size:13px}
+.census-paste-sector{color:#334155}
+.census-paste-count{display:inline-flex;justify-content:center;padding:2px 0;border-radius:999px;font-size:12.5px}
+.census-paste-count.has{background:#dcfce7;color:#166534}
+.census-paste-count.zero{background:#fee2e2;color:#991b1b}
+.census-paste-beds{display:flex;flex-wrap:wrap;gap:4px;color:#94a3b8}
+.census-paste-beds span{padding:1px 7px;border:1px solid #cbd5e1;border-radius:999px;color:#0f2747;font-size:12px;font-weight:600}
+.census-paste-warn{display:flex;gap:8px;margin-top:10px;padding:9px 11px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:12.5px}
+.census-paste-warn p{margin:0 0 3px}
+.census-paste-warn .ui-icon{flex:0 0 auto;margin-top:2px}
+.census-paste-unknown{margin-top:10px;color:#64748b;font-size:12.5px}
+.census-paste-unknown ul{margin:6px 0 0;padding-left:18px}
+.census-paste-apply{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px;color:#64748b;font-size:12.5px}
+.bed-census-form-table input.census-just-filled{animation:censusFilled 1.6s ease}
+@keyframes censusFilled{0%{background:#dcfce7}100%{background:#fff}}
+@media (prefers-reduced-motion:reduce){.bed-census-form-table input.census-just-filled{animation:none}}
+@media(max-width:900px){
+  .census-v2-summary{grid-template-columns:1fr}
+  .bed-census-panel .census-v2-header{flex-direction:column}
+  .census-paste-list li{grid-template-columns:1fr 40px}
+  .census-paste-beds{grid-column:1/-1}
+}
+.census-paste-notes{display:flex;gap:8px;margin-top:10px;padding:9px 11px;border-radius:9px;background:#f1f5f9;color:#334155;font-size:12.5px}
+.census-paste-notes p{margin:2px 0 0}
+.census-paste-notes .ui-icon{flex:0 0 auto;margin-top:2px}
