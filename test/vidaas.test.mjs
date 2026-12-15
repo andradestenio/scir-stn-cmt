@@ -183,3 +183,11 @@ test("API lê o estado no mesmo formato do getControlRow real (cadastro fica sal
   assert.equal((await call("GET","/api/vidaas")).configured, true, "depois de cadastrar, o SCIR reconhece a ativação");
   assert.equal((await call("POST","/api/vidaas?action=setup",{email:"a@b.co"})).already, true, "não cadastra de novo");
 });
+
+test("autorização aceita a resposta do VIDaaS em texto (code=...)", async () => {
+  const fakeFetch = async url => String(url).includes("/authorize")
+    ? new Response("code=a98eb06a-b0ce-41ce-8c78-4d8d2fcdc938",{status:200})
+    : new Response("{}",{status:404});
+  const pending = await startPushAuthorization({app:{clientId:"c", clientSecret:"s"}, cpf:"12345678909", hours:4, fetchImpl:fakeFetch});
+  assert.equal(pending.code, "a98eb06a-b0ce-41ce-8c78-4d8d2fcdc938");
+});
