@@ -43,3 +43,11 @@ test("topo do SBAR mostra de quem o plantão foi recebido e se havia pendências
   assert.match(html,/Não havia pendências/);
   assert.match(html,/\/api\/state\?\$\{query\}/);
 });
+
+test("assinatura VIDaaS: aba, pergunta no login e script carregado", () => {
+  assert.match(html,/<button data-view="assinatura">/);
+  assert.match(html,/<section id="assinatura" class="view hidden">/);
+  assert.match(html,/<dialog id="vidaasLoginDialog"/);
+  assert.match(html,/window\.scirVidaas\?\.afterLogin\(/);
+  assert.match(html,/<script src="\/assets\/vidaas\.js" defer><\/script>/);
+});

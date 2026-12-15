@@ -6,7 +6,7 @@ const root = new URL("../",import.meta.url);
 const html = fs.readFileSync(new URL("index.html",root),"utf8");
 
 test("a versão atual mantém o cabeçalho institucional do SBAR",() => {
-  assert.match(html,/const SCIR_VERSION = "1\.26\.0"/);
+  assert.match(html,/const SCIR_VERSION = "1\.27\.0"/);
   assert.match(html,/class="sbar-report-logo"/);
   assert.match(html,/class="sbar-detail-logo"/);
   assert.match(html,/RELATÓRIO DETALHADO DO PLANTÃO/);

@@ -1138,6 +1138,27 @@
     .sbar-record:first-of-type{border-top:0}
     .sbar-record p{margin:2px 0}
     .sbar-empty{padding:12px;color:#64748b;font-size:13px}
+    .vidaas-block{display:grid;gap:8px;margin:14px 0}
+    .vidaas-row{display:flex;gap:10px;flex-wrap:wrap}.vidaas-row input{flex:1;min-width:220px}
+    .vidaas-label{margin:6px 0 0;font-weight:700;color:#0f2747}
+    .vidaas-check{display:flex!important;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#475569;cursor:pointer}
+    .vidaas-check input{width:auto!important;min-height:0;margin:0}
+    #assinatura [hidden],#vidaasLoginDialog [hidden]{display:none!important}
+    .vidaas-dialog .vidaas-hours{margin-top:14px}
+    .vidaas-hours{margin-top:0}
+    .vidaas-note{margin:10px 0 0;font-size:13.5px;color:#334155}.vidaas-note.ok{color:#166534}.vidaas-note.warn{color:#92400e}.vidaas-note.bad{color:#b42318}
+    .vidaas-drop{display:grid;place-items:center;gap:4px;margin-top:16px;padding:26px 18px;border:2px dashed #94a3b8;border-radius:14px;background:#f8fafc;text-align:center;cursor:pointer;color:#475569}
+    .vidaas-drop strong{color:#0f2747;font-size:15px}
+    .vidaas-drop.over{border-color:#2563eb;background:#eff6ff}
+    .vidaas-drop.disabled{opacity:.5;cursor:not-allowed}
+    .vidaas-results{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+    .vidaas-results li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e3e8ee;border-radius:10px;font-size:14px}
+    .vidaas-results em{font-style:normal;color:#64748b}.vidaas-results em.bad{color:#b42318}
+    .vidaas-dialog{max-width:520px;width:calc(100% - 32px);border:1px solid #cbd5e1;border-radius:16px;padding:22px}
+    .vidaas-dialog::backdrop{background:rgba(15,39,71,.45)}
+    .vidaas-dialog h3{margin:0 0 8px;color:#0f2747}
+    .vidaas-dialog p{line-height:1.5;color:#334155}
+    .vidaas-waiting{padding:12px;border-radius:10px;background:#fef9c3;color:#854d0e!important}
     .sbar-inherited-fields{display:grid;gap:6px;margin-top:16px;padding:14px;border:1px solid #dbe3ec;border-radius:12px;background:#f8fafc}
     .sbar-inherited-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .sbar-inherited-info{font-size:12px;color:#64748b;min-height:0}
@@ -2459,6 +2480,10 @@
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3.5 6.5h6l2 2h9v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><path d="M1.5 10.5h19"/></svg>
       </span><span class="nav-label">Consultar escalas</span></button>
+      <button data-view="assinatura">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5Z"/><path d="M14 3.5v5h5"/><path d="M8.5 16.5c1.2-1.8 2.2-2.6 3-2.4.9.2.4 2 1.4 2.1.7.1 1.3-.8 2.6-1.4"/></svg>
+      </span><span class="nav-label">Assinar PDF</span></button>
       <button data-view="sbar">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M5 18.5 3.5 21l3.8-1.1A8.5 8.5 0 1 0 5 18.5Z"/><path d="M8 9.5h8M8 13h5"/></svg>
@@ -3548,6 +3573,60 @@
 </div>
     </section>
 
+    <section id="assinatura" class="view hidden">
+      <div class="panel">
+        <h3>Assinatura digital VIDaaS</h3>
+        <p class="note">Gere o PDF como de costume (Gerar PDF / Salvar como PDF) e envie aqui. O SCIR devolve o arquivo assinado com o seu certificado ICP-Brasil e um carimbo no topo da primeira página.</p>
+        <ul class="whatsapp-status" id="vidaasStatus"><li>Carregando…</li></ul>
+        <p class="vidaas-note" id="vidaasNote" hidden></p>
+
+        <div id="vidaasSetup" class="vidaas-block" hidden>
+          <label for="vidaasEmail">E-mail de contato para o cadastro do SCIR no VIDaaS</label>
+          <div class="vidaas-row"><input id="vidaasEmail" type="email" placeholder="seu e-mail"><button class="btn btn-primary" id="vidaasSetupButton" type="button">Ativar assinatura no SCIR</button></div>
+        </div>
+
+        <div id="vidaasAuthorize" class="vidaas-block" hidden>
+          <div id="vidaasCpfRow"><label for="vidaasCpf">CPF do certificado VIDaaS</label><input id="vidaasCpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00"></div>
+          <label class="vidaas-check" id="vidaasChangeCpfRow"><input type="checkbox" id="vidaasChangeCpf"> Usar outro CPF</label>
+          <p class="vidaas-label">Autorizar a assinatura por:</p>
+          <div class="actions vidaas-hours">
+            <button class="btn btn-secondary" type="button" data-vidaas-hours="4">4 horas</button>
+            <button class="btn btn-secondary" type="button" data-vidaas-hours="8">8 horas</button>
+            <button class="btn btn-secondary" type="button" data-vidaas-hours="12">12 horas</button>
+            <button class="btn btn-secondary" type="button" data-vidaas-hours="24">24 horas</button>
+          </div>
+        </div>
+
+        <label class="vidaas-drop" id="vidaasSignBox">
+          <input type="file" id="vidaasFile" accept="application/pdf,.pdf" multiple hidden>
+          <strong>Escolher PDF para assinar</strong>
+          <span>ou arraste o arquivo para cá (até 3 MB)</span>
+        </label>
+        <ul class="vidaas-results" id="vidaasResults"></ul>
+        <div class="actions"><button class="btn btn-secondary" id="vidaasRevoke" type="button" hidden>Encerrar autorização agora</button></div>
+      </div>
+    </section>
+
+    <dialog id="vidaasLoginDialog" class="vidaas-dialog">
+      <h3>Assinatura VIDaaS</h3>
+      <p>Quer deixar a assinatura dos PDFs autorizada? Você aprova uma vez no app VIDaaS do celular e assina sem novos pedidos durante o período escolhido.</p>
+      <div id="vidaasLoginCpfRow"><label for="vidaasLoginCpf">CPF do certificado VIDaaS</label><input id="vidaasLoginCpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00"></div>
+      <div id="vidaasLoginChoices">
+        <div class="actions vidaas-hours">
+          <button class="btn btn-primary" type="button" data-vidaas-hours="4">4 horas</button>
+          <button class="btn btn-primary" type="button" data-vidaas-hours="8">8 horas</button>
+          <button class="btn btn-primary" type="button" data-vidaas-hours="12">12 horas</button>
+          <button class="btn btn-primary" type="button" data-vidaas-hours="24">24 horas</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" type="button" id="vidaasLoginLater">Agora não</button>
+          <button class="btn btn-secondary" type="button" id="vidaasLoginNever">Não perguntar mais neste login</button>
+        </div>
+      </div>
+      <p id="vidaasLoginWaiting" class="vidaas-waiting" hidden>Abra o app VIDaaS no celular e aprove o pedido do SCIR. Esta janela fecha sozinha quando aprovar.</p>
+      <p class="vidaas-note bad" id="vidaasLoginNote"></p>
+    </dialog>
+
     <section id="sbar" class="view hidden">
       <div class="panel">
         <h3>Relatório SBAR completo</h3>
@@ -3899,6 +3978,7 @@
 <script src="/assets/vendor/scir-mail-vendor.js" defer></script>
 <script src="/assets/email-reader.js" defer></script>
 <script src="/assets/email-inbox.js" defer></script>
+<script src="/assets/vidaas.js" defer></script>
 <script>
   const moduleMeta = {
     yellow: { title: "🟨 PENDÊNCIAS", css: "yellow" },
@@ -3955,7 +4035,7 @@
   }
   const BACKUP_FORMAT = "scir-nir-cemetron-backup";
   const BACKUP_VERSION = 1;
-  const SCIR_VERSION = "1.26.0";
+  const SCIR_VERSION = "1.27.0";
   const HOSPUB_APP_SOURCE = "scir-hospub-app-v1";
   const HOSPUB_CONNECTOR_SOURCE = "scir-hospub-connector-v1";
   const HOSPUB_POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -4445,6 +4525,7 @@
     await loadCloudState();
     setupUserDataSwitch();
     setupWhatsappRelay();
+    window.scirVidaas?.afterLogin({username:authenticatedUsername, primary:currentUserIsPrimary});
   }
 
   async function checkAuthenticatedSession(){

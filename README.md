@@ -8,6 +8,13 @@ Substitua no GitHub os arquivos antigos por todos os arquivos desta versão, pre
 
 Esta versão inclui no Dashboard a área **Segurança e backup dos dados**, com estado da cópia local e da nuvem, teste de sincronização, exportação, importação e recuperação local.
 
+### Versão 1.27.0 — assinatura digital VIDaaS
+
+- Aba **Assinar PDF**: envie o PDF gerado pelo SCIR (autorização de transferência, SBAR etc.) e receba-o assinado com o certificado em nuvem VIDaaS (ICP-Brasil, PAdES `ETSI.CAdES.detached`), com carimbo no topo da primeira página.
+- No login, o SCIR pergunta se você autoriza a assinatura por 4, 8, 12 ou 24 horas; a aprovação é feita uma vez no app VIDaaS do celular (PUSH). Cada login tem a própria autorização.
+- Só o hash SHA-256 do documento vai ao VIDaaS; o token da sessão fica no servidor (Supabase), nunca no navegador.
+- Ativação única pelo login principal (cadastro do SCIR como aplicação no VIDaaS, com e-mail de contato). `VIDAAS_BASE_URL` opcional (padrão: produção).
+
 ### Versão 1.26.0 — SBAR de passagem de plantão
 
 - No topo: **Plantão recebido de** (plantonista do plantão encerrado anterior, de qualquer login) e **Pendências recebidas** (o que ficou em aberto nele), preenchidos sozinhos e editáveis. A consulta `/api/state?handoff=1` devolve só isso — o restante dos dados de cada login continua separado.
