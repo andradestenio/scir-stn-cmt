@@ -32,3 +32,11 @@ test("SCIR tem a caixa de demandas dos grupos com status por plantão", () => {
   assert.match(html, /"Regulação JP\/CEMETRON"/);
   assert.match(html, /state\.groupDemands = \{shiftId:state\.shift\.id, items:\{\}\}/);
 });
+
+test("demandas dos grupos alertam como o e-mail: som, aviso, contador e atenção imediata", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /async function playGroupNotificationSound\(\)/);
+  assert.match(html, /function alertGroupNews\(previousGroups\)/);
+  assert.match(html, /const badgeCount = counts\.pendente \+ unreadTotal;/);
+  assert.match(html, /kind:"group",/);
+});

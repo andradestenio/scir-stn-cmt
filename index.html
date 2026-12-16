@@ -11605,6 +11605,19 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         text:`${overdue} e-mail${overdue > 1 ? "s" : ""} sem ciência nem resposta há mais de ${EMAIL_OVERDUE_MINUTES} min`
       });
     }
+    // Demandas dos grupos do WhatsApp pendentes há mais de 30 min (só no plantão aberto).
+    if(reportState === state && typeof shiftGroupMessages === "function") try{
+      const late = shiftGroupMessages().filter(m => !m.outgoing && groupStatusOf(m) === "pendente" && Date.now() - messageTime(m) >= GROUP_OVERDUE_MINUTES * 60000);
+      if(late.length){
+        alerts.push({
+          kind:"group",
+          title:`${late.length} demanda${late.length > 1 ? "s" : ""} dos grupos sem resposta`,
+          detail:late.slice(0, 3).map(m => `${m.group}: ${m.sender}`).join(" · ") + (late.length > 3 ? ` e mais ${late.length - 3}` : ""),
+          badge:`+${GROUP_OVERDUE_MINUTES} min`,
+          text:`${late.length} demanda${late.length > 1 ? "s" : ""} dos grupos do WhatsApp sem resposta há mais de ${GROUP_OVERDUE_MINUTES} min`
+        });
+      }
+    }catch(error){ /* demandas dos grupos ainda não carregadas */ }
     return alerts;
   }
 
@@ -11634,7 +11647,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return `<div class="sbar-attention-box calm"><div class="sbar-attention-title">${sbarIcon("check","sm")}<span>Atenção imediata</span></div>
         <div class="sbar-attention-empty">Nada crítico: nenhuma pendência ou transferência parada há mais de 2 h e nenhum e-mail sem resposta.</div></div>`;
     }
-    const iconFor = kind => kind === "email" ? "mail" : kind === "transfer" ? "transfer" : "hourglass";
+    const iconFor = kind => kind === "email" || kind === "group" ? "mail" : kind === "transfer" ? "transfer" : "hourglass";
     return `<div class="sbar-attention-box"><div class="sbar-attention-title">${sbarIcon("warning","sm")}<span>Atenção imediata (${alerts.length})</span></div>
       <div class="sbar-attention-rows">${alerts.map(alert => `<div class="sbar-attention-row ${alert.kind}">
         <span class="sbar-attention-icon">${sbarIcon(iconFor(alert.kind),"sm")}</span>
@@ -11803,7 +11816,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const counts = {pendente:0, ciente:0, resolvida:0};
     all.forEach(m => counts[groupStatusOf(m)]++);
     const badge = $("navGroupBadge");
-    if(badge){ badge.textContent = String(counts.pendente); badge.hidden = !counts.pendente || isShiftClosed(); }
+    const unreadTotal = (groupData.groups || []).reduce((n, g) => n + (Number(g.unread) || 0), 0);
+    const badgeCount = counts.pendente + unreadTotal;
+    if(badge){ badge.textContent = badgeCount > 99 ? "99+" : String(badgeCount); badge.hidden = !badgeCount || !state.shift || isShiftClosed(); badge.title = `${counts.pendente} pendente(s) no SCIR${unreadTotal ? ` · ${unreadTotal} não lida(s) no WhatsApp` : ""}`; }
     if(status){
       status.textContent = !groupData.ok ? (groupData.error || "Aguardando o conector do Chrome…")
         : !state.shift?.startedAt ? "Inicie o plantão para acompanhar as demandas dos grupos."
@@ -11829,13 +11844,59 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }).join("") : `<p class="note group-demands-empty">${all.length ? "Nenhuma mensagem com esse filtro." : "Nenhuma mensagem dos grupos neste plantão ainda. Abra um dos grupos no WhatsApp Web deste Chrome."}</p>`;
     if($("groupDemandsNames") && document.activeElement !== $("groupDemandsNames")) $("groupDemandsNames").value = names.join("\n");
   }
+  // Alertas como os do e-mail: som, aviso na tela e contador; demanda pendente há +30 min avisa uma vez.
+  const GROUP_ALERTED_KEY = "scirGroupAlertedV1";
+  const GROUP_OVERDUE_MINUTES = 30;
+  const readGroupAlerted = () => { try{ return new Set(JSON.parse(sessionStorage.getItem(GROUP_ALERTED_KEY) || "[]")); }catch{ return new Set(); } };
+  const saveGroupAlerted = set => { try{ sessionStorage.setItem(GROUP_ALERTED_KEY, JSON.stringify([...set].slice(-600))); }catch{} };
+  async function playGroupNotificationSound(){
+    if(typeof emailSoundEnabled !== "undefined" && !emailSoundEnabled) return;
+    const context = await unlockEmailNotificationSound();
+    if(!context || context.state !== "running") return;
+    const startAt = context.currentTime + 0.02;
+    // Dois toques graves (diferente do e-mail, que sobe em três notas).
+    scheduleEmailTone(context, 659.25, startAt, 0.18, 0.34);
+    scheduleEmailTone(context, 523.25, startAt + 0.22, 0.30, 0.32);
+  }
+  let groupAlertsPrimed = false;
+  function alertGroupNews(previousGroups){
+    if(!state.shift || isShiftClosed() || viewingUser) return;
+    const alerted = readGroupAlerted();
+    const all = shiftGroupMessages().filter(m => !m.outgoing);
+    // Primeira leitura depois de abrir o SCIR: só registra o que já existe (sem tocar por mensagens antigas).
+    if(!groupAlertsPrimed){
+      all.forEach(m => alerted.add(`new:${m.id}`));
+      (groupData.groups || []).forEach(g => alerted.add(`unread:${g.name}:${g.unread}`));
+      groupAlertsPrimed = true;
+      saveGroupAlerted(alerted);
+      return;
+    }
+    const messages = [];
+    const fresh = all.filter(m => groupStatusOf(m) === "pendente" && !alerted.has(`new:${m.id}`));
+    fresh.forEach(m => { alerted.add(`new:${m.id}`); });
+    if(fresh.length) messages.push(fresh.length === 1 ? `Nova demanda em ${fresh[0].group}: ${fresh[0].sender} — ${fresh[0].text.slice(0, 90)}` : `${fresh.length} novas demandas nos grupos.`);
+    // Mensagens não lidas no WhatsApp (grupo ainda não aberto).
+    const grew = (groupData.groups || []).filter(g => Number(g.unread) > 0 && Number(g.unread) > Number(previousGroups.find(p => p.name === g.name)?.unread || 0) && !alerted.has(`unread:${g.name}:${g.unread}`));
+    grew.forEach(g => alerted.add(`unread:${g.name}:${g.unread}`));
+    if(grew.length && !fresh.length) messages.push(grew.length === 1 ? `${grew[0].unread} mensagem(ns) não lida(s) em ${grew[0].name}${grew[0].preview ? `: ${grew[0].preview.slice(0, 80)}` : ""}` : `Mensagens não lidas em ${grew.map(g => g.name).join(", ")}.`);
+    // Pendentes há mais de 30 minutos.
+    const overdue = all.filter(m => groupStatusOf(m) === "pendente" && Date.now() - messageTime(m) >= GROUP_OVERDUE_MINUTES * 60000 && !alerted.has(`late:${m.id}`));
+    overdue.forEach(m => alerted.add(`late:${m.id}`));
+    if(overdue.length) messages.push(overdue.length === 1 ? `Demanda sem resposta há +${GROUP_OVERDUE_MINUTES} min em ${overdue[0].group}: ${overdue[0].sender}` : `${overdue.length} demandas dos grupos sem resposta há +${GROUP_OVERDUE_MINUTES} min.`);
+    saveGroupAlerted(alerted);
+    if(!messages.length) return;
+    playGroupNotificationSound();
+    toast(messages.join(" · "));
+  }
   async function refreshGroupDemands(){
     const bridge = window.scirEmailBridge;
     if(!bridge?.available){ groupData = {...groupData, ok:false, error:"Conector do Chrome não detectado. Instale o conector 1.7.0 e recarregue o SCIR."}; renderGroupDemands(); return; }
     try{
       await bridge.send("WA_CONFIG", {groups:waGroupNames()});
       const result = await bridge.send("WA_FETCH", {});
+      const previousGroups = groupData.groups || [];
       groupData = {...result, ok:true, error:""};
+      alertGroupNews(previousGroups);
     }catch(error){
       groupData = {...groupData, ok:false, error:/não detectado|1\.1/.test(error.message) ? "Conector do Chrome não detectado. Instale o conector 1.7.0 e recarregue o SCIR." : (error.message || "Não foi possível ler os grupos.")};
     }
@@ -11868,6 +11929,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
   });
   document.addEventListener("scir-email-connector", () => refreshGroupDemands());
+  document.addEventListener("click", event => {
+    const go = event.target.closest?.("[data-goto-groups]");
+    if(!go) return;
+    groupFilter = {status:go.dataset.gotoGroups || "", group:""};
+    document.querySelector('nav button[data-view="demandasGrupos"]')?.click();
+  });
   setInterval(() => { if(!document.hidden && isAuthenticated) refreshGroupDemands(); }, 30000);
   document.querySelector('nav button[data-view="demandasGrupos"]')?.addEventListener("click", () => refreshGroupDemands());
 
@@ -12738,6 +12805,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const alerts = sbarAttentionItems(state, new Date().toISOString());
       box.innerHTML = sbarAttentionMarkup(alerts);
       box.querySelector(".sbar-attention-row.email")?.setAttribute("data-inbox-filter", "overdue");
+      box.querySelector(".sbar-attention-row.group")?.setAttribute("data-goto-groups", "pendente");
       // Pendências e transferências: o clique leva ao registro na lista.
       const rows = box.querySelectorAll(".sbar-attention-row");
       alerts.forEach((alert, index) => {
