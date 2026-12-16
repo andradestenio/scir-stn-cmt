@@ -257,3 +257,4 @@ button.email-summary-tag{font-size:12px;font-weight:700;line-height:1.2}
 .shift-chip-action.danger:hover{background:#fef3f2;border-color:#e8a29b}
 .shift-chip-action .ui-icon.power-down{transform:rotate(180deg)}
 .shift-chip-action.hidden{display:none!important}
+nav button[data-view][hidden]{display:none!important}

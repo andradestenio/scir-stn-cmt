@@ -3376,7 +3376,7 @@
             <label for="historyDate">Data do plantão</label>
             <input id="historyDate" type="date">
           </div>
-          <div>
+          <div id="historyProfessionalField" class="hidden">
             <label for="historyProfessional">Plantonista</label>
             <input id="historyProfessional" type="text" placeholder="Nome ou CRM">
           </div>
@@ -4735,6 +4735,9 @@
   async function setupUserDataSwitch(){
     const box = $("userDataSwitch"), select = $("userDataSelect");
     $("statisticsScopeField")?.classList.toggle("hidden", !currentUserIsPrimary);
+    // Filtrar por plantonista: só o administrador (os demais só têm os próprios plantões).
+    $("historyProfessionalField")?.classList.toggle("hidden", !currentUserIsPrimary);
+    if(!currentUserIsPrimary && $("historyProfessional")) $("historyProfessional").value = "";
     if(!box || !select) return;
     if(!currentUserIsPrimary){ box.classList.add("hidden"); return; }
     try{
