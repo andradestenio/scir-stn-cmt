@@ -11909,7 +11909,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
   async function refreshGroupDemands(){
     const bridge = window.scirEmailBridge;
-    if(!bridge?.available){ groupData = {...groupData, ok:false, error:"Conector do Chrome não detectado. Instale o conector 1.7.0 e recarregue o SCIR."}; renderGroupDemands(); return; }
+    if(!bridge?.available){ groupData = {...groupData, ok:false, error:"Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o SCIR."}; renderGroupDemands(); return; }
+    // Conector antigo (sem a parte do WhatsApp): avisa em vez de esperar a resposta.
+    if(Array.isArray(bridge.features) && !bridge.features.includes("wa-groups")){
+      groupData = {...groupData, ok:false, error:"O Chrome ainda está com o conector antigo (sem WhatsApp). Em chrome://extensions, remova o conector do SCIR, carregue a pasta do conector 1.8.0 e recarregue esta página e a aba do WhatsApp Web."};
+      renderGroupDemands();
+      return;
+    }
     try{
       await bridge.send("WA_CONFIG", {groups:waGroupNames()});
       const result = await bridge.send("WA_FETCH", {});
@@ -11917,7 +11923,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       groupData = {...result, ok:true, error:""};
       alertGroupNews(previousGroups);
     }catch(error){
-      groupData = {...groupData, ok:false, error:/não detectado|1\.1/.test(error.message) ? "Conector do Chrome não detectado. Instale o conector 1.7.0 e recarregue o SCIR." : (error.message || "Não foi possível ler os grupos.")};
+      groupData = {...groupData, ok:false, error:/não detectado|1\.1/.test(error.message) ? "Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o SCIR." : /demorou demais/.test(error.message || "") ? "O conector não respondeu. Confira em chrome://extensions se o conector 1.8.0 está ativo e recarregue esta página." : (error.message || "Não foi possível ler os grupos.")};
     }
     renderGroupDemands();
   }

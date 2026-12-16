@@ -57,6 +57,7 @@
     get available(){return connectorEmail;},
     get canSend(){return connectorEmail && connectorFeatures.includes("email-send");},
     get canAttach(){return connectorEmail && connectorFeatures.includes("email-attach");},
+    get features(){return connectorFeatures.slice();},
     listInbox:() => bridge("EMAIL_LIST"),
     sendMail:payload => bridge("EMAIL_SEND",payload),
     send:(type,payload) => bridge(type,payload)
