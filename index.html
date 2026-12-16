@@ -2629,6 +2629,7 @@
           <div id="shiftInfo">Não iniciado</div>
           <div class="shift-chip-actions">
             <button class="shift-chip-action primary" type="button" id="openShiftPopover" aria-controls="shiftPopover" aria-expanded="false"><span id="openShiftPopoverIcon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/> <path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></span><span id="openShiftPopoverLabel">Editar plantão</span></button>
+            <button class="shift-chip-action danger hidden" type="button" id="chipCloseShift" title="Encerrar o plantão atual"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="5" y="5" rx="2"/></svg><span>Encerrar plantão</span></button>
             <button class="shift-chip-action" id="copyShiftGroupMessage" type="button" title="Copiar mensagem para o grupo do WhatsApp" aria-label="Copiar mensagem para o grupo do WhatsApp"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
           </div>
         </div>
@@ -7428,6 +7429,7 @@
     const closed = isShiftClosed();
     if($("openShiftPopoverLabel")) $("openShiftPopoverLabel").textContent = !state.shift || closed ? "Iniciar plantão" : "Editar plantão";
     $("openShiftPopover")?.classList.toggle("start", !state.shift || closed);
+    $("chipCloseShift")?.classList.toggle("hidden", !state.shift || closed || Boolean(viewingUser));
     if($("openShiftPopoverIcon")) $("openShiftPopoverIcon").innerHTML = !state.shift || closed ? `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/> <path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>` : `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></svg>`;
     if(state.shift){
       const statusClass = closed ? "closed" : "open";
@@ -11172,6 +11174,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
 
   $("closeShift").addEventListener("click", closeCurrentShift);
+  $("chipCloseShift")?.addEventListener("click", closeCurrentShift);
   $("closeShiftFromReport").addEventListener("click", closeCurrentShift);
   $("exportPdf").addEventListener("click", exportReportToPdf);
   $("exportExcel").addEventListener("click", exportReportToExcel);
