@@ -2650,6 +2650,8 @@
               <option>Tarde — 13h00 às 19h00</option>
               <option>Noite — 19h00 às 07h00</option>
               <option>Tarde/Noite — 13h00 às 07h00</option>
+              <option>Dia — 07h00 às 19h00</option>
+              <option>24 horas — 07h00 às 07h00</option>
             </select>
           </div>
           <div>
@@ -7364,8 +7366,38 @@
       .sort((a,b) => a.window.start - b.window.start)[0];
     if(current) return current.entry;
     const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
-    return list.filter(({entry, window}) => entry.date === todayKey && window.start.getTime() > now.getTime())
+    const next = list.filter(({entry, window}) => entry.date === todayKey && window.start.getTime() > now.getTime())
       .sort((a,b) => a.window.start - b.window.start)[0]?.entry || null;
+    return next || scaleShiftForNow(now);
+  }
+
+  // Sem plantão em Meus plantões: procura o meu plantão de agora (ou o próximo de hoje) direto na escala do NIR.
+  const SCALE_TURN_NAME = {M:"Manhã", T:"Tarde", N:"Noite", "T/N":"Tarde/Noite", D:"Dia", P:"24 horas"};
+  function scaleShiftForNow(now=new Date()){
+    const scale = state.nirScale;
+    const me = typeof scaleMe === "function" ? scaleMe(scale) : null;
+    if(!scale || !me) return null;
+    const soon = now.getTime() + 90 * 60000;
+    const items = me.shifts.filter(shift => !shift.absence && shift.start && SCALE_TURN_NAME[scaleShiftType(shift.code)]).map(shift => {
+      const date = `${scale.year}-${String(scale.month).padStart(2, "0")}-${String(shift.day).padStart(2, "0")}`;
+      const entry = {date, turn:SCALE_TURN_NAME[scaleShiftType(shift.code)], start:shift.start, end:shift.end, hours:String(shift.hours || ""), sector:"NIR", fromScale:true, code:shift.code};
+      return {entry, window:calendarEntryWindow(entry)};
+    }).filter(item => item.window);
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+    const current = items.filter(({window}) => window.start.getTime() <= soon && window.end.getTime() > now.getTime()).sort((a, b) => a.window.start - b.window.start)[0];
+    return current?.entry || items.filter(({entry, window}) => entry.date === todayKey && window.start.getTime() > now.getTime()).sort((a, b) => a.window.start - b.window.start)[0]?.entry || null;
+  }
+  // Garante no seletor o tipo de plantão com os horários da escala (ex.: "Dia — 07h00 às 19h00").
+  function shiftTypeOptionForEntry(entry){
+    const found = shiftTypeOptionFor(entry.turn);
+    if(found || !entry.start || !$("shiftType")) return found;
+    const hh = t => { const [h, m] = String(t || "").split(":"); return `${h}h${m || "00"}`; };
+    const end = entry.end || (() => { const w = calendarEntryWindow(entry); return w ? `${String(w.end.getHours()).padStart(2, "0")}:${String(w.end.getMinutes()).padStart(2, "0")}` : ""; })();
+    const text = `${entry.turn} — ${hh(entry.start)} às ${hh(end)}`;
+    const option = document.createElement("option");
+    option.textContent = text;
+    $("shiftType").appendChild(option);
+    return text;
   }
 
   function shiftTypeOptionFor(turn){
@@ -7387,13 +7419,16 @@
     const editedByHand = ["shiftDate","shiftType"].some(id => $(id)?.dataset.userEdited === "1");
     const entry = allowed && !editedByHand ? calendarShiftForNow() : null;
     if(!entry){ note?.classList.add("hidden"); return; }
-    const option = shiftTypeOptionFor(entry.turn);
+    const option = shiftTypeOptionForEntry(entry);
     if($("shiftDate")) $("shiftDate").value = entry.date;
     if(option && $("shiftType")) $("shiftType").value = option;
-    const professional = lastProfessionalName();
+    const me = typeof scaleMe === "function" ? scaleMe() : null;
+    const fromScale = me ? `${scalePersonName(me)}${me.crm ? ` | CRM/${String(me.crm).split("/")[1] || "RO"} ${String(me.crm).split("/")[0].replace(/(\d)(?=(\d{3})+$)/g, "$1.")}` : ""}` : "";
+    const professional = (userProfile().crm ? profileProfessionalText() : (fromScale || profileProfessionalText())) || lastProfessionalName();
     if(professional && $("professional") && $("professional").dataset.userEdited !== "1") $("professional").value = professional;
+    if(entry.fromScale){ const regular = document.querySelector('input[name="shiftCoverage"][value="regular"]'); if(regular && !regular.checked){ regular.checked = true; regular.dispatchEvent(new Event("change", {bubbles:true})); } }
     if(note){
-      note.innerHTML = `${uiIcon("calendar")}<span>Preenchido a partir de <strong>Meus plantões</strong>: ${escapeHtml(formatDate(entry.date))}, ${escapeHtml(entry.turn)}${entry.start ? ` (início ${escapeHtml(entry.start)})` : ""}.${option ? "" : " Escolha o tipo de plantão correspondente."}</span>`;
+      note.innerHTML = `${uiIcon("calendar")}<span>Preenchido a partir ${entry.fromScale ? "da <strong>Escala NIR</strong>" : "de <strong>Meus plantões</strong>"}: ${escapeHtml(formatDate(entry.date))}, ${escapeHtml(entry.turn)}${entry.start ? ` (início ${escapeHtml(entry.start)})` : ""}.${option ? "" : " Escolha o tipo de plantão correspondente."}</span>`;
       note.classList.remove("hidden");
     }
   }
@@ -7597,6 +7632,7 @@
 
     $("saveShift").textContent = closed ? "Iniciar novo plantão" : "Iniciar plantão";
     $("closeShift").disabled = !state.shift || closed;
+    $("closeShift").classList.toggle("hidden", !state.shift || closed);
     $("closeShiftFromReport").disabled = !state.shift || closed;
     $("closedShiftNotice").classList.toggle("hidden", !closed);
   }
