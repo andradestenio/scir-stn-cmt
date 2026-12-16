@@ -65,8 +65,8 @@
   }
 
   function scan(){
-    if(!monitored.length) return;
-    const payload = {groups:chatList(), chat:openChat(), at:new Date().toISOString()};
+    if(!monitoredRaw.length) return;
+    const payload = {groups:chatList(), chat:openChat(), at:new Date().toISOString(), locked:isLocked(), ready:Boolean(document.querySelector("#pane-side"))};
     const key = JSON.stringify([payload.groups, payload.chat?.name, payload.chat?.messages?.map(m => m.id)]);
     if(key === lastSent) return;
     lastSent = key;
@@ -96,10 +96,23 @@
     while(Date.now() < end){ if(check()) return true; await wait(250); }
     return false;
   }
-  function pressRow(row){
-    const target = row.querySelector("[tabindex]") || row;
-    ["mousedown", "mouseup", "click"].forEach(type => target.dispatchEvent(new MouseEvent(type, {bubbles:true, cancelable:true, view:window})));
+  // Clica na conversa da lista tentando os elementos que o WhatsApp Web usa (varia entre versões).
+  async function pressRow(row, name){
+    const title = row.querySelector("span[title]");
+    const candidates = [row.querySelector('[role="gridcell"]'), row.querySelector("[tabindex]"), title?.closest("div[tabindex]"), title, row].filter(Boolean);
+    for(const target of [...new Set(candidates)]){
+      const rect = target.getBoundingClientRect();
+      const opts = {bubbles:true, cancelable:true, view:window, clientX:rect.left + 5, clientY:rect.top + 5, button:0};
+      target.dispatchEvent(new PointerEvent("pointerdown", {...opts, pointerType:"mouse"}));
+      target.dispatchEvent(new MouseEvent("mousedown", opts));
+      target.dispatchEvent(new PointerEvent("pointerup", {...opts, pointerType:"mouse"}));
+      target.dispatchEvent(new MouseEvent("mouseup", opts));
+      target.dispatchEvent(new MouseEvent("click", opts));
+      if(await untilTrue(() => sameName(currentChatName(), name), 1500)) return true;
+    }
+    return sameName(currentChatName(), name);
   }
+  const isLocked = () => !document.querySelector("#pane-side") && [...document.querySelectorAll("button, div[role='button']")].some(b => /desbloquear|unlock/i.test(b.innerText || b.getAttribute("aria-label") || ""));
   function typeInto(box, text){
     box.focus();
     document.execCommand("selectAll", false, null);
@@ -111,6 +124,8 @@
     });
   }
   async function openGroup(name){
+    if(isLocked()) throw new Error("O WhatsApp Web está bloqueado com senha. Desbloqueie-o na aba do WhatsApp e tente de novo.");
+    if(!document.querySelector("#pane-side")) throw new Error("O WhatsApp Web ainda não carregou a lista de conversas. Espere carregar e tente de novo.");
     if(sameName(currentChatName(), name)) return true;
     const findRow = () => [...document.querySelectorAll('#pane-side [role="listitem"], #pane-side [role="row"]')].find(row => sameName(row.querySelector("span[title]")?.getAttribute("title"), name));
     let row = findRow();
@@ -123,8 +138,9 @@
       row = findRow();
     }
     if(!row) throw new Error(`O grupo “${name}” não apareceu no WhatsApp Web. Confira o nome em Grupos monitorados.`);
-    pressRow(row);
-    if(!await untilTrue(() => sameName(currentChatName(), name))) throw new Error("O WhatsApp Web não abriu a conversa. Tente de novo.");
+    row.scrollIntoView({block:"center"});
+    await wait(200);
+    if(!await pressRow(row, name) && !await untilTrue(() => sameName(currentChatName(), name), 3000)) throw new Error(`O WhatsApp Web não abriu a conversa “${name}”. Abra-a direto no WhatsApp; as mensagens entram no SCIR do mesmo jeito.`);
     const search = document.querySelector('#side div[contenteditable="true"]');
     if(search && search.textContent){ search.focus(); document.execCommand("selectAll", false, null); document.execCommand("delete", false, null); }
     await wait(800);

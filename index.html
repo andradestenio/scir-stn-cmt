@@ -11823,7 +11823,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(status){
       status.textContent = !groupData.ok ? (groupData.error || "Aguardando o conector do Chrome…")
         : !state.shift?.startedAt ? "Inicie o plantão para acompanhar as demandas do WhatsApp."
-        : `${groupData.whatsappOpen ? "WhatsApp Web aberto neste Chrome" : "WhatsApp Web fechado: abra web.whatsapp.com neste Chrome"}${groupData.lastSeenAt ? ` · última leitura ${formatDateTime(groupData.lastSeenAt)}` : ""}.`;
+        : !groupData.whatsappOpen ? "WhatsApp Web fechado: abra web.whatsapp.com neste Chrome."
+        : groupData.locked ? "O WhatsApp Web está BLOQUEADO com senha: desbloqueie a aba do WhatsApp para o SCIR ler e responder."
+        : !groupData.lastSeenAt ? "WhatsApp Web aberto, mas ainda sem leitura: recarregue a aba do WhatsApp (F5) depois de instalar ou atualizar o conector."
+        : `WhatsApp Web aberto neste Chrome · última leitura ${formatDateTime(groupData.lastSeenAt)}.`;
     }
     const names = waGroupNames();
     const key = t => { const raw = String(t || ""); const d = raw.replace(/\D/g, ""); return !/\p{L}/u.test(raw) && d.length >= 8 ? `tel:${d.slice(-8)}` : raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase(); };
@@ -11831,7 +11834,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const info = (groupData.groups || []).find(g => key(g.name) === key(name) || key(g.name).startsWith(key(name)));
       const captured = all.filter(m => key(m.group) === key(info?.name || name)).length;
       const pending = all.filter(m => key(m.group) === key(info?.name || name) && groupStatusOf(m) === "pendente").length;
-      return `<button type="button" class="group-chip${groupFilter.group === name ? " active" : ""}${info?.unread ? " has-unread" : ""}" data-group-filter="${escapeHtml(name)}" title="${escapeHtml(info?.preview || "")}"><strong>${escapeHtml(name)}</strong><small>${info?.unread ? `${info.unread} não lida${info.unread > 1 ? "s" : ""} no WhatsApp · ` : ""}${pending} pendente${pending === 1 ? "" : "s"} · ${captured} no plantão</small></button>`;
+      return `<div class="group-chip${groupFilter.group === name ? " active" : ""}${info?.unread ? " has-unread" : ""}"><button type="button" class="group-chip-main" data-group-filter="${escapeHtml(name)}" title="${escapeHtml(info?.preview || "Mostrar só este grupo")}"><strong>${escapeHtml(name)}</strong><small>${info?.unread ? `${info.unread} não lida${info.unread > 1 ? "s" : ""} no WhatsApp · ` : ""}${pending} pendente${pending === 1 ? "" : "s"} · ${captured} no plantão</small>${info?.preview && info?.unread ? `<em>${escapeHtml(info.preview.slice(0, 90))}</em>` : ""}</button><button type="button" class="group-chip-open" data-group-open="${escapeHtml(info?.name || name)}" title="Abrir esta conversa no WhatsApp Web e trazer as mensagens">Abrir conversa</button></div>`;
     }).join("");
     $("groupDemandsFilters").innerHTML = Object.entries(GROUP_STATUS).map(([value, label]) => `<button type="button" class="group-status-chip ${value}${groupFilter.status === value ? " active" : ""}" data-group-status-filter="${value}">${label} <b>${counts[value]}</b></button>`).join("") + (groupFilter.status || groupFilter.group ? `<button type="button" class="group-status-chip clear" data-group-clear>Limpar filtro</button>` : "");
     const shown = all.filter(m => (!groupFilter.status || groupStatusOf(m) === groupFilter.status) && (!groupFilter.group || key(m.group).startsWith(key(groupFilter.group)) || key(groupFilter.group).startsWith(key(m.group))));

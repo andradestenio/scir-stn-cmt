@@ -635,7 +635,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
         .sort((a,b) => String(b.capturedAt).localeCompare(String(a.capturedAt))).slice(0, WA_MAX_MESSAGES);
       const groups = {...(data.waGroups || {})};
       (payload.groups || []).forEach(g => { groups[g.name] = {...g, seenAt:payload.at}; });
-      chrome.storage.local.set({waMessages:Object.fromEntries(kept.map(m => [m.id, m])), waGroups:groups, waLastSeenAt:payload.at});
+      chrome.storage.local.set({waMessages:Object.fromEntries(kept.map(m => [m.id, m])), waGroups:groups, waLastSeenAt:payload.at, waLocked:Boolean(payload.locked), waReady:Boolean(payload.ready)});
     });
     return;
   }
@@ -659,14 +659,15 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
     chrome.storage.local.set({waMonitoredGroups:groups}, () => sendResponse({ok:true, result:{groups}}));
     return true;
   }
-  chrome.storage.local.get(["waMessages","waGroups","waLastSeenAt","waMonitoredGroups"], data => {
+  chrome.storage.local.get(["waMessages","waGroups","waLastSeenAt","waMonitoredGroups","waLocked","waReady"], data => {
     chrome.tabs.query({url:"https://web.whatsapp.com/*"}, tabs => {
       sendResponse({ok:true, result:{
         messages:Object.values(data.waMessages || {}),
         groups:Object.values(data.waGroups || {}),
         lastSeenAt:data.waLastSeenAt || null,
         monitored:data.waMonitoredGroups || [],
-        whatsappOpen:Array.isArray(tabs) && tabs.length > 0
+        whatsappOpen:Array.isArray(tabs) && tabs.length > 0,
+        locked:Boolean(data.waLocked), ready:data.waReady !== false
       }});
     });
   });
