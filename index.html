@@ -2913,6 +2913,16 @@
         <div id="groupDemandsGroups" class="group-demands-groups"></div>
         <div id="groupDemandsFilters" class="group-demands-filters"></div>
         <div id="groupDemandsList" class="group-demands-list"></div>
+        <dialog class="group-thread" id="groupThread" aria-labelledby="groupThreadTitle">
+          <header><div><h4 id="groupThreadTitle">Conversa</h4><small id="groupThreadInfo"></small></div><button type="button" class="btn btn-secondary" id="groupThreadClose" aria-label="Fechar">Fechar</button></header>
+          <div class="group-thread-messages" id="groupThreadMessages"></div>
+          <footer>
+            <select id="groupThreadStandard"><option value="">Mensagem padrão…</option></select>
+            <textarea id="groupThreadText" rows="2" placeholder="Escreva a resposta…"></textarea>
+            <button type="button" class="btn btn-primary" id="groupThreadSend">Enviar</button>
+          </footer>
+          <p class="group-reply-status" id="groupThreadStatus" role="status"></p>
+        </dialog>
         <details class="group-demands-config">
           <summary>Grupos e contatos monitorados</summary>
           <p class="note">Um por linha: nome do grupo ou do contato como aparece no WhatsApp, ou o número do contato (ex.: 69 99999-0000).</p>
@@ -11910,6 +11920,84 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!bridge?.available) throw new Error("Conector do Chrome não detectado.");
     return bridge.send(type, payload);
   }
+  // ───── Conversa aberta dentro do SCIR (o WhatsApp Web trabalha por trás, na aba dele) ─────
+  let threadGroup = "", threadTimer = null;
+  const threadKey = t => { const raw = String(t || ""); const d = raw.replace(/\D/g, ""); return !/\p{L}/u.test(raw) && d.length >= 8 ? `tel:${d.slice(-8)}` : raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase(); };
+  function renderGroupThread(){
+    const box = $("groupThreadMessages");
+    if(!box || !threadGroup) return;
+    const k = threadKey(threadGroup);
+    const since = Date.now() - 24 * 3600000;
+    const list = (groupData.messages || []).filter(m => { const g = threadKey(m.group); return (g === k || g.startsWith(k) || k.startsWith(g)) && messageTime(m) >= since; }).sort((a, b) => messageTime(a) - messageTime(b));
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    let lastDate = "";
+    box.innerHTML = list.length ? list.map(m => {
+      const day = m.date !== lastDate ? `<div class="thread-day">${escapeHtml(formatDate(m.date))}</div>` : "";
+      lastDate = m.date;
+      const st = groupStatusOf(m);
+      const win = groupShiftWindow();
+      const inShift = win && messageTime(m) >= win.start && messageTime(m) <= win.end;
+      return `${day}<div class="thread-msg ${m.outgoing ? "out" : "in"}">${m.outgoing ? "" : `<strong>${escapeHtml(m.sender)}</strong>`}<p>${escapeHtml(m.text).replace(/\n/g, "<br>")}</p><small>${escapeHtml(m.time)}${m.outgoing || !inShift ? "" : ` · <span class="group-demand-status ${st}">${GROUP_STATUS[st]}</span>`}</small></div>`;
+    }).join("") : `<p class="note">Carregando as mensagens do WhatsApp Web…</p>`;
+    if(atBottom || !box.dataset.scrolled){ box.scrollTop = box.scrollHeight; box.dataset.scrolled = "1"; }
+    const info = (groupData.groups || []).find(g => { const gk = threadKey(g.name); return gk === k || gk.startsWith(k) || k.startsWith(gk); });
+    $("groupThreadInfo").textContent = `${list.length} mensagens nas últimas 24h${info?.unread ? ` · ${info.unread} não lidas` : ""}`;
+  }
+  async function openGroupThread(name){
+    threadGroup = name;
+    $("groupThreadTitle").textContent = name;
+    $("groupThreadStatus").textContent = "Abrindo a conversa no WhatsApp Web…";
+    $("groupThreadMessages").dataset.scrolled = "";
+    $("groupThreadStandard").innerHTML = `<option value="">Mensagem padrão…</option>${groupStandardOptions()}`;
+    $("groupThreadStandard").classList.toggle("hidden", !groupStandardOptions());
+    const dialog = $("groupThread");
+    if(!dialog.open) dialog.showModal();
+    renderGroupThread();
+    try{
+      await groupAction("WA_OPEN", {group:name});
+      $("groupThreadStatus").textContent = "";
+    }catch(error){
+      $("groupThreadStatus").textContent = error.message || "Não foi possível abrir a conversa.";
+    }
+    await refreshGroupDemands();
+    renderGroupThread();
+    clearInterval(threadTimer);
+    threadTimer = setInterval(async () => { if(!$("groupThread")?.open){ clearInterval(threadTimer); return; } await refreshGroupDemands(); renderGroupThread(); }, 5000);
+    $("groupThreadText").focus();
+  }
+  $("groupThreadClose")?.addEventListener("click", () => { $("groupThread").close(); });
+  $("groupThread")?.addEventListener("close", () => { clearInterval(threadTimer); threadGroup = ""; });
+  $("groupThreadStandard")?.addEventListener("change", event => {
+    if(event.target.value === "") return;
+    const area = $("groupThreadText");
+    area.value = `${area.value ? `${area.value}\n` : ""}${standardMessageText(event.target.value)}`;
+    event.target.value = "";
+    area.focus();
+  });
+  $("groupThreadSend")?.addEventListener("click", async () => {
+    const text = $("groupThreadText").value.trim();
+    const status = $("groupThreadStatus");
+    if(!text){ status.textContent = "Escreva a resposta."; return; }
+    if(!confirm(`Enviar em “${threadGroup}”?\n\n${text}`)) return;
+    $("groupThreadSend").disabled = true;
+    status.textContent = "Enviando pelo WhatsApp Web…";
+    try{
+      await groupAction("WA_SEND", {group:threadGroup, text});
+      // As mensagens recebidas pendentes dessa conversa passam a "Respondida".
+      const box = groupDemandBox();
+      const k = threadKey(threadGroup);
+      if(box) shiftGroupMessages().filter(m => !m.outgoing && groupStatusOf(m) === "pendente" && threadKey(m.group).startsWith(k)).forEach(m => { box.items[m.id] = {status:"respondida", at:new Date().toISOString(), by:authenticatedUsername, reply:text.slice(0, 1000)}; });
+      saveState();
+      $("groupThreadText").value = "";
+      status.textContent = "";
+      await refreshGroupDemands();
+      renderGroupThread();
+    }catch(error){
+      status.textContent = error.message || "Não foi possível enviar.";
+    }finally{
+      $("groupThreadSend").disabled = false;
+    }
+  });
   async function refreshGroupDemands(){
     const bridge = window.scirEmailBridge;
     if(!bridge?.available){ groupData = {...groupData, ok:false, error:"Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o SCIR."}; renderGroupDemands(); return; }
@@ -11941,11 +12029,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(replyBtn){ const id = replyBtn.closest("[data-group-msg]")?.dataset.groupMsg; groupReplyOpen = groupReplyOpen === id ? "" : id; renderGroupDemands(); document.querySelector(`[data-group-msg="${CSS.escape(groupReplyOpen)}"] [data-group-reply-text]`)?.focus(); return; }
     if(event.target.closest("[data-group-reply-cancel]")){ groupReplyOpen = ""; renderGroupDemands(); return; }
     const openBtn = event.target.closest("[data-group-open]");
-    if(openBtn){
-      openBtn.disabled = true;
-      groupAction("WA_OPEN", {group:openBtn.dataset.groupOpen}).then(() => refreshGroupDemands()).then(() => toast("Conversa aberta no WhatsApp Web; mensagens atualizadas.")).catch(error => toast(error.message)).finally(() => { openBtn.disabled = false; });
-      return;
-    }
+    if(openBtn){ openGroupThread(openBtn.dataset.groupOpen); return; }
     const sendBtn = event.target.closest("[data-group-send]");
     if(sendBtn){
       const card = sendBtn.closest("[data-group-msg]");
