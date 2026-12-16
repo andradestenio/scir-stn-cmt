@@ -72,3 +72,12 @@ test("histórico tem a recuperação de registros a partir do PDF do SBAR", asyn
   assert.match(html, /function parseSbarRecords\(lines\)/);
   assert.match(html, /recoveredFromSbar:true/);
 });
+
+test("login comum: dados de outro plantonista saem das telas (guardados à parte)", async () => {
+  const fs = await import("node:fs");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /function quarantineForeignData\(\)/);
+  assert.match(html, /if\(currentUserIsPrimary \|\| viewingUser/);
+  assert.match(html, /state\.foreignArchive = /);
+  assert.match(html, /owner:authenticatedUsername,\s*archivedAt/);
+});

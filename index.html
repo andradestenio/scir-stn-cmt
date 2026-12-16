@@ -5840,6 +5840,49 @@
       localStorage.setItem(LOCAL_SNAPSHOTS_KEY(), JSON.stringify(list.slice(0, 3)));
     }catch(error){ console.warn("Cópia local não guardada:", error); }
   }
+  // Login comum só vê o que é dele. Dados de outro plantonista que tenham ido parar na conta dele
+  // (cópia antiga) saem de todas as telas e ficam guardados à parte em "foreignArchive" (nada é apagado).
+  function ownsProfessional(text){
+    const raw = String(text || "").trim();
+    if(!raw) return true;
+    const profile = userProfile();
+    const myCrm = scaleCrmDigits(profile.crm);
+    const theirCrm = /CRM/i.test(raw) ? scaleCrmDigits(raw.split(/CRM/i)[1]) : "";
+    if(myCrm && theirCrm) return myCrm === theirCrm;
+    const names = [profile.name, String(authenticatedUsername || "").replace(/[._-]+/g, " ")].filter(n => String(n || "").trim());
+    if(!names.length) return true;
+    const name = raw.split("|")[0];
+    return names.some(n => sameScalePerson(name, {shortName:n, name:n}) || sameScalePerson(n, {shortName:name, name}));
+  }
+  function quarantineForeignData(){
+    if(currentUserIsPrimary || viewingUser || !state || typeof state !== "object") return false;
+    const owned = entry => entry?.owner ? String(entry.owner).toLowerCase() === String(authenticatedUsername).toLowerCase() : ownsProfessional(entry?.shift?.professional);
+    const history = Array.isArray(state.history) ? state.history : [];
+    const foreignHistory = history.filter(entry => !owned(entry));
+    const shiftForeign = Boolean(state.shift) && !(state.shift.owner ? String(state.shift.owner).toLowerCase() === String(authenticatedUsername).toLowerCase() : ownsProfessional(state.shift.professional));
+    if(!foreignHistory.length && !shiftForeign) return false;
+    const archive = {movedAt:new Date().toISOString(), history:foreignHistory};
+    state.history = history.filter(owned);
+    if(shiftForeign){
+      Object.assign(archive, {shift:state.shift, records:state.records, sbar:state.sbar, inboxMail:state.inboxMail, shiftCensusUpdates:state.shiftCensusUpdates});
+      state.shift = null;
+      state.records = [];
+      state.sbar = {operationalStatus:"", turnover:"", vacancies:"", background:"", professionalAbsence:"", assessment:"", recommendation:""};
+      state.inboxMail = null;
+      state.shiftCensusUpdates = [];
+    }
+    // Nada próprio sobrou: o restante (calendário, censo, mensagens) também era cópia de outro login.
+    if(!state.history.length && shiftForeign){
+      Object.assign(archive, {calendarShifts:state.calendarShifts, bedCensus:state.bedCensus, standardMessages:state.standardMessages, dashboardNotes:state.dashboardNotes, scaleImportedShifts:state.scaleImportedShifts});
+      state.calendarShifts = [];
+      state.scaleImportedShifts = [];
+      state.standardMessages = [];
+      state.dashboardNotes = "";
+      state.bedCensus = {infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""}, clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""}, availableBeds:emptyBedCensusAvailableBeds(), observations:"", censusDate:"", censusTime:"", performedBy:"", updatedAt:null};
+    }
+    state.foreignArchive = [...(Array.isArray(state.foreignArchive) ? state.foreignArchive : []), archive];
+    return true;
+  }
   async function loadCloudState(){
     if(!isAuthenticated) return;
     rememberLocalSnapshot();
@@ -5902,6 +5945,10 @@
         localStorage.setItem(LAST_CLOUD_SYNC_STORAGE_KEY, saved.updatedAt || new Date().toISOString());
       }
       cloudStateReady = true;
+      if(quarantineForeignData()){
+        saveState();
+        toast("Dados de outro plantonista foram retirados da sua conta.");
+      }
       renderAll();
       ensureCurrentRequestTime();
       syncSharedScales();
@@ -10481,6 +10528,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
       state.shift = {
         id: createShiftId(),
+        owner: authenticatedUsername,
         date,
         type,
         professional,
@@ -11028,6 +11076,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       },
       emailSummary:buildEmailProductivitySummary(),
       censusUpdates:JSON.parse(JSON.stringify(state.shiftCensusUpdates || [])),
+      owner:authenticatedUsername,
       archivedAt: new Date().toISOString()
     };
 
