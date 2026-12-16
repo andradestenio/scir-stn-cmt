@@ -3358,6 +3358,17 @@
     </section>
 
     <section id="historicoPlantoes" class="view hidden">
+      <div class="panel sbar-import-panel">
+        <div class="dashboard-panel-header">
+          <div>
+            <h3>Recuperar registros de um SBAR (PDF)</h3>
+            <p>Se os registros de um plantão se perderam, envie o PDF do Relatório SBAR daquele plantão. O SCIR lê os registros, mostra o que encontrou e, ao confirmar, coloca de volta no plantão da mesma data (sem duplicar os que já existem).</p>
+          </div>
+          <label class="btn btn-primary nir-scale-upload">Enviar PDF do SBAR<input type="file" id="sbarImportFile" accept="application/pdf,.pdf" hidden></label>
+        </div>
+        <p class="nir-scale-status" id="sbarImportStatus" role="status" aria-live="polite"></p>
+        <div id="sbarImportPreview"></div>
+      </div>
       <div class="panel">
         <h3>Histórico de plantões encerrados</h3>
         <div class="form-grid">
@@ -11626,6 +11637,134 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
   });
   document.querySelector('nav button[data-view="configuracoes"]')?.addEventListener("click", () => loadAdminUsers());
+
+  // ───── Recuperar registros a partir do PDF do Relatório SBAR ─────
+  const SBAR_SECTIONS = [["PENDÊNCIAS", "yellow"], ["TRANSFERÊNCIAS EXTERNAS", "transfer"], ["AVALIAÇÕES / EXAMES", "blue"], ["AUTORIZAÇÕES DE TRANSFERÊNCIA/INTERNAÇÃO", "green"], ["NEGATIVAS", "red"]];
+  const SBAR_FIELDS = {"Horário da solicitação":"requestTime", "Paciente":"patient", "Origem da solicitação":"source", "Perfil do paciente":"profile", "Unidade de origem":"origin", "HD/Problemas":"hd", "Destino":"destination", "Status":"status"};
+  function pdfLines(items){
+    const lines = [];
+    [...new Set(items.map(i => i.p))].sort((a, b) => a - b).forEach(p => {
+      const rows = [];
+      items.filter(i => i.p === p).sort((a, b) => a.y - b.y || a.x - b.x).forEach(i => {
+        const row = rows.find(r => Math.abs(r.y - i.y) < 2.5);
+        if(row) row.items.push(i); else rows.push({y:i.y, items:[i]});
+      });
+      rows.sort((a, b) => a.y - b.y).forEach(r => lines.push(r.items.sort((a, b) => a.x - b.x).map(i => i.s).join(" ").replace(/\s+/g, " ").trim()));
+    });
+    return lines.filter(Boolean);
+  }
+  function parseSbarRecords(lines){
+    const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    const info = {date:"", type:"", professional:""};
+    const dateLine = lines.findIndex(l => /^Data\b.*Plant[aã]o\b.*Plantonista/i.test(l));
+    if(dateLine >= 0){
+      const m = /(\d{2})\/(\d{2})\/(\d{4})\s+(.+?)\s{1,}(\S.*\|\s*CRM.*|[A-ZÀ-Ý][^|]+)$/.exec(lines[dateLine + 1] || "");
+      const d = /(\d{2})\/(\d{2})\/(\d{4})/.exec(lines[dateLine + 1] || "");
+      if(d) info.date = `${d[3]}-${d[2]}-${d[1]}`;
+      const t = /(Manh[aã]|Tarde|Noite|Dia|24)[^0-9]*\d{1,2}h\d{0,2}\s*(?:às|as)\s*\d{1,2}h\d{0,2}/i.exec(lines[dateLine + 1] || "");
+      if(t) info.type = t[0];
+      if(m) info.professional = m[5] || "";
+    }
+    const records = [];
+    let module = "", current = null, lastField = "";
+    const stop = /^(Do\s*cumento assinado|por [A-ZÀ-Ý ]+·|Certificado digital|Encerramento do plant|Passagem do plant|Sem registros neste plant|P[áa]gina \d)/i;
+    for(const line of lines){
+      const header = SBAR_SECTIONS.find(([name]) => norm(line).startsWith(norm(name)) && /\d+\s*$/.test(line));
+      if(header){ module = header[1]; current = null; continue; }
+      if(!module) continue;
+      if(stop.test(line)){ lastField = ""; if(/^Encerramento do plant/i.test(line)) module = ""; continue; }
+      const label = Object.keys(SBAR_FIELDS).find(key => line.startsWith(`${key}:`));
+      if(label){
+        const value = line.slice(label.length + 1).trim();
+        if(SBAR_FIELDS[label] === "requestTime"){ current = {module}; records.push(current); }
+        if(!current) continue;
+        current[SBAR_FIELDS[label]] = value;
+        lastField = SBAR_FIELDS[label];
+      }else if(current && lastField === "status"){
+        current.status = `${current.status ? `${current.status} ` : ""}${line}`;
+      }
+    }
+    const sourceKey = text => Object.keys(REQUEST_SOURCE_META).find(key => norm(REQUEST_SOURCE_META[key].label) === norm(text)) || "na";
+    const profileKeys = text => String(text || "").split("+").map(part => Object.keys(PATIENT_PROFILE_META).find(key => norm(PATIENT_PROFILE_META[key].label) === norm(part.trim()))).filter(Boolean);
+    return {info, records:records.filter(r => r.patient).map(r => {
+      let status = String(r.status || "").trim();
+      let denialReasons = [];
+      if(r.module === "red"){
+        status = status.replace(/^Negado\s*\.?\s*/i, "").replace(/\s+([.;,])/g, "$1");
+        const reasons = status.replace(/\.$/, "").split(/;\s*/);
+        const keys = reasons.map(text => Object.keys(DENIAL_REASONS).find(key => norm(DENIAL_REASONS[key]) === norm(text))).filter(Boolean);
+        if(keys.length && keys.length === reasons.length){ denialReasons = keys; status = ""; }
+      }
+      return {
+        id:crypto.randomUUID ? crypto.randomUUID() : `rec-${Date.now()}-${Math.random()}`,
+        module:r.module, requestTime:(/\d{1,2}:\d{2}/.exec(r.requestTime || "") || [""])[0], requestSource:sourceKey(r.source),
+        patientProfile:profileKeys(r.profile), patient:String(r.patient || "").trim(), origin:String(r.origin || "").trim(),
+        hd:String(r.hd || "").trim(), destination:r.destination && r.destination !== "-" ? r.destination.trim() : "",
+        status, statusHtml:"", denialReasons, externalTransferStatus:"", blueRecordType:"",
+        createdBy:authenticatedUsername || "", createdAt:new Date().toISOString(), recoveredFromSbar:true
+      };
+    })};
+  }
+  let sbarImportResult = null;
+  function sbarImportTarget(date){
+    if(state.shift?.date === date) return {kind:"current", shift:state.shift};
+    const item = (state.history || []).slice().reverse().find(h => h?.shift?.date === date);
+    return item ? {kind:"history", shift:item.shift, item} : null;
+  }
+  const recordKey = r => `${String(r.patient || "").trim().toUpperCase()}|${r.requestTime || ""}|${r.module}`;
+  function renderSbarImport(){
+    const box = $("sbarImportPreview");
+    if(!box) return;
+    if(!sbarImportResult){ box.innerHTML = ""; return; }
+    const {info, records} = sbarImportResult;
+    const target = sbarImportTarget(info.date);
+    const existing = new Set([...(target?.kind === "current" ? state.records || [] : []), ...((state.history || []).filter(h => h?.shift?.id && h.shift.id === target?.shift?.id).flatMap(h => h.records || []))].map(recordKey));
+    const fresh = records.filter(r => !existing.has(recordKey(r)));
+    const label = {yellow:"Pendência", transfer:"Transferência", blue:"Avaliação/Exame", green:"Autorização", red:"Negativa"};
+    box.innerHTML = `<p class="sbar-import-summary">Plantão do PDF: <strong>${escapeHtml(formatDate(info.date) || "data não encontrada")}</strong>${info.type ? ` · ${escapeHtml(info.type)}` : ""} · ${records.length} registros lidos · <strong>${fresh.length} para recuperar</strong>${records.length - fresh.length ? ` (${records.length - fresh.length} já estão no SCIR)` : ""}.</p>
+      ${target ? `<p class="note">Destino: plantão de ${escapeHtml(formatDate(target.shift.date))} — ${escapeHtml(target.shift.type || "")} (${target.shift.status === "ENCERRADO" ? "encerrado" : "em andamento"}).</p>` : `<p class="nir-scale-warn">Não encontrei no SCIR um plantão em ${escapeHtml(formatDate(info.date) || "-")}. Os registros não podem ser recuperados sem esse plantão.</p>`}
+      <div class="table-wrap"><table class="records-table"><thead><tr><th>Hora</th><th>Tipo</th><th>Paciente</th><th>Origem</th><th>Status</th></tr></thead><tbody>${records.map(r => `<tr class="${existing.has(recordKey(r)) ? "muted" : ""}"><td>${escapeHtml(r.requestTime)}</td><td>${label[r.module]}</td><td>${escapeHtml(r.patient)}</td><td>${escapeHtml(r.origin)}</td><td>${escapeHtml(r.module === "red" ? `Negado. ${r.denialReasons.length ? denialReasonText(r) : r.status}` : r.status).slice(0, 140)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="actions">${target && fresh.length ? `<button class="btn btn-primary" type="button" id="sbarImportConfirm">Recuperar ${fresh.length} ${fresh.length === 1 ? "registro" : "registros"}</button>` : ""}<button class="btn btn-secondary" type="button" id="sbarImportCancel">Cancelar</button></div>`;
+  }
+  $("sbarImportFile")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if(!file) return;
+    if(viewingUser){ alert("Você está vendo os dados de outro login (somente leitura)."); return; }
+    const status = $("sbarImportStatus");
+    if(status) status.textContent = `Lendo ${file.name}…`;
+    try{
+      const result = parseSbarRecords(pdfLines(await readPdfItems(file)));
+      if(!result.records.length) throw new Error("Não encontrei registros neste PDF. Confira se é o Relatório SBAR do SCIR (com o relatório detalhado do plantão).");
+      sbarImportResult = result;
+      if(status) status.textContent = "";
+      renderSbarImport();
+    }catch(error){
+      sbarImportResult = null;
+      renderSbarImport();
+      if(status) status.textContent = error.message || "Não foi possível ler o PDF.";
+    }
+  });
+  document.addEventListener("click", event => {
+    if(event.target.closest("#sbarImportCancel")){ sbarImportResult = null; renderSbarImport(); return; }
+    if(!event.target.closest("#sbarImportConfirm") || !sbarImportResult) return;
+    const {info, records} = sbarImportResult;
+    const target = sbarImportTarget(info.date);
+    if(!target) return;
+    if(!confirm(`Recuperar os registros no plantão de ${formatDate(target.shift.date)}?`)) return;
+    const inCurrent = target.kind === "current";
+    const historyItems = (state.history || []).filter(h => h?.shift?.id && h.shift.id === target.shift.id);
+    const existing = new Set([...(inCurrent ? state.records || [] : []), ...historyItems.flatMap(h => h.records || [])].map(recordKey));
+    const fresh = records.filter(r => !existing.has(recordKey(r)));
+    if(inCurrent) state.records = [...(state.records || []), ...fresh];
+    historyItems.forEach(h => { h.records = [...(h.records || []), ...fresh.map(r => ({...r}))]; });
+    if(!inCurrent && !historyItems.length && target.item) target.item.records = [...(target.item.records || []), ...fresh];
+    saveState();
+    sbarImportResult = null;
+    renderSbarImport();
+    if($("sbarImportStatus")) $("sbarImportStatus").textContent = `${fresh.length} ${fresh.length === 1 ? "registro recuperado" : "registros recuperados"} no plantão de ${formatDate(target.shift.date)}.`;
+    toast("Registros recuperados.");
+  });
 
   // ───── Trocar a própria senha (Configurações) ─────
   $("passwordForm")?.addEventListener("submit", async event => {

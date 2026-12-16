@@ -64,3 +64,11 @@ test("servidor recusa gravar num login dados marcados como de outro login", asyn
   assert.equal(res.statusCode, 409);
   assert.equal(rows["renata.moreno"], undefined);
 });
+
+test("histórico tem a recuperação de registros a partir do PDF do SBAR", async () => {
+  const fs = await import("node:fs");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="sbarImportFile" accept="application\/pdf,\.pdf"/);
+  assert.match(html, /function parseSbarRecords\(lines\)/);
+  assert.match(html, /recoveredFromSbar:true/);
+});

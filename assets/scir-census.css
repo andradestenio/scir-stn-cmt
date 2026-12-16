@@ -296,3 +296,6 @@
 .scale-source .scale-field{margin:0}
 .scale-source .scale-field input,.scale-source>.btn,.scale-or{height:44px}
 .nir-scale-warn{color:#b45309;font-weight:600}
+.sbar-import-panel .dashboard-panel-header{align-items:flex-start}
+.sbar-import-summary{margin:6px 0;color:#0f2747;font-size:13.5px}
+.sbar-import-panel tr.muted td{color:#94a3b8}
