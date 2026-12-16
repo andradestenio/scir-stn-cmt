@@ -3390,6 +3390,8 @@
               <option>Tarde — 13h00 às 19h00</option>
               <option>Noite — 19h00 às 07h00</option>
               <option>Tarde/Noite — 13h00 às 07h00</option>
+              <option>Dia — 07h00 às 19h00</option>
+              <option>24 horas — 07h00 às 07h00</option>
             </select>
           </div>
         </div>
@@ -3515,6 +3517,8 @@
               <option>Tarde — 13h00 às 19h00</option>
               <option>Noite — 19h00 às 07h00</option>
               <option>Tarde/Noite — 13h00 às 07h00</option>
+              <option>Dia — 07h00 às 19h00</option>
+              <option>24 horas — 07h00 às 07h00</option>
             </select>
           </div>
           <div>
@@ -4094,6 +4098,8 @@
             <option>Tarde — 13h00 às 19h00</option>
             <option>Noite — 19h00 às 07h00</option>
             <option>Tarde/Noite — 13h00 às 07h00</option>
+            <option>Dia — 07h00 às 19h00</option>
+            <option>24 horas — 07h00 às 07h00</option>
           </select></div>
         </div>
         <div class="actions"><button class="btn btn-secondary" id="clearSbarHistoryFilters" type="button">Limpar filtros</button></div>
@@ -10838,7 +10844,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       "Manhã":"Manhã (07h–13h)",
       "Tarde":"Tarde (13h–19h)",
       "Noite":"Noite (19h–07h)",
-      "Tarde/Noite":"Tarde/Noite (13h–07h)"
+      "Tarde/Noite":"Tarde/Noite (13h–07h)",
+      "Dia":"Dia (07h–19h)",
+      "24 horas":"24 horas (07h–07h)"
     };
     return map[type] || type || "NÃO INFORMADO";
   }
