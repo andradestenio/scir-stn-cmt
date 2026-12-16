@@ -4435,6 +4435,7 @@
 
   function persistStateLocally(nextState, {preserveCurrent=true}={}){
     if(viewingUser) return; // dados de outro login: somente leitura, nunca vão para a cópia local
+    if(nextState && typeof nextState === "object" && authenticatedUsername) nextState.owner = authenticatedUsername;
     const serialized = JSON.stringify(nextState);
     const current = localStorage.getItem(STORAGE_KEY);
     if(preserveCurrent && current && current !== serialized){
@@ -4941,6 +4942,8 @@
       console.error("Não foi possível confirmar o encerramento da sessão.",error);
     }
     showLogin("Sessão encerrada com segurança. Os dados do SCIR permanecem preservados.");
+    // Recarrega a página: nada do login anterior fica na memória para o próximo login.
+    setTimeout(() => window.location.reload(), 150);
   }
 
   function updateSidebarToggleControl(){
@@ -5780,6 +5783,7 @@
     setCloudStatus("Dados salvos localmente • sincronizando…");
     cloudSaveTimer = setTimeout(() => {
       const snapshot = JSON.parse(JSON.stringify(state));
+      snapshot.owner = authenticatedUsername;
       cloudSaveChain = cloudSaveChain
         .then(() => cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state:snapshot})}))
         .then(result => {
@@ -5825,7 +5829,10 @@
         const historyIds = list => new Set((Array.isArray(list) ? list : []).map(item => item?.shift?.id).filter(Boolean));
         const localHistory = historyIds(state?.history);
         const losesHistory = [...historyIds(remoteState?.history)].some(id => !localHistory.has(id));
-        const localMustBePreserved = stateHasOperationalData(state) && (
+        const sameLogin = name => String(name || "").trim().toLowerCase() === String(authenticatedUsername || "").trim().toLowerCase();
+        const foreignLocal = Boolean(state?.owner) && !sameLogin(state.owner);
+        const resetAfterLocal = remoteState?.resetAt && new Date(remoteState.resetAt).getTime() > (Number.isFinite(localSavedAt) ? localSavedAt : 0);
+        const localMustBePreserved = !foreignLocal && !resetAfterLocal && stateHasOperationalData(state) && (
           !stateHasOperationalData(remoteState) ||
           (sameShift && !losesHistory && Number.isFinite(localSavedAt) && localSavedAt > 0 && Number.isFinite(remoteUpdatedAt) && remoteUpdatedAt > 0 && localSavedAt > remoteUpdatedAt + 1000)
         );
@@ -5862,6 +5869,8 @@
           persistStateLocally(state);
         }
       }else{
+        if(state?.owner && String(state.owner).toLowerCase() !== String(authenticatedUsername).toLowerCase()){ state = freshState(); normalizeStateShape(); }
+        state.owner = authenticatedUsername;
         const saved = await cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state})});
         localStorage.setItem(LAST_CLOUD_SYNC_STORAGE_KEY, saved.updatedAt || new Date().toISOString());
       }
@@ -11514,6 +11523,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
           ${user.passwordChanged ? `<span class="admin-tag">Senha trocada no SCIR</span>` : ""}
           <span class="admin-user-actions">
             <button class="btn btn-secondary" type="button" data-admin-toggle>${user.disabled ? "Liberar acesso" : "Bloquear acesso"}</button>
+            <button class="btn btn-secondary admin-danger" type="button" data-admin-resetdata title="Apaga registros, histórico, censo e calendário deste login (fica uma cópia de segurança)">Limpar dados</button>
             ${user.builtin ? "" : `<button class="btn btn-secondary admin-danger" type="button" data-admin-remove>Remover</button>`}
           </span>
         </div>
@@ -11585,6 +11595,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       }else if(button.matches("[data-admin-resetpass]")){
         data = await adminRequest({action:"resetPassword", username:user.username});
         adminSay(`${user.username} voltou a usar a senha cadastrada na Vercel.`, true);
+      }else if(button.matches("[data-admin-resetdata]")){
+        if(!confirm(`Apagar todos os dados do login ${user.username} (registros, histórico, censo, calendário)? Fica guardada uma cópia de segurança no servidor.`)){ button.disabled = false; return; }
+        data = await adminRequest({action:"resetUserData", username:user.username});
+        adminSay(`Dados de ${user.username} apagados${data.backup ? " (cópia de segurança guardada)" : ""}. No próximo acesso dele, o SCIR começa limpo.`, true);
       }else if(button.matches("[data-admin-remove]")){
         if(!confirm(`Remover o usuário ${user.username}? Ele não conseguirá mais entrar. Os registros que ele fez continuam guardados.`)){ button.disabled = false; return; }
         data = await adminRequest({action:"removeUser", username:user.username});

@@ -132,6 +132,10 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
       if(params.get("user")) return json(res, 403, {error:"Os dados de outro login são somente leitura.", code:"READ_ONLY"});
       const body = await readJson(req);
       if(!body.state || typeof body.state !== "object" || Array.isArray(body.state)) return json(res, 400, {error:"Estado inválido."});
+      // Nunca grava num login os dados marcados como de outro login.
+      if(body.state.owner && String(body.state.owner).trim().toLowerCase() !== String(session.username).trim().toLowerCase()){
+        return json(res, 409, {error:"Estes dados pertencem a outro login e não foram gravados. Recarregue a página.", code:"FOREIGN_STATE"});
+      }
       // Antes de gravar algo que troca o plantão ou tem menos registros/histórico, guarda uma cópia do anterior.
       try{
         const current = (await read(ownKey))?.state;

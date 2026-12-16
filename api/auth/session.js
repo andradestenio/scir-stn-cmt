@@ -8,7 +8,8 @@ import {
   normalizedLogin,
   PASSWORD_CONTROL_ID
 } from "../../lib/auth.js";
-import {getControlRow,putControlRow} from "../../lib/supabase.js";
+import {getControlRow,putControlRow,getState,putState,backupStorageKey} from "../../lib/supabase.js";
+import {userStorageKey} from "../../lib/auth.js";
 import {USERS_CONTROL_ID,SECTIONS,MAX_MANAGED_USERS,cleanSections,sectionsFor,validLoginName} from "../../lib/users.js";
 
 // GET: sessão atual (+ seções liberadas). POST {action}:
@@ -16,7 +17,8 @@ import {USERS_CONTROL_ID,SECTIONS,MAX_MANAGED_USERS,cleanSections,sectionsFor,va
 //  - listUsers / saveUser / setPassword / resetPassword / removeUser: só o login principal (administração).
 export function createSessionHandler({
   readControl=() => getControlRow(PASSWORD_CONTROL_ID), writeControl=state => putControlRow(PASSWORD_CONTROL_ID,state),
-  readUsers=() => getControlRow(USERS_CONTROL_ID), writeUsers=state => putControlRow(USERS_CONTROL_ID,state)
+  readUsers=() => getControlRow(USERS_CONTROL_ID), writeUsers=state => putControlRow(USERS_CONTROL_ID,state),
+  readState=key => getState(key), writeState=(state,key) => putState(state,key)
 }={}){
   const loadDirectory = async () => { try{ return (await readUsers())?.users || {}; }catch{ return {}; } };
   return async function handler(req,res){
@@ -137,6 +139,17 @@ export function createSessionHandler({
       delete overrides[login];
       await writeControl({...passwords,users:overrides});
       return json(res,200,{ok:true, users:list()});
+    }
+    // Apaga os dados (registros, histórico, censo, calendário…) de um login, guardando antes uma cópia de segurança.
+    if(action === "resetUserData"){
+      const key = userStorageKey(isBuiltin ? builtin.get(login).username : name);
+      if(key === null || key === "") return json(res,400,{error:"Login inválido."});
+      const current = (await readState(key))?.state;
+      const stamp = new Date().toISOString().replace(/\D/g,"").slice(0,14);
+      if(current) await writeState(current, backupStorageKey(key, `reset-${stamp}`));
+      const now = new Date().toISOString();
+      await writeState({resetAt:now, owner:isBuiltin ? builtin.get(login).username : (existing?.username || name)}, key);
+      return json(res,200,{ok:true, backup:Boolean(current), users:list()});
     }
     if(action === "removeUser"){
       if(isBuiltin) return json(res,400,{error:"Logins cadastrados na Vercel não podem ser removidos aqui; bloqueie o acesso."});

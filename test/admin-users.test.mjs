@@ -73,3 +73,22 @@ test("usuário criado não pode ter nome inválido nem senha fraca", async () =>
   assert.equal((await call(admin, "POST", {action:"saveUser", username:"a b", password:"Senha2026"})).status, 400);
   assert.equal((await call(admin, "POST", {action:"saveUser", username:"novo.user", password:"fraca"})).status, 400);
 });
+
+test("administrador limpa os dados de um login guardando cópia de segurança", async () => {
+  setUsers();
+  const rows = {"renata.moreno":{state:{records:[{patient:"DO STENIO"}], history:[{}]}}};
+  const handler = createSessionHandler({readControl:async () => null, writeControl:async () => {}, readUsers:async () => null, writeUsers:async () => {},
+    readState:async key => rows[key] || null, writeState:async (state, key) => { rows[key] = {state}; }});
+  const res = recorder();
+  await handler(req(createSessionToken("stenio"), "POST", {action:"resetUserData", username:"Renata.moreno"}), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(rows["renata.moreno"].state.records, undefined);
+  assert.ok(rows["renata.moreno"].state.resetAt);
+  assert.equal(rows["renata.moreno"].state.owner, "Renata.moreno");
+  const backup = Object.keys(rows).find(key => key.startsWith("backup:renata.moreno:reset-"));
+  assert.ok(backup);
+  assert.equal(rows[backup].state.records[0].patient, "DO STENIO");
+  const denied = recorder();
+  await handler(req(createSessionToken("Renata.moreno"), "POST", {action:"resetUserData", username:"stenio"}), denied);
+  assert.equal(denied.statusCode, 403);
+});

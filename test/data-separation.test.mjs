@@ -53,3 +53,14 @@ test("abrir em outro aparelho com cópia antiga não substitui o plantão da nuv
   assert.equal(needsBackup(current, {shift:{id:"ontem"}, records:[{}, {}, {}, {}], history:[]}), false);
   assert.equal(backupStamp(new Date("2026-12-16T12:17:00Z")), "202612161210");
 });
+
+test("servidor recusa gravar num login dados marcados como de outro login", async () => {
+  const rows = {};
+  const handler = createStateHandler({authorize:() => ({username:"Renata.moreno", primary:false}), keyFor:() => "renata.moreno",
+    read:async key => rows[key] || null, write:async (state, key) => { rows[key] = {state}; return rows[key]; }, users:() => []});
+  const body = {state:{owner:"stenio.andrade", records:[{patient:"DO STENIO"}]}};
+  const res = recorder();
+  await handler({method:"PUT", url:"/api/state", headers:{}, body, [Symbol.asyncIterator]:async function*(){ yield Buffer.from(JSON.stringify(body)); }}, res);
+  assert.equal(res.statusCode, 409);
+  assert.equal(rows["renata.moreno"], undefined);
+});

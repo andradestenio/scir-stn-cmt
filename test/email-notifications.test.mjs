@@ -36,7 +36,7 @@ test("protege o SCIR com login único sem remover as salvaguardas locais", () =>
   assert.match(html, /Dados locais protegidos/);
   assert.match(html, /setTimeout\(queueCloudSave, 15000\)/);
   assert.match(html, /id="restoreLocalRecovery"/);
-  assert.match(html, /const localMustBePreserved = stateHasOperationalData\(state\)/);
+  assert.match(html, /const localMustBePreserved = !foreignLocal && !resetAfterLocal && stateHasOperationalData\(state\)/);
   assert.match(html, /localSavedAt > remoteUpdatedAt \+ 1000/);
   assert.match(html, /id="syncDiagnostic"/);
   assert.match(html, /id="testCloudSync"/);
