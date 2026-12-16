@@ -2,6 +2,7 @@ import {json, readJson} from "../lib/http.js";
 import {getState, putState} from "../lib/supabase.js";
 import {requireAuth, userStorageKey} from "../lib/auth.js";
 import {allUsernames} from "../lib/users.js";
+import {backupStorageKey as backupKey} from "../lib/supabase.js";
 import {findPreviousHandoff} from "../lib/handoff.js";
 import {fetchDrivePdf} from "../lib/drive.js";
 
@@ -43,6 +44,19 @@ function databaseHttpStatus(code){
   if(code === "SUPABASE_RESOURCE_NOT_FOUND" || code === "SUPABASE_SCHEMA_INVALID") return 503;
   if(code === "SUPABASE_RATE_LIMITED") return 429;
   return 503;
+}
+
+const countOf = st => (Array.isArray(st?.records) ? st.records.length : 0) + (Array.isArray(st?.history) ? st.history.reduce((n, item) => n + 1 + (Array.isArray(item?.records) ? item.records.length : 0), 0) : 0);
+export function needsBackup(current, incoming){
+  if(!current || typeof current !== "object") return false;
+  if(countOf(current) === 0) return false;
+  if((current.shift?.id || "") !== (incoming?.shift?.id || "") && !(Array.isArray(incoming?.history) && incoming.history.some(item => item?.shift?.id === current.shift?.id))) return true;
+  return countOf(incoming) < countOf(current);
+}
+// Uma cópia a cada 10 minutos no máximo (a mais recente daquela janela).
+export function backupStamp(now=new Date()){
+  const p = n => String(n).padStart(2, "0");
+  return `${now.getUTCFullYear()}${p(now.getUTCMonth() + 1)}${p(now.getUTCDate())}${p(now.getUTCHours())}${p(Math.floor(now.getUTCMinutes() / 10) * 10)}`;
 }
 
 export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=() => allUsernames(), keyFor=userStorageKey, drivePdf=fetchDrivePdf}={}){
@@ -118,6 +132,13 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
       if(params.get("user")) return json(res, 403, {error:"Os dados de outro login são somente leitura.", code:"READ_ONLY"});
       const body = await readJson(req);
       if(!body.state || typeof body.state !== "object" || Array.isArray(body.state)) return json(res, 400, {error:"Estado inválido."});
+      // Antes de gravar algo que troca o plantão ou tem menos registros/histórico, guarda uma cópia do anterior.
+      try{
+        const current = (await read(ownKey))?.state;
+        if(needsBackup(current, body.state)) await write(current, backupKey(ownKey, backupStamp()));
+      }catch(error){
+        console.error("Cópia de segurança não gravada:", error?.message || error);
+      }
       const row = await write(body.state, ownKey);
       return json(res, 200, {ok:true, updatedAt:row?.updated_at || new Date().toISOString()});
     }

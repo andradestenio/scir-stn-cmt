@@ -60,7 +60,7 @@ test("navegador separa a cópia local por login e bloqueia gravação ao ver out
   assert.match(html,/const tail = storageNamespace \? `::\$\{storageNamespace\}` : "";/);
   assert.match(html,/async function activateAuthenticatedApplication\(user\)\{\n    applyUserDataNamespace\(user\);/);
   assert.match(html,/if\(viewingUser\) return; \/\/ dados de outro login: somente leitura/);
-  assert.match(html,/if\(!isAuthenticated \|\| viewingUser\) return;/);
+  assert.match(html,/if\(!isAuthenticated \|\| viewingUser \|\| !cloudStateReady\) return;/);
   assert.match(html,/if\(viewingUser\)\{\n      toast\(`Você está vendo os dados de \$\{viewingUser\}: somente leitura\. Nada foi salvo\.`\);/);
 });
 

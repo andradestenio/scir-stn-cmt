@@ -4795,6 +4795,8 @@
     currentUserIsPrimary = Boolean(user?.primary);
     if(storageNamespaceApplied && suffix === storageNamespace) return;
     setStorageNamespace(suffix);
+    cloudStateReady = false;
+    cloudLoadFailed = false;
     viewingUser = null;
     ownStateBackup = null;
     state = readLocalState() || freshState();
@@ -5012,6 +5014,10 @@
   }
 
   let cloudSaveTimer = null;
+  // Proteção: enquanto os dados da nuvem não chegaram, nada é enviado para a nuvem.
+  // Assim uma cópia antiga de outro aparelho nunca substitui o plantão salvo na nuvem.
+  let cloudStateReady = false;
+  let cloudLoadFailed = false;
   let cloudRetryTimer = null;
   let cloudSaveChain = Promise.resolve();
   let currentCloudStatusMessage = "Conectando à base…";
@@ -5768,7 +5774,7 @@
   }
 
   function queueCloudSave(){
-    if(!isAuthenticated || viewingUser) return;
+    if(!isAuthenticated || viewingUser || !cloudStateReady) return;
     clearTimeout(cloudSaveTimer);
     clearTimeout(cloudRetryTimer);
     setCloudStatus("Dados salvos localmente • sincronizando…");
@@ -5793,6 +5799,12 @@
       toast(`Você está vendo os dados de ${viewingUser}: somente leitura. Nada foi salvo.`);
       return;
     }
+    if(!cloudStateReady){
+      // Sem internet na abertura: guarda só neste aparelho (a nuvem só recebe depois de carregar).
+      if(cloudLoadFailed) persistStateLocally(state);
+      renderAll();
+      return;
+    }
     persistStateLocally(state);
     renderAll();
     queueCloudSave();
@@ -5806,9 +5818,16 @@
       const result = await cloudRequest("/api/state");
       if(result.exists && result.state){
         const remoteUpdatedAt = new Date(result.updatedAt || 0).getTime();
+        // A cópia deste aparelho só vale mais que a da nuvem se for do MESMO plantão e mais nova
+        // (ex.: ficou sem internet) e não perder plantões que a nuvem já tem no histórico.
+        const remoteState = result.state;
+        const sameShift = Boolean(state?.shift?.id) && state.shift.id === remoteState?.shift?.id;
+        const historyIds = list => new Set((Array.isArray(list) ? list : []).map(item => item?.shift?.id).filter(Boolean));
+        const localHistory = historyIds(state?.history);
+        const losesHistory = [...historyIds(remoteState?.history)].some(id => !localHistory.has(id));
         const localMustBePreserved = stateHasOperationalData(state) && (
-          !stateHasOperationalData(result.state) ||
-          (Number.isFinite(localSavedAt) && localSavedAt > 0 && Number.isFinite(remoteUpdatedAt) && remoteUpdatedAt > 0 && localSavedAt > remoteUpdatedAt + 1000)
+          !stateHasOperationalData(remoteState) ||
+          (sameShift && !losesHistory && Number.isFinite(localSavedAt) && localSavedAt > 0 && Number.isFinite(remoteUpdatedAt) && remoteUpdatedAt > 0 && localSavedAt > remoteUpdatedAt + 1000)
         );
         if(localMustBePreserved){
           const saved = await cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state})});
@@ -5846,6 +5865,7 @@
         const saved = await cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state})});
         localStorage.setItem(LAST_CLOUD_SYNC_STORAGE_KEY, saved.updatedAt || new Date().toISOString());
       }
+      cloudStateReady = true;
       renderAll();
       ensureCurrentRequestTime();
       syncSharedScales();
@@ -5854,6 +5874,7 @@
       startHospubCensusPolling();
       setCloudStatus("Dados sincronizados", "online");
     }catch(error){
+      cloudLoadFailed = true;
       setCloudStatus(synchronizationFailureLabel(error), "error", error);
       console.error(error);
       clearTimeout(cloudRetryTimer);

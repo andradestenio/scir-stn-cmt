@@ -39,3 +39,17 @@ test("passagem de plantão expõe só nome e pendências em aberto (nunca censo 
   const text = JSON.stringify(result);
   assert.doesNotMatch(text, /CM1 105|bedCensus/);
 });
+
+test("abrir em outro aparelho com cópia antiga não substitui o plantão da nuvem", async () => {
+  const fs = await import("node:fs");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /if\(!isAuthenticated \|\| viewingUser \|\| !cloudStateReady\) return;/);
+  assert.match(html, /sameShift && !losesHistory && Number\.isFinite\(localSavedAt\)/);
+  const {needsBackup, backupStamp} = await import("../api/state.js");
+  const current = {shift:{id:"ontem"}, records:[{}, {}, {}], history:[]};
+  assert.equal(needsBackup(current, {shift:{id:"velho"}, records:[{}], history:[]}), true, "troca de plantão sem levar o atual: guarda cópia");
+  assert.equal(needsBackup(current, {shift:{id:"ontem"}, records:[{}], history:[]}), true, "menos registros: guarda cópia");
+  assert.equal(needsBackup(current, {shift:{id:"hoje"}, records:[], history:[{shift:{id:"ontem"}, records:[{}, {}, {}]}]}), false, "plantão encerrado e novo iniciado: normal");
+  assert.equal(needsBackup(current, {shift:{id:"ontem"}, records:[{}, {}, {}, {}], history:[]}), false);
+  assert.equal(backupStamp(new Date("2026-12-16T12:17:00Z")), "202612161210");
+});
