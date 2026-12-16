@@ -79,7 +79,15 @@ NOVIDADE DA VERSÃO 1.7.0 — DEMANDAS DOS GRUPOS DO WHATSAPP
 - O conector só LÊ: não responde, não clica e não abre conversas. Nada é marcado como lido pelo SCIR.
 - Na lista de conversas ele acompanha quantas mensagens não lidas há nos grupos monitorados.
 - Quando você abre um dos grupos no WhatsApp Web, as mensagens visíveis entram em
-  "Demandas dos grupos" no SCIR, com status Pendente / Ciente / Resolvida.
-- Os grupos monitorados ficam em SCIR › Demandas dos grupos › Grupos monitorados.
+  "Demandas WhatsApp" no SCIR, com status Pendente / Ciente / Resolvida.
+- Os grupos monitorados ficam em SCIR › Demandas WhatsApp › Grupos e contatos monitorados.
 - As mensagens ficam guardadas só neste Chrome (até 3 dias) e não vão para o servidor;
   no SCIR fica salvo apenas o status que você marcar.
+
+NOVIDADE DA VERSÃO 1.8.0 — RESPONDER PELO SCIR E MONITORAR CONTATOS
+- Em "Demandas WhatsApp", cada mensagem tem "Responder" e "Abrir conversa".
+- Ao clicar, o conector abre a conversa no WhatsApp Web (as mensagens ficam lidas, como se você abrisse)
+  e, em "Enviar no WhatsApp", envia a resposta escrita por você, no seu nome, depois da confirmação.
+- Sozinho, o conector continua só lendo: nunca abre conversas nem envia nada sem o seu clique.
+- Além dos grupos, dá para monitorar contatos: coloque o nome salvo ou o número (ex.: 69 99999-0000).
+- Depois de instalar, recarregue (F5) a aba do WhatsApp Web.

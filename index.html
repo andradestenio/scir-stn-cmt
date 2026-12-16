@@ -2552,7 +2552,7 @@
       <button data-view="demandasGrupos">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg>
-      </span><span class="nav-label">Demandas dos grupos</span><span class="nav-badge" id="navGroupBadge" hidden>0</span></button>
+      </span><span class="nav-label">Demandas WhatsApp</span><span class="nav-badge" id="navGroupBadge" hidden>0</span></button>
       <button data-view="relatorioPlantao">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M10 9H8"/> <path d="M16 13H8"/> <path d="M16 17H8"/></svg>
@@ -2904,8 +2904,8 @@
       <div class="panel group-demands">
         <div class="dashboard-panel-header">
           <div>
-            <h3>Demandas dos grupos (WhatsApp)</h3>
-            <p>Mensagens dos grupos de trabalho no plantão. O SCIR lê o WhatsApp Web aberto neste Chrome pelo conector, sem responder e sem marcar nada como lido: abra o grupo no WhatsApp Web para as mensagens entrarem aqui.</p>
+            <h3>Demandas WhatsApp</h3>
+            <p>Mensagens dos grupos de trabalho e dos contatos monitorados no plantão, lidas do WhatsApp Web aberto neste Chrome pelo conector. Sozinho, o SCIR só lê; “Abrir conversa” e “Responder” agem no WhatsApp Web apenas quando você clica.</p>
           </div>
           <button class="btn btn-secondary" type="button" id="groupDemandsRefresh">Atualizar</button>
         </div>
@@ -2914,8 +2914,8 @@
         <div id="groupDemandsFilters" class="group-demands-filters"></div>
         <div id="groupDemandsList" class="group-demands-list"></div>
         <details class="group-demands-config">
-          <summary>Grupos monitorados</summary>
-          <p class="note">Um grupo por linha, com o nome como aparece no WhatsApp.</p>
+          <summary>Grupos e contatos monitorados</summary>
+          <p class="note">Um por linha: nome do grupo ou do contato como aparece no WhatsApp, ou o número do contato (ex.: 69 99999-0000).</p>
           <textarea id="groupDemandsNames" rows="7"></textarea>
           <div class="actions"><button class="btn btn-primary" type="button" id="groupDemandsSave">Salvar grupos</button></div>
         </details>
@@ -11611,10 +11611,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       if(late.length){
         alerts.push({
           kind:"group",
-          title:`${late.length} demanda${late.length > 1 ? "s" : ""} dos grupos sem resposta`,
+          title:`${late.length} demanda${late.length > 1 ? "s" : ""} do WhatsApp sem resposta`,
           detail:late.slice(0, 3).map(m => `${m.group}: ${m.sender}`).join(" · ") + (late.length > 3 ? ` e mais ${late.length - 3}` : ""),
           badge:`+${GROUP_OVERDUE_MINUTES} min`,
-          text:`${late.length} demanda${late.length > 1 ? "s" : ""} dos grupos do WhatsApp sem resposta há mais de ${GROUP_OVERDUE_MINUTES} min`
+          text:`${late.length} demanda${late.length > 1 ? "s" : ""} do WhatsApp sem resposta há mais de ${GROUP_OVERDUE_MINUTES} min`
         });
       }
     }catch(error){ /* demandas dos grupos ainda não carregadas */ }
@@ -11788,7 +11788,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   // ───── Demandas dos grupos de trabalho (WhatsApp Web, via conector) ─────
   const DEFAULT_WA_GROUPS = ["NIR CEMETRON", "Nir Médicos", "VISITADORES INFECTO E NIR", "Plantonistas P.A/Gerência", "REGULAÇÃO HB 🔄 CMT/JBS", "UTI Infecto + Gerência Medica", "Regulação JP/CEMETRON"];
-  const GROUP_STATUS = {pendente:"Pendente", ciente:"Ciente", resolvida:"Resolvida"};
+  const GROUP_STATUS = {pendente:"Pendente", ciente:"Ciente", respondida:"Respondida", resolvida:"Resolvida"};
+  let groupReplyOpen = "";
   let groupData = {messages:[], groups:[], lastSeenAt:null, whatsappOpen:false, ok:false, error:""};
   let groupFilter = {status:"", group:""};
   const waGroupNames = () => Array.isArray(state.waGroups) && state.waGroups.length ? state.waGroups : DEFAULT_WA_GROUPS;
@@ -11813,7 +11814,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!list) return;
     const status = $("groupDemandsStatus");
     const all = shiftGroupMessages();
-    const counts = {pendente:0, ciente:0, resolvida:0};
+    const counts = {pendente:0, ciente:0, respondida:0, resolvida:0};
     all.forEach(m => counts[groupStatusOf(m)]++);
     const badge = $("navGroupBadge");
     const unreadTotal = (groupData.groups || []).reduce((n, g) => n + (Number(g.unread) || 0), 0);
@@ -11821,11 +11822,11 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(badge){ badge.textContent = badgeCount > 99 ? "99+" : String(badgeCount); badge.hidden = !badgeCount || !state.shift || isShiftClosed(); badge.title = `${counts.pendente} pendente(s) no SCIR${unreadTotal ? ` · ${unreadTotal} não lida(s) no WhatsApp` : ""}`; }
     if(status){
       status.textContent = !groupData.ok ? (groupData.error || "Aguardando o conector do Chrome…")
-        : !state.shift?.startedAt ? "Inicie o plantão para acompanhar as demandas dos grupos."
+        : !state.shift?.startedAt ? "Inicie o plantão para acompanhar as demandas do WhatsApp."
         : `${groupData.whatsappOpen ? "WhatsApp Web aberto neste Chrome" : "WhatsApp Web fechado: abra web.whatsapp.com neste Chrome"}${groupData.lastSeenAt ? ` · última leitura ${formatDateTime(groupData.lastSeenAt)}` : ""}.`;
     }
     const names = waGroupNames();
-    const key = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+    const key = t => { const raw = String(t || ""); const d = raw.replace(/\D/g, ""); return !/\p{L}/u.test(raw) && d.length >= 8 ? `tel:${d.slice(-8)}` : raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase(); };
     $("groupDemandsGroups").innerHTML = names.map(name => {
       const info = (groupData.groups || []).find(g => key(g.name) === key(name) || key(g.name).startsWith(key(name)));
       const captured = all.filter(m => key(m.group) === key(info?.name || name)).length;
@@ -11839,9 +11840,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return `<article class="group-demand ${st}" data-group-msg="${escapeHtml(m.id)}">
         <header><span class="group-demand-group">${escapeHtml(m.group)}</span><strong>${escapeHtml(m.outgoing ? "Você" : m.sender)}</strong><time>${escapeHtml(formatDate(m.date))} ${escapeHtml(m.time)}</time><span class="group-demand-status ${st}">${GROUP_STATUS[st]}</span></header>
         <p>${escapeHtml(m.text).replace(/\n/g, "<br>")}</p>
-        ${m.outgoing || isShiftClosed() ? "" : `<div class="group-demand-actions"><button type="button" class="btn btn-secondary" data-group-set="ciente"${st === "ciente" ? " aria-pressed=\"true\"" : ""}>Ciente</button><button type="button" class="btn btn-secondary" data-group-set="resolvida"${st === "resolvida" ? " aria-pressed=\"true\"" : ""}>Resolvida</button>${st !== "pendente" ? `<button type="button" class="btn btn-secondary" data-group-set="pendente">Voltar a pendente</button>` : ""}</div>`}
+        ${m.outgoing || isShiftClosed() ? "" : `<div class="group-demand-actions"><button type="button" class="btn btn-primary" data-group-reply>${uiIcon("send")}Responder</button><button type="button" class="btn btn-secondary" data-group-open="${escapeHtml(m.group)}">Abrir conversa</button><button type="button" class="btn btn-secondary" data-group-set="ciente"${st === "ciente" ? " aria-pressed=\"true\"" : ""}>Ciente</button><button type="button" class="btn btn-secondary" data-group-set="resolvida"${st === "resolvida" ? " aria-pressed=\"true\"" : ""}>Resolvida</button>${st !== "pendente" ? `<button type="button" class="btn btn-secondary" data-group-set="pendente">Voltar a pendente</button>` : ""}</div>
+        ${groupReplyOpen === m.id ? `<div class="group-reply"><label>Resposta no grupo <strong>${escapeHtml(m.group)}</strong> (sai no seu WhatsApp)</label>
+          ${groupStandardOptions() ? `<select data-group-standard><option value="">Usar uma mensagem padrão…</option>${groupStandardOptions()}</select>` : ""}
+          <textarea rows="3" data-group-reply-text placeholder="Escreva a resposta…">${escapeHtml(groupReplyDraft[m.id] || "")}</textarea>
+          <div class="group-reply-actions"><button type="button" class="btn btn-primary" data-group-send>Enviar no WhatsApp</button><button type="button" class="btn btn-secondary" data-group-reply-cancel>Cancelar</button><span class="group-reply-status" data-group-reply-status></span></div></div>` : ""}`}
       </article>`;
-    }).join("") : `<p class="note group-demands-empty">${all.length ? "Nenhuma mensagem com esse filtro." : "Nenhuma mensagem dos grupos neste plantão ainda. Abra um dos grupos no WhatsApp Web deste Chrome."}</p>`;
+    }).join("") : `<p class="note group-demands-empty">${all.length ? "Nenhuma mensagem com esse filtro." : "Nenhuma mensagem dos grupos e contatos neste plantão ainda. Abra um deles no WhatsApp Web deste Chrome."}</p>`;
     if($("groupDemandsNames") && document.activeElement !== $("groupDemandsNames")) $("groupDemandsNames").value = names.join("\n");
   }
   // Alertas como os do e-mail: som, aviso na tela e contador; demanda pendente há +30 min avisa uma vez.
@@ -11874,7 +11879,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const messages = [];
     const fresh = all.filter(m => groupStatusOf(m) === "pendente" && !alerted.has(`new:${m.id}`));
     fresh.forEach(m => { alerted.add(`new:${m.id}`); });
-    if(fresh.length) messages.push(fresh.length === 1 ? `Nova demanda em ${fresh[0].group}: ${fresh[0].sender} — ${fresh[0].text.slice(0, 90)}` : `${fresh.length} novas demandas nos grupos.`);
+    if(fresh.length) messages.push(fresh.length === 1 ? `Nova demanda em ${fresh[0].group}: ${fresh[0].sender} — ${fresh[0].text.slice(0, 90)}` : `${fresh.length} novas demandas no WhatsApp.`);
     // Mensagens não lidas no WhatsApp (grupo ainda não aberto).
     const grew = (groupData.groups || []).filter(g => Number(g.unread) > 0 && Number(g.unread) > Number(previousGroups.find(p => p.name === g.name)?.unread || 0) && !alerted.has(`unread:${g.name}:${g.unread}`));
     grew.forEach(g => alerted.add(`unread:${g.name}:${g.unread}`));
@@ -11882,11 +11887,25 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     // Pendentes há mais de 30 minutos.
     const overdue = all.filter(m => groupStatusOf(m) === "pendente" && Date.now() - messageTime(m) >= GROUP_OVERDUE_MINUTES * 60000 && !alerted.has(`late:${m.id}`));
     overdue.forEach(m => alerted.add(`late:${m.id}`));
-    if(overdue.length) messages.push(overdue.length === 1 ? `Demanda sem resposta há +${GROUP_OVERDUE_MINUTES} min em ${overdue[0].group}: ${overdue[0].sender}` : `${overdue.length} demandas dos grupos sem resposta há +${GROUP_OVERDUE_MINUTES} min.`);
+    if(overdue.length) messages.push(overdue.length === 1 ? `Demanda sem resposta há +${GROUP_OVERDUE_MINUTES} min em ${overdue[0].group}: ${overdue[0].sender}` : `${overdue.length} demandas do WhatsApp sem resposta há +${GROUP_OVERDUE_MINUTES} min.`);
     saveGroupAlerted(alerted);
     if(!messages.length) return;
     playGroupNotificationSound();
     toast(messages.join(" · "));
+  }
+  const groupReplyDraft = {};
+  function groupStandardOptions(){
+    const list = Array.isArray(state.standardMessages) ? state.standardMessages : [];
+    return list.map((item, i) => { const text = typeof item === "string" ? item : (item?.text || item?.body || ""); const title = typeof item === "string" ? item.slice(0, 60) : (item?.title || text.slice(0, 60)); return text ? `<option value="${i}">${escapeHtml(title)}</option>` : ""; }).join("");
+  }
+  function standardMessageText(i){
+    const item = (state.standardMessages || [])[Number(i)];
+    return typeof item === "string" ? item : (item?.text || item?.body || "");
+  }
+  async function groupAction(type, payload){
+    const bridge = window.scirEmailBridge;
+    if(!bridge?.available) throw new Error("Conector do Chrome não detectado.");
+    return bridge.send(type, payload);
   }
   async function refreshGroupDemands(){
     const bridge = window.scirEmailBridge;
@@ -11909,6 +11928,36 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const sf = event.target.closest("[data-group-status-filter]");
     if(sf){ groupFilter.status = groupFilter.status === sf.dataset.groupStatusFilter ? "" : sf.dataset.groupStatusFilter; renderGroupDemands(); return; }
     if(event.target.closest("[data-group-clear]")){ groupFilter = {status:"", group:""}; renderGroupDemands(); return; }
+    const replyBtn = event.target.closest("[data-group-reply]");
+    if(replyBtn){ const id = replyBtn.closest("[data-group-msg]")?.dataset.groupMsg; groupReplyOpen = groupReplyOpen === id ? "" : id; renderGroupDemands(); document.querySelector(`[data-group-msg="${CSS.escape(groupReplyOpen)}"] [data-group-reply-text]`)?.focus(); return; }
+    if(event.target.closest("[data-group-reply-cancel]")){ groupReplyOpen = ""; renderGroupDemands(); return; }
+    const openBtn = event.target.closest("[data-group-open]");
+    if(openBtn){
+      openBtn.disabled = true;
+      groupAction("WA_OPEN", {group:openBtn.dataset.groupOpen}).then(() => refreshGroupDemands()).then(() => toast("Conversa aberta no WhatsApp Web; mensagens atualizadas.")).catch(error => toast(error.message)).finally(() => { openBtn.disabled = false; });
+      return;
+    }
+    const sendBtn = event.target.closest("[data-group-send]");
+    if(sendBtn){
+      const card = sendBtn.closest("[data-group-msg]");
+      const id = card?.dataset.groupMsg;
+      const msg = shiftGroupMessages().find(m => m.id === id);
+      const text = card.querySelector("[data-group-reply-text]")?.value.trim() || "";
+      const status = card.querySelector("[data-group-reply-status]");
+      if(!msg || !text){ if(status) status.textContent = "Escreva a resposta."; return; }
+      if(!confirm(`Enviar no grupo “${msg.group}”?\n\n${text}`)) return;
+      sendBtn.disabled = true;
+      if(status) status.textContent = "Enviando pelo WhatsApp Web…";
+      groupAction("WA_SEND", {group:msg.group, text}).then(() => {
+        const box = groupDemandBox();
+        if(box){ box.items[id] = {status:"respondida", at:new Date().toISOString(), by:authenticatedUsername, reply:text.slice(0, 1000)}; saveState(); }
+        delete groupReplyDraft[id];
+        groupReplyOpen = "";
+        toast(`Resposta enviada em ${msg.group}.`);
+        return refreshGroupDemands();
+      }).catch(error => { if(status) status.textContent = error.message || "Não foi possível enviar."; sendBtn.disabled = false; });
+      return;
+    }
     const set = event.target.closest("[data-group-set]");
     if(set){
       if(viewingUser) return;
@@ -11925,10 +11974,21 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       state.waGroups = names;
       saveState();
       refreshGroupDemands();
-      toast("Grupos monitorados salvos.");
+      toast("Grupos e contatos monitorados salvos.");
     }
   });
   document.addEventListener("scir-email-connector", () => refreshGroupDemands());
+  document.addEventListener("input", event => {
+    const area = event.target.closest?.("[data-group-reply-text]");
+    if(area){ groupReplyDraft[area.closest("[data-group-msg]").dataset.groupMsg] = area.value; }
+  });
+  document.addEventListener("change", event => {
+    const sel = event.target.closest?.("[data-group-standard]");
+    if(!sel || sel.value === "") return;
+    const area = sel.closest(".group-reply")?.querySelector("[data-group-reply-text]");
+    if(area){ area.value = `${area.value ? `${area.value}\n` : ""}${standardMessageText(sel.value)}`; area.dispatchEvent(new Event("input", {bubbles:true})); area.focus(); }
+    sel.value = "";
+  });
   document.addEventListener("click", event => {
     const go = event.target.closest?.("[data-goto-groups]");
     if(!go) return;

@@ -1,10 +1,12 @@
 // SCIR — leitura dos grupos de trabalho no WhatsApp Web (somente leitura).
 // - Lista de conversas: nome do grupo, número de não lidas e prévia da última mensagem.
 // - Conversa aberta: se for um grupo monitorado, captura as mensagens visíveis (quem, quando, texto).
-// Nunca abre conversas sozinho, não clica e não envia nada: nada é marcado como lido pelo SCIR.
+// Sozinho, nunca abre conversas, não clica e não envia nada. Só abre um grupo ou envia uma resposta
+// quando o plantonista pede no SCIR (botões "Abrir conversa" e "Enviar").
 (() => {
   const norm = text => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
   let monitored = [];
+  let monitoredRaw = [];
   let lastSent = "";
 
   // "[10:15, 16/12/2026] Fulano: " → {time, date, sender}
@@ -14,7 +16,15 @@
     const year = m[4].length === 2 ? `20${m[4]}` : m[4];
     return {time:m[1].padStart(5, "0"), date:`${year}-${m[3].padStart(2, "0")}-${m[2].padStart(2, "0")}`, sender:m[5].trim()};
   }
-  const isMonitored = name => { const n = norm(name); return Boolean(n) && monitored.some(g => g && (n === g || n.startsWith(g) || g.startsWith(n))); };
+  // Telefone: compara os 8 últimos dígitos (aceita com ou sem +55, DDD, espaços e hífen).
+  const phoneKey = text => { const raw = String(text || ""); const d = raw.replace(/\D/g, ""); return !/\p{L}/u.test(raw) && d.length >= 8 ? d.slice(-8) : ""; };
+  const matchName = (a, b) => {
+    const pa = phoneKey(a), pb = phoneKey(b);
+    if(pa && pb) return pa === pb;
+    const x = norm(a), y = norm(b);
+    return Boolean(x) && Boolean(y) && (x === y || x.startsWith(y) || y.startsWith(x));
+  };
+  const isMonitored = name => Boolean(name) && monitoredRaw.some(g => matchName(name, g));
 
   function chatList(){
     const pane = document.querySelector("#pane-side");
@@ -65,7 +75,8 @@
 
   function loadConfig(){
     chrome.storage.local.get(["waMonitoredGroups"], data => {
-      monitored = (Array.isArray(data.waMonitoredGroups) ? data.waMonitoredGroups : []).map(norm).filter(Boolean);
+      monitoredRaw = (Array.isArray(data.waMonitoredGroups) ? data.waMonitoredGroups : []).filter(Boolean);
+      monitored = monitoredRaw.map(norm).filter(Boolean);
       lastSent = "";
       scan();
     });
@@ -75,5 +86,78 @@
   new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 1500); }).observe(document.documentElement, {childList:true, subtree:true, characterData:true});
   setInterval(scan, 15000);
   loadConfig();
+
+  // ───── Ações pedidas pelo SCIR (sempre por um clique do plantonista no SCIR) ─────
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const currentChatName = () => document.querySelector("#main header span[title]")?.getAttribute("title") || document.querySelector("#main header [dir='auto']")?.textContent || "";
+  const sameName = (a, b) => matchName(a, b);
+  async function untilTrue(check, timeout=8000){
+    const end = Date.now() + timeout;
+    while(Date.now() < end){ if(check()) return true; await wait(250); }
+    return false;
+  }
+  function pressRow(row){
+    const target = row.querySelector("[tabindex]") || row;
+    ["mousedown", "mouseup", "click"].forEach(type => target.dispatchEvent(new MouseEvent(type, {bubbles:true, cancelable:true, view:window})));
+  }
+  function typeInto(box, text){
+    box.focus();
+    document.execCommand("selectAll", false, null);
+    document.execCommand("delete", false, null);
+    const lines = String(text).split("\n");
+    lines.forEach((line, i) => {
+      if(i > 0) box.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter", code:"Enter", shiftKey:true, bubbles:true, cancelable:true}));
+      if(line) document.execCommand("insertText", false, line);
+    });
+  }
+  async function openGroup(name){
+    if(sameName(currentChatName(), name)) return true;
+    const findRow = () => [...document.querySelectorAll('#pane-side [role="listitem"], #pane-side [role="row"]')].find(row => sameName(row.querySelector("span[title]")?.getAttribute("title"), name));
+    let row = findRow();
+    if(!row){
+      // Fora da lista visível: usa a busca do WhatsApp Web.
+      const search = document.querySelector('#side div[contenteditable="true"]');
+      if(!search) throw new Error("Não encontrei a busca do WhatsApp Web. Deixe a lista de conversas aberta.");
+      typeInto(search, name);
+      await untilTrue(() => Boolean(findRow()), 5000);
+      row = findRow();
+    }
+    if(!row) throw new Error(`O grupo “${name}” não apareceu no WhatsApp Web. Confira o nome em Grupos monitorados.`);
+    pressRow(row);
+    if(!await untilTrue(() => sameName(currentChatName(), name))) throw new Error("O WhatsApp Web não abriu a conversa. Tente de novo.");
+    const search = document.querySelector('#side div[contenteditable="true"]');
+    if(search && search.textContent){ search.focus(); document.execCommand("selectAll", false, null); document.execCommand("delete", false, null); }
+    await wait(800);
+    lastSent = "";
+    scan();
+    return true;
+  }
+  async function sendToGroup(name, text){
+    const message = String(text || "").trim();
+    if(!message) throw new Error("Escreva a resposta antes de enviar.");
+    await openGroup(name);
+    const box = document.querySelector('#main footer div[contenteditable="true"]');
+    if(!box) throw new Error("Não encontrei o campo de mensagem do grupo (você pode não ter permissão para enviar nele).");
+    const before = new Set([...document.querySelectorAll("#main [data-id^='true_']")].map(n => n.getAttribute("data-id")));
+    typeInto(box, message);
+    await wait(300);
+    const sendButton = document.querySelector('#main footer button[aria-label="Enviar"], #main footer button[aria-label="Send"]') || document.querySelector('#main footer span[data-icon="send"], #main footer span[data-icon="wds-ic-send-filled"]')?.closest("button");
+    if(sendButton) sendButton.click();
+    else box.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter", code:"Enter", bubbles:true, cancelable:true}));
+    const sent = await untilTrue(() => [...document.querySelectorAll("#main [data-id^='true_']")].some(n => !before.has(n.getAttribute("data-id"))), 8000);
+    if(!sent) throw new Error("O WhatsApp Web não confirmou o envio. Confira no WhatsApp antes de tentar de novo.");
+    await wait(500);
+    lastSent = "";
+    scan();
+    return {sent:true, at:new Date().toISOString()};
+  }
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if(!message || message.target !== "scir-whatsapp") return;
+    const task = message.type === "WA_OPEN" ? openGroup(message.group).then(() => ({opened:true}))
+      : message.type === "WA_SEND" ? sendToGroup(message.group, message.text)
+      : Promise.reject(new Error("Ação desconhecida."));
+    task.then(result => sendResponse({ok:true, result})).catch(error => sendResponse({ok:false, error:error.message || "Falha no WhatsApp Web."}));
+    return true;
+  });
   if(typeof window !== "undefined") window.__scirWhatsapp = {parsePrePlain};
 })();

@@ -639,6 +639,19 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
     });
     return;
   }
+  if(message.source === "scir-content" && ["WA_OPEN","WA_SEND"].includes(message.type)){
+    if(!sender?.url || !sender.url.startsWith("https://scir-stn-cmt.vercel.app/")) return;
+    const payload = message.payload || {};
+    chrome.tabs.query({url:"https://web.whatsapp.com/*"}, tabs => {
+      const tab = (tabs || [])[0];
+      if(!tab) return sendResponse({ok:false, code:"whatsapp_closed", error:"Abra o WhatsApp Web (web.whatsapp.com) neste Chrome e tente de novo."});
+      chrome.tabs.sendMessage(tab.id, {target:"scir-whatsapp", type:message.type, group:String(payload.group || "").slice(0, 120), text:String(payload.text || "").slice(0, 4000)}, response => {
+        if(chrome.runtime.lastError) return sendResponse({ok:false, code:"whatsapp_reload", error:"Recarregue a aba do WhatsApp Web (F5) depois de atualizar o conector e tente de novo."});
+        sendResponse(response || {ok:false, error:"Sem resposta do WhatsApp Web."});
+      });
+    });
+    return true;
+  }
   if(message.source !== "scir-content" || !["WA_FETCH","WA_CONFIG"].includes(message.type)) return;
   if(!sender?.url || !sender.url.startsWith("https://scir-stn-cmt.vercel.app/")) return;
   if(message.type === "WA_CONFIG"){

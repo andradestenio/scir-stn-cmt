@@ -93,3 +93,15 @@
 .group-demands-config textarea{width:100%;box-sizing:border-box}
 .group-demand.resolvida{opacity:1;background:#fbfefc}
 .group-demand-actions .btn.btn-secondary[aria-pressed="true"]{background:#0f2747!important;color:#fff!important;border-color:#0f2747!important}
+.group-demand.respondida{border-left-color:#14b8a6}
+.group-demand-status.respondida{background:#ccfbf1;color:#0f766e}
+.group-status-chip.respondida.active,.group-status-chip.respondida:hover{background:#f0fdfa;border-color:#5eead4;color:#0f766e}
+.group-demand-actions{flex-wrap:wrap}
+.group-demand-actions .btn .ui-icon{width:14px;height:14px;margin-right:4px}
+.group-reply{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid #dbe3ec;border-radius:10px;background:#f8fafc}
+.group-reply label{font-size:12.5px;color:#475569}
+.group-reply textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13.5px}
+.group-reply select{max-width:360px}
+.group-reply-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.group-reply-actions .btn{height:34px;min-height:0;margin:0;padding:0 14px;font-size:13px}
+.group-reply-status{color:#b42318;font-size:12.5px}
