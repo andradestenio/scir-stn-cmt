@@ -615,3 +615,47 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
   })().then(result => sendResponse({ok:true, result})).catch(error => sendResponse({ok:false, error:error?.message || "Falha no conector."}));
   return true;
 });
+
+
+// ───────────── Grupos de trabalho do WhatsApp Web (versão 1.7) ─────────────
+// O content-whatsapp.js manda o que está na tela do WhatsApp Web (só leitura); aqui fica guardado
+// neste Chrome (últimas 1.500 mensagens, até 3 dias) até o SCIR buscar.
+const WA_MAX_MESSAGES = 1500;
+const WA_MAX_AGE_MS = 3 * 24 * 3600 * 1000;
+chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
+  if(!message) return;
+  if(message.source === "scir-whatsapp" && message.type === "WA_CAPTURE"){
+    if(!sender?.url || !sender.url.startsWith("https://web.whatsapp.com/")) return;
+    const payload = message.payload || {};
+    chrome.storage.local.get(["waMessages","waGroups"], data => {
+      const stored = data.waMessages && typeof data.waMessages === "object" ? data.waMessages : {};
+      const now = Date.now();
+      (payload.chat?.messages || []).forEach(m => { if(m?.id && !stored[m.id]) stored[m.id] = {...m, capturedAt:new Date().toISOString()}; });
+      const kept = Object.values(stored).filter(m => now - new Date(m.capturedAt).getTime() < WA_MAX_AGE_MS)
+        .sort((a,b) => String(b.capturedAt).localeCompare(String(a.capturedAt))).slice(0, WA_MAX_MESSAGES);
+      const groups = {...(data.waGroups || {})};
+      (payload.groups || []).forEach(g => { groups[g.name] = {...g, seenAt:payload.at}; });
+      chrome.storage.local.set({waMessages:Object.fromEntries(kept.map(m => [m.id, m])), waGroups:groups, waLastSeenAt:payload.at});
+    });
+    return;
+  }
+  if(message.source !== "scir-content" || !["WA_FETCH","WA_CONFIG"].includes(message.type)) return;
+  if(!sender?.url || !sender.url.startsWith("https://scir-stn-cmt.vercel.app/")) return;
+  if(message.type === "WA_CONFIG"){
+    const groups = (Array.isArray(message.payload?.groups) ? message.payload.groups : []).map(g => String(g || "").slice(0, 120)).filter(Boolean).slice(0, 30);
+    chrome.storage.local.set({waMonitoredGroups:groups}, () => sendResponse({ok:true, result:{groups}}));
+    return true;
+  }
+  chrome.storage.local.get(["waMessages","waGroups","waLastSeenAt","waMonitoredGroups"], data => {
+    chrome.tabs.query({url:"https://web.whatsapp.com/*"}, tabs => {
+      sendResponse({ok:true, result:{
+        messages:Object.values(data.waMessages || {}),
+        groups:Object.values(data.waGroups || {}),
+        lastSeenAt:data.waLastSeenAt || null,
+        monitored:data.waMonitoredGroups || [],
+        whatsappOpen:Array.isArray(tabs) && tabs.length > 0
+      }});
+    });
+  });
+  return true;
+});

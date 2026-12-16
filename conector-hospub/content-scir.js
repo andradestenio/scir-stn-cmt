@@ -1,6 +1,6 @@
 const APP_SOURCE = "scir-hospub-app-v1";
 const CONNECTOR_SOURCE = "scir-hospub-connector-v1";
-const CONNECTOR_VERSION = "1.6.0";
+const CONNECTOR_VERSION = "1.7.0";
 
 function sendToPage(message){
   window.postMessage({source:CONNECTOR_SOURCE,version:CONNECTOR_VERSION,...message},window.location.origin);
@@ -10,7 +10,7 @@ function sendToPage(message){
 window.addEventListener("message",event => {
   if(event.source !== window || event.origin !== window.location.origin) return;
   const message = event.data;
-  if(!message || message.source !== APP_SOURCE || !["EMAIL_LIST","EMAIL_RAW","EMAIL_SEND","WHATSAPP_CONFIG","WHATSAPP_DISABLE"].includes(message.type)) return;
+  if(!message || message.source !== APP_SOURCE || !["EMAIL_LIST","EMAIL_RAW","EMAIL_SEND","WHATSAPP_CONFIG","WHATSAPP_DISABLE","WA_FETCH","WA_CONFIG"].includes(message.type)) return;
   const requestId = String(message.requestId || "");
   chrome.runtime.sendMessage({source:"scir-content",type:message.type,payload:message.payload || {}},response => {
     const failure = chrome.runtime.lastError;
@@ -45,5 +45,5 @@ chrome.runtime.onMessage.addListener(message => {
   }
 });
 
-sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send","email-attach"]});
-document.addEventListener("DOMContentLoaded",() => sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send","email-attach"]}),{once:true});
+sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send","email-attach","wa-groups"]});
+document.addEventListener("DOMContentLoaded",() => sendToPage({type:"CONNECTOR_READY",features:["hospub","email","whatsapp","email-send","email-attach","wa-groups"]}),{once:true});

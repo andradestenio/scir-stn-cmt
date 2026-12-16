@@ -73,3 +73,13 @@ FUNCIONAMENTO
 - Quando o plantão é encerrado, as atualizações automáticas são interrompidas.
 
 Não é necessário alterar código, executar SQL ou criar variável na Vercel.
+
+NOVIDADE DA VERSÃO 1.7.0 — DEMANDAS DOS GRUPOS DO WHATSAPP
+- Abra o WhatsApp Web (https://web.whatsapp.com) neste mesmo Chrome e deixe a aba aberta.
+- O conector só LÊ: não responde, não clica e não abre conversas. Nada é marcado como lido pelo SCIR.
+- Na lista de conversas ele acompanha quantas mensagens não lidas há nos grupos monitorados.
+- Quando você abre um dos grupos no WhatsApp Web, as mensagens visíveis entram em
+  "Demandas dos grupos" no SCIR, com status Pendente / Ciente / Resolvida.
+- Os grupos monitorados ficam em SCIR › Demandas dos grupos › Grupos monitorados.
+- As mensagens ficam guardadas só neste Chrome (até 3 dias) e não vão para o servidor;
+  no SCIR fica salvo apenas o status que você marcar.

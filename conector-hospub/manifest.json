@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SCIR — Conector Hospub e E-mail",
-  "version": "1.6.0",
-  "description": "Atualiza a ocupação do SCIR com o Visual Hospub, lê e responde os e-mails do NIR pelo webmail deste Chrome e avisa no WhatsApp quando chega e-mail durante o plantão.",
+  "name": "SCIR — Conector Hospub, E-mail e WhatsApp",
+  "version": "1.7.0",
+  "description": "Atualiza a ocupação do SCIR com o Visual Hospub, lê e responde os e-mails do NIR pelo webmail, avisa quando chega e-mail e lê (sem responder) os grupos de trabalho do WhatsApp Web.",
   "permissions": [
     "tabs",
     "scripting",
@@ -13,7 +13,8 @@
   "host_permissions": [
     "https://cemetron-hospub.sesau.ro.gov.br/*",
     "https://webmail.sesau.ro.gov.br/*",
-    "https://scir-stn-cmt.vercel.app/*"
+    "https://scir-stn-cmt.vercel.app/*",
+    "https://web.whatsapp.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -36,9 +37,18 @@
         "content-scir.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "content-whatsapp.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {
-    "default_title": "SCIR — Conector Hospub e E-mail"
+    "default_title": "SCIR — Conector Hospub, E-mail e WhatsApp"
   }
 }

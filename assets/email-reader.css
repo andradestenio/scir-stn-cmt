@@ -59,3 +59,37 @@
 .reader-compose .compose-attach-chip{margin:0;padding:8px 10px;border-radius:9px;background:#fff;border:1px dashed #86c9a0;color:#166534;font-size:13.5px}
 .reader-compose label.compose-check{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-weight:500}
 .reader-compose label.compose-check input{width:auto;margin:0}
+/* ───── Demandas dos grupos (WhatsApp) ───── */
+.group-demands-groups{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.group-chip{display:grid;gap:2px;text-align:left;padding:8px 12px;border:1px solid #dbe3ec;border-radius:10px;background:#fff;color:#0f2747;font:inherit;cursor:pointer;min-width:180px}
+.group-chip strong{font-size:13px}
+.group-chip small{color:#64748b;font-size:11.5px}
+.group-chip.has-unread{border-color:#86efac;background:#f0fdf4}
+.group-chip.active{border-color:#4f8edc;box-shadow:0 0 0 2px rgba(79,142,220,.2)}
+.group-demands-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.group-status-chip{padding:5px 12px;border:1px solid #dbe3ec;border-radius:999px;background:#fff;color:#334155;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.group-status-chip b{margin-left:4px}
+.group-status-chip.pendente.active,.group-status-chip.pendente:hover{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.group-status-chip.ciente.active,.group-status-chip.ciente:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.group-status-chip.resolvida.active,.group-status-chip.resolvida:hover{background:#f0fdf4;border-color:#86efac;color:#166534}
+.group-demands-list{display:grid;gap:10px}
+.group-demand{padding:12px 14px;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:10px;background:#fff}
+.group-demand.ciente{border-left-color:#3b82f6}
+.group-demand.resolvida{border-left-color:#22c55e;opacity:.85}
+.group-demand header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:#475569}
+.group-demand header strong{color:#0f2747;font-size:13.5px}
+.group-demand-group{padding:2px 8px;border-radius:999px;background:#e7f8ee;color:#166534;font-weight:700;font-size:11px}
+.group-demand time{color:#64748b}
+.group-demand-status{margin-left:auto;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800}
+.group-demand-status.pendente{background:#fff7ed;color:#9a3412}
+.group-demand-status.ciente{background:#eff6ff;color:#1d4ed8}
+.group-demand-status.resolvida{background:#dcfce7;color:#166534}
+.group-demand p{margin:8px 0 0;color:#1e293b;font-size:13.5px;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+.group-demand-actions{display:flex;gap:8px;margin-top:10px}
+.group-demand-actions .btn{height:32px;min-height:0;margin:0;padding:0 12px;font-size:12.5px}
+.group-demand-actions .btn[aria-pressed="true"]{background:#0f2747;color:#fff}
+.group-demands-config{margin-top:16px;padding:10px 14px;border:1px dashed #cbd5e1;border-radius:10px}
+.group-demands-config summary{cursor:pointer;font-weight:700;color:#0f2747}
+.group-demands-config textarea{width:100%;box-sizing:border-box}
+.group-demand.resolvida{opacity:1;background:#fbfefc}
+.group-demand-actions .btn.btn-secondary[aria-pressed="true"]{background:#0f2747!important;color:#fff!important;border-color:#0f2747!important}
