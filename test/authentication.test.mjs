@@ -122,7 +122,7 @@ test("interface começa bloqueada e só inicializa a nuvem após validar a sess�
   assert.match(html,/id="loginScreen"/);
   assert.match(html,/id="logoutButton"/);
   assert.match(html,/checkAuthenticatedSession\(\);\s*<\/script>/);
-  assert.match(html,/if\(!isAuthenticated\) return;\s*setCloudStatus\("Conectando à base…"\)/);
+  assert.match(html,/if\(!isAuthenticated\) return;\s*rememberLocalSnapshot\(\);\s*setCloudStatus\("Conectando à base…"\)/);
   assert.match(html,/response\.status === 401[\s\S]*?lockExpiredSession\(\)/);
   assert.doesNotMatch(html,/renderAll\(\);\s*ensureCurrentRequestTime\(\);\s*loadCloudState\(\);\s*<\/script>/);
 });

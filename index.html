@@ -5825,8 +5825,21 @@
     queueCloudSave();
   }
 
+  // Antes de a nuvem substituir os dados deste navegador, guarda uma cópia (até 3) para recuperação.
+  const LOCAL_SNAPSHOTS_KEY = () => `nirCemetronLocalSnapshotsV1${storageNamespace ? `::${storageNamespace}` : ""}`;
+  function rememberLocalSnapshot(){
+    try{
+      if(!stateHasOperationalData(state) || (state?.owner && String(state.owner).toLowerCase() !== String(authenticatedUsername).toLowerCase())) return;
+      const list = JSON.parse(localStorage.getItem(LOCAL_SNAPSHOTS_KEY()) || "[]");
+      const serialized = JSON.stringify(state);
+      if(list.some(item => JSON.stringify(item.state) === serialized)) return;
+      list.unshift({savedAt:localStorage.getItem(LOCAL_SAVE_TIME_STORAGE_KEY) || new Date().toISOString(), state:JSON.parse(serialized)});
+      localStorage.setItem(LOCAL_SNAPSHOTS_KEY(), JSON.stringify(list.slice(0, 3)));
+    }catch(error){ console.warn("Cópia local não guardada:", error); }
+  }
   async function loadCloudState(){
     if(!isAuthenticated) return;
+    rememberLocalSnapshot();
     setCloudStatus("Conectando à base…");
     try{
       const localSavedAt = new Date(localStorage.getItem(LOCAL_SAVE_TIME_STORAGE_KEY) || 0).getTime();
@@ -11705,11 +11718,158 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       };
     })};
   }
+  // Demais dados do SBAR (cabeçalho, pendências recebidas, censo, B/A/R, e-mails, passagem), lidos pela posição na página.
+  function pdfRows(items){
+    const rows = [];
+    [...new Set(items.map(i => i.p))].sort((a, b) => a - b).forEach(p => {
+      const page = [];
+      items.filter(i => i.p === p).sort((a, b) => a.y - b.y || a.x - b.x).forEach(i => {
+        const row = page.find(r => Math.abs(r.y - i.y) < 2.5);
+        if(row) row.items.push(i); else page.push({p, y:i.y, items:[i]});
+      });
+      page.sort((a, b) => a.y - b.y).forEach(r => { r.items.sort((a, b) => a.x - b.x); rows.push(r); });
+    });
+    return rows;
+  }
+  const rowText = (row, minX=-Infinity, maxX=Infinity) => row.items.filter(i => i.x >= minX && i.x < maxX).map(i => i.s).join(" ").replace(/\s+/g, " ").trim();
+  const CENSUS_ROWS = [
+    [/^Feminina - Coletivo INFECTO/i, "infectologia", "fem"], [/^Feminina - Coletivo CM/i, "clinica", "fem"],
+    [/^Isolamento - TB/i, "infectologia", "tb"], [/^Masculina 1 - Coletivo/i, "clinica", "masc1"],
+    [/^Masculina 1 - Isolamento/i, "clinica", "masc1Isolamento"], [/^Masculina 2 - Coletivo/i, "infectologia", "masc2"],
+    [/^Masculina 2 - PPL/i, "infectologia", "masc2Ppl"], [/^Masculina 3 - Coletivo/i, "infectologia", "masc3"],
+    [/^UTI Cl[ií]nica\/Geral/i, "clinica", "utiGeral"], [/^UTI Coletivo/i, "infectologia", "utiColetivo"],
+    [/^UTI Isolamento/i, "infectologia", "utiIsolamento"]
+  ];
+  function parseSbarDetails(items){
+    const rows = pdfRows(items).filter(r => !/^(Do\s*cumento|Documento) assinado|^por\b|^Certi/i.test(rowText(r)));
+    const find = (re, from=0) => rows.findIndex((r, i) => i >= from && re.test(rowText(r)));
+    const out = {sbar:{richHtml:{}}, census:null, email:null, handoff:{}, signedAt:""};
+    const signed = items.map(i => i.s).join(" ").match(/em (\d{2})\/(\d{2})\/(\d{4}) às (\d{2}):(\d{2})/);
+    if(signed) out.signedAt = `${signed[3]}-${signed[2]}-${signed[1]}T${signed[4]}:${signed[5]}:00-04:00`;
+    // Plantão recebido de (coluna da esquerda) + Pendências recebidas (coluna da direita).
+    const recIdx = find(/^Plantão recebido de/i);
+    const attIdx = find(/^Atenção imediata|^S\b|^Situação/i, recIdx + 1);
+    if(recIdx >= 0){
+      const block = rows.slice(recIdx + 1, attIdx > 0 ? attIdx : recIdx + 30);
+      const colX = (rows[recIdx].items.find(i => /Pendências/i.test(i.s))?.x || 220) - 5;
+      const left = block.map(r => rowText(r, -Infinity, colX)).filter(Boolean);
+      out.sbar.receivedFrom = left[0] || "";
+      out.sbar.receivedFromInfo = left.slice(1).join(" ").replace(/\s+/g, " ").trim();
+      const lines = [], status = {}, notes = {};
+      const STATUS = {"pendente":"pendente", "monitorar":"monitorar", "solucionada":"solucionada"};
+      block.forEach(r => {
+        const text = rowText(r, colX, 500);
+        const tag = rowText(r, 500).toLowerCase();
+        if(!text) return;
+        const note = /^(Solucionado|Conduta):\s*(.*)$/i.exec(text);
+        if(note && lines.length){ notes[lines[lines.length - 1]] = note[2]; return; }
+        lines.push(text);
+        if(STATUS[tag]) status[text] = STATUS[tag];
+      });
+      out.sbar.inheritedPendings = lines.map(line => `• ${line}`).join("\n");
+      out.sbar.inheritedStatus = Object.fromEntries(Object.entries(status).map(([line, value]) => [inheritedKey(`• ${line}`), value]));
+      out.sbar.inheritedNotes = Object.fromEntries(Object.entries(notes).map(([line, value]) => [inheritedKey(`• ${line}`), value]));
+      out.sbar.inheritedManual = Object.fromEntries(Object.keys(status).map(line => [inheritedKey(`• ${line}`), true]));
+      out.sbar.handoffLoaded = true;
+    }
+    // Censo: tabela "Vagas disponíveis" + observações/responsável/data/horário.
+    const vagIdx = find(/^Vagas disponíveis/i);
+    if(vagIdx >= 0){
+      const counts = {infectologia:{}, clinica:{}}, beds = {infectologia:{}, clinica:{}};
+      const obsIdx = find(/^Observações/i, vagIdx);
+      const tableRows = rows.slice(vagIdx + 1, obsIdx > 0 ? obsIdx : vagIdx + 30);
+      // Linhas em que o nome do setor ficou meio linha acima/abaixo dos números: junta pelo y mais próximo.
+      const merged = [];
+      tableRows.forEach(r => {
+        const prev = merged[merged.length - 1];
+        if(prev && Math.abs(prev.y - r.y) < 4 && r.p === prev.p){ prev.items.push(...r.items); prev.items.sort((a, b) => a.x - b.x); }
+        else merged.push({...r, items:[...r.items]});
+      });
+      merged.forEach(r => {
+        const name = rowText(r, -Infinity, 300);
+        const rule = CENSUS_ROWS.find(([re]) => re.test(name));
+        if(!rule) return;
+        const count = rowText(r, 300, 400);
+        const list = rowText(r, 400);
+        counts[rule[1]][rule[2]] = /^\d+$/.test(count) ? count : "";
+        beds[rule[1]][rule[2]] = list && list !== "—" ? list : "";
+      });
+      const obsRows = obsIdx >= 0 ? rows.slice(obsIdx, obsIdx + 6).filter(r => r.y - rows[obsIdx].y < 40 && r.p === rows[obsIdx].p) : [];
+      const right = obsRows.map(r => rowText(r, 420)).join(" ");
+      const left = obsRows.map((r, i) => rowText(r, i === 0 ? 150 : -Infinity, 420)).filter(Boolean).join(" ").trim();
+      const resp = /Responsável:\s*(.*?)(?=\s*Data:|\s*Horário:|$)/i.exec(right);
+      const date = /Data:\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(right);
+      const time = /Horário:\s*(\d{1,2}:\d{2})/i.exec(right);
+      out.census = {
+        infectologia:{masc2:"", masc2Ppl:"", masc3:"", fem:"", tb:"", utiColetivo:"", utiIsolamento:"", ...counts.infectologia},
+        clinica:{masc1:"", masc1Isolamento:"", fem:"", utiGeral:"", ...counts.clinica},
+        availableBeds:normalizeBedCensusAvailableBeds(beds),
+        observations:left.replace(/^Observações\s*/i, ""), performedBy:resp ? resp[1].trim() : "",
+        censusDate:date ? `${date[3]}-${date[2]}-${date[1]}` : "", censusTime:time ? time[1] : "",
+        updatedAt:date && time ? `${date[3]}-${date[2]}-${date[1]}T${time[1]}:00-04:00` : null
+      };
+    }
+    // B: ocorrências (coluna esquerda) e ausência de profissionais (direita).
+    const bIdx = find(/^Registro de ocorrências/i);
+    if(bIdx >= 0){
+      const colX = (rows[bIdx].items.find(i => /Ausência/i.test(i.s))?.x || 320) - 5;
+      const block = [];
+      for(let i = bIdx + 1; i < rows.length && !/^(A\s+)?Avaliação$|^Avaliação\s+A$|^Status operacional:|^Recomendações/i.test(rowText(rows[i])); i++) block.push(rows[i]);
+      out.sbar.background = block.map(r => rowText(r, -Infinity, colX)).filter(Boolean).join(" ").trim();
+      out.sbar.professionalAbsence = block.map(r => rowText(r, colX)).filter(Boolean).join(" ").trim();
+    }
+    // A: status operacional, rotatividade e avaliação.
+    const aIdx = find(/^Status operacional:/i);
+    if(aIdx >= 0){
+      const t = rowText(rows[aIdx]);
+      out.sbar.operationalStatus = (/Status operacional:\s*(.*?)(?=\s*Rotatividade:|$)/i.exec(t) || [])[1]?.trim() || "";
+      out.sbar.turnover = (/Rotatividade:\s*(.*)$/i.exec(t) || [])[1]?.trim() || "";
+      const block = [];
+      for(let i = aIdx + 1; i < rows.length && !/^(R\b|Recomendações)/.test(rowText(rows[i])) && !/Recomendações para o próximo/i.test(rowText(rows[i])); i++) block.push(rowText(rows[i]));
+      out.sbar.assessment = block.filter(Boolean).join(" ").trim();
+    }
+    // R: relatório do plantão (texto livre).
+    const relIdx = find(/^Relatório do plantão:/i);
+    if(relIdx >= 0){
+      const block = [];
+      for(let i = relIdx + 1; i < rows.length && !/RELATÓRIO DETALHADO|Resumo do plantão/i.test(rowText(rows[i])); i++) block.push(rowText(rows[i]));
+      const text = block.filter(Boolean).join(" ").trim();
+      out.sbar.recommendation = /^Sem relatório adicional registrado\.?$/i.test(text) ? "" : text;
+    }
+    // Produtividade de e-mails.
+    const emIdx = find(/^Recebidos\b.*Cientes.*Respondidos/i);
+    if(emIdx >= 0){
+      const nums = (rowText(rows[emIdx + 1] || {items:[]}).match(/\d+/g) || []).map(Number);
+      if(nums.length >= 3) out.email = {received:nums[0], acknowledged:nums[1], responded:nums[2], read:0, pending:Math.max(0, nums[0] - nums[1] - nums[2]), overdue:0, averageResponseMinutes:null, capturedAt:out.signedAt || new Date().toISOString(), recoveredFromSbar:true};
+    }
+    // Passagem do plantão para: NOME em DD/MM/AAAA às HH:MM
+    const passIdx = find(/^Passagem do plantão para:/i);
+    if(passIdx >= 0){
+      const m = /Passagem do plantão para:\s*(.*?)\s+em\s+(\d{2})\/(\d{2})\/(\d{4})\s+às\s+(\d{1,2}:\d{2})/i.exec(rowText(rows[passIdx]));
+      if(m){ out.sbar.receivedBy = m[1]; out.sbar.receivedDate = `${m[4]}-${m[3]}-${m[2]}`; out.sbar.receivedTime = m[5]; }
+    }
+    return out;
+  }
+  // Cópias deste navegador guardadas antes de carregar a nuvem (para recuperar a caixa de entrada de um plantão).
+  function localSnapshots(){
+    try{ return JSON.parse(localStorage.getItem(LOCAL_SNAPSHOTS_KEY()) || "[]"); }catch{ return []; }
+  }
+  function inboxForWindow(start, end){
+    const candidates = [state, ...localSnapshots().map(s => s.state)].filter(Boolean);
+    for(const st of candidates){
+      const items = st?.inboxMail?.items || {};
+      const inWindow = Object.values(items).filter(item => { const t = new Date(item.receivedAt || item.readAt || item.respondedAt || item.acknowledgedAt || 0).getTime(); return t >= start && t <= end; });
+      if(inWindow.length) return JSON.parse(JSON.stringify(st.inboxMail));
+    }
+    return null;
+  }
   let sbarImportResult = null;
-  function sbarImportTarget(date){
-    if(state.shift?.date === date) return {kind:"current", shift:state.shift};
-    const item = (state.history || []).slice().reverse().find(h => h?.shift?.date === date);
-    return item ? {kind:"history", shift:item.shift, item} : null;
+  const shiftTypeKey = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  function sbarImportTarget(date, type=""){
+    const same = shift => shift?.date === date && (!type || shiftTypeKey(shift.type) === shiftTypeKey(type));
+    if(same(state.shift)) return {kind:"current", shift:state.shift};
+    const item = (state.history || []).slice().reverse().find(h => same(h?.shift));
+    return item ? {kind:"history", shift:item.shift, item} : {kind:"new", shift:{date, type}};
   }
   const recordKey = r => `${String(r.patient || "").trim().toUpperCase()}|${r.requestTime || ""}|${r.module}`;
   function renderSbarImport(){
@@ -11717,14 +11877,15 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!box) return;
     if(!sbarImportResult){ box.innerHTML = ""; return; }
     const {info, records} = sbarImportResult;
-    const target = sbarImportTarget(info.date);
+    const target = sbarImportTarget(info.date, info.type);
     const existing = new Set([...(target?.kind === "current" ? state.records || [] : []), ...((state.history || []).filter(h => h?.shift?.id && h.shift.id === target?.shift?.id).flatMap(h => h.records || []))].map(recordKey));
     const fresh = records.filter(r => !existing.has(recordKey(r)));
     const label = {yellow:"Pendência", transfer:"Transferência", blue:"Avaliação/Exame", green:"Autorização", red:"Negativa"};
     box.innerHTML = `<p class="sbar-import-summary">Plantão do PDF: <strong>${escapeHtml(formatDate(info.date) || "data não encontrada")}</strong>${info.type ? ` · ${escapeHtml(info.type)}` : ""} · ${records.length} registros lidos · <strong>${fresh.length} para recuperar</strong>${records.length - fresh.length ? ` (${records.length - fresh.length} já estão no SCIR)` : ""}.</p>
-      ${target ? `<p class="note">Destino: plantão de ${escapeHtml(formatDate(target.shift.date))} — ${escapeHtml(target.shift.type || "")} (${target.shift.status === "ENCERRADO" ? "encerrado" : "em andamento"}).</p>` : `<p class="nir-scale-warn">Não encontrei no SCIR um plantão em ${escapeHtml(formatDate(info.date) || "-")}. Os registros não podem ser recuperados sem esse plantão.</p>`}
+      ${target.kind === "new" ? `<p class="note">Este plantão (${escapeHtml(formatDate(info.date))} — ${escapeHtml(info.type || "")}) não está no SCIR: ele será recriado no Histórico de plantões, encerrado, com tudo o que o PDF tem.</p>` : `<p class="note">Destino: plantão de ${escapeHtml(formatDate(target.shift.date))} — ${escapeHtml(target.shift.type || "")} (${target.shift.status === "ENCERRADO" ? "encerrado" : "em andamento"}).</p>`}
+      ${(() => { const d = sbarImportResult.details || {}; const parts = []; if(d.census) parts.push(`censo de ${escapeHtml(formatDate(d.census.censusDate) || "-")} ${escapeHtml(d.census.censusTime || "")}${d.census.performedBy ? ` (${escapeHtml(d.census.performedBy)})` : ""}`); if(d.sbar?.operationalStatus || d.sbar?.assessment || d.sbar?.background) parts.push("situação, contexto e avaliação do SBAR"); if(d.sbar?.inheritedPendings) parts.push(`plantão recebido de ${escapeHtml(d.sbar.receivedFrom || "-")} com ${d.sbar.inheritedPendings.split("\n").length} pendências recebidas`); if(d.sbar?.receivedBy) parts.push(`passagem para ${escapeHtml(d.sbar.receivedBy)} às ${escapeHtml(d.sbar.receivedTime || "")}`); if(d.email) parts.push(`e-mails: ${d.email.received} recebidos, ${d.email.acknowledged} cientes, ${d.email.responded} respondidos`); return parts.length ? `<p class="note"><strong>Também será recuperado:</strong> ${parts.join(" · ")}.</p>` : ""; })()}
       <div class="table-wrap"><table class="records-table"><thead><tr><th>Hora</th><th>Tipo</th><th>Paciente</th><th>Origem</th><th>Status</th></tr></thead><tbody>${records.map(r => `<tr class="${existing.has(recordKey(r)) ? "muted" : ""}"><td>${escapeHtml(r.requestTime)}</td><td>${label[r.module]}</td><td>${escapeHtml(r.patient)}</td><td>${escapeHtml(r.origin)}</td><td>${escapeHtml(r.module === "red" ? `Negado. ${r.denialReasons.length ? denialReasonText(r) : r.status}` : r.status).slice(0, 140)}</td></tr>`).join("")}</tbody></table></div>
-      <div class="actions">${target && fresh.length ? `<button class="btn btn-primary" type="button" id="sbarImportConfirm">Recuperar ${fresh.length} ${fresh.length === 1 ? "registro" : "registros"}</button>` : ""}<button class="btn btn-secondary" type="button" id="sbarImportCancel">Cancelar</button></div>`;
+      <div class="actions">${fresh.length || target.kind === "new" || sbarImportResult.details?.census ? `<button class="btn btn-primary" type="button" id="sbarImportConfirm">${target.kind === "new" ? "Recriar o plantão completo" : `Recuperar ${fresh.length} ${fresh.length === 1 ? "registro" : "registros"} e os demais dados`}</button>` : ""}<button class="btn btn-secondary" type="button" id="sbarImportCancel">Cancelar</button></div>`;
   }
   $("sbarImportFile")?.addEventListener("change", async event => {
     const file = event.target.files?.[0];
@@ -11734,8 +11895,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const status = $("sbarImportStatus");
     if(status) status.textContent = `Lendo ${file.name}…`;
     try{
-      const result = parseSbarRecords(pdfLines(await readPdfItems(file)));
-      if(!result.records.length) throw new Error("Não encontrei registros neste PDF. Confira se é o Relatório SBAR do SCIR (com o relatório detalhado do plantão).");
+      const items = await readPdfItems(file);
+      const result = parseSbarRecords(pdfLines(items));
+      result.details = parseSbarDetails(items);
+      if(!result.records.length && !result.details.census) throw new Error("Não encontrei registros neste PDF. Confira se é o Relatório SBAR do SCIR (com o relatório detalhado do plantão).");
       sbarImportResult = result;
       if(status) status.textContent = "";
       renderSbarImport();
@@ -11748,22 +11911,53 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   document.addEventListener("click", event => {
     if(event.target.closest("#sbarImportCancel")){ sbarImportResult = null; renderSbarImport(); return; }
     if(!event.target.closest("#sbarImportConfirm") || !sbarImportResult) return;
-    const {info, records} = sbarImportResult;
-    const target = sbarImportTarget(info.date);
-    if(!target) return;
-    if(!confirm(`Recuperar os registros no plantão de ${formatDate(target.shift.date)}?`)) return;
-    const inCurrent = target.kind === "current";
-    const historyItems = (state.history || []).filter(h => h?.shift?.id && h.shift.id === target.shift.id);
-    const existing = new Set([...(inCurrent ? state.records || [] : []), ...historyItems.flatMap(h => h.records || [])].map(recordKey));
-    const fresh = records.filter(r => !existing.has(recordKey(r)));
-    if(inCurrent) state.records = [...(state.records || []), ...fresh];
-    historyItems.forEach(h => { h.records = [...(h.records || []), ...fresh.map(r => ({...r}))]; });
-    if(!inCurrent && !historyItems.length && target.item) target.item.records = [...(target.item.records || []), ...fresh];
+    const {info, records, details={}} = sbarImportResult;
+    const target = sbarImportTarget(info.date, info.type);
+    if(!confirm(target.kind === "new" ? `Recriar no histórico o plantão de ${formatDate(info.date)} (${info.type}) com os dados do PDF?` : `Recuperar os dados no plantão de ${formatDate(target.shift.date)}?`)) return;
+    const startTime = (/(\d{1,2})h(\d{2})?/.exec(info.type || "") || []);
+    const startedAt = startTime[1] ? `${info.date}T${String(startTime[1]).padStart(2, "0")}:${startTime[2] || "00"}:00-04:00` : `${info.date}T00:00:00-04:00`;
+    const endedAt = details.signedAt || new Date().toISOString();
+    const sbarFields = {operationalStatus:"", turnover:"", vacancies:"", background:"", professionalAbsence:"", assessment:"", recommendation:"", richHtml:{}, vacanciesFromCensus:Boolean(details.census), ...(details.sbar || {})};
+    let restored = 0;
+    if(target.kind === "new"){
+      const id = crypto.randomUUID ? crypto.randomUUID() : `shift-${Date.now()}`;
+      const shift = {id, date:info.date, type:info.type, professional:info.professional || state.shift?.professional || profileProfessionalText(), status:"ENCERRADO", startedAt, endedAt, recoveredFromSbar:true};
+      const inbox = inboxForWindow(new Date(startedAt).getTime(), new Date(endedAt).getTime() + 3600000);
+      state.history = Array.isArray(state.history) ? state.history : [];
+      state.history.push({
+        id, shift, records:records.map(r => ({...r})), sbar:sbarFields,
+        sbarSnapshot:{schemaVersion:1, generatedAt:endedAt, vacanciesFromCensus:Boolean(details.census), bedCensus:details.census ? JSON.parse(JSON.stringify(details.census)) : {}},
+        emailSummary:details.email || null, censusUpdates:details.census ? [{id:`census-recovered-${id}`, ...JSON.parse(JSON.stringify(details.census))}] : [],
+        inboxMail:inbox, archivedAt:new Date().toISOString(), recoveredFromSbar:true
+      });
+      restored = records.length;
+    }else{
+      const inCurrent = target.kind === "current";
+      const historyItems = (state.history || []).filter(h => h?.shift?.id && h.shift.id === target.shift.id);
+      const existing = new Set([...(inCurrent ? state.records || [] : []), ...historyItems.flatMap(h => h.records || [])].map(recordKey));
+      const fresh = records.filter(r => !existing.has(recordKey(r)));
+      restored = fresh.length;
+      const fill = sbar => { Object.entries(sbarFields).forEach(([key, value]) => { const empty = sbar[key] === undefined || sbar[key] === "" || (typeof sbar[key] === "object" && sbar[key] && !Object.keys(sbar[key]).length); if(empty) sbar[key] = value; }); return sbar; };
+      if(inCurrent){
+        state.records = [...(state.records || []), ...fresh];
+        state.sbar = fill(state.sbar || {});
+        if(details.census && (!state.bedCensus?.censusDate || state.bedCensus.censusDate < details.census.censusDate)) state.bedCensus = JSON.parse(JSON.stringify(details.census));
+      }
+      historyItems.forEach(h => {
+        h.records = [...(h.records || []), ...fresh.map(r => ({...r}))];
+        h.sbar = fill(h.sbar || {});
+        if(details.census){ h.sbarSnapshot = {...(h.sbarSnapshot || {schemaVersion:1}), vacanciesFromCensus:true, bedCensus:JSON.parse(JSON.stringify(details.census))}; }
+        if(details.email && !(h.emailSummary?.received)) h.emailSummary = details.email;
+      });
+      if(!inCurrent && !historyItems.length && target.item) target.item.records = [...(target.item.records || []), ...fresh];
+    }
     saveState();
     sbarImportResult = null;
     renderSbarImport();
-    if($("sbarImportStatus")) $("sbarImportStatus").textContent = `${fresh.length} ${fresh.length === 1 ? "registro recuperado" : "registros recuperados"} no plantão de ${formatDate(target.shift.date)}.`;
-    toast("Registros recuperados.");
+    if($("sbarImportStatus")) $("sbarImportStatus").textContent = target.kind === "new"
+      ? `Plantão de ${formatDate(info.date)} (${info.type}) recriado no histórico com ${restored} registros, censo, SBAR, pendências recebidas, passagem e e-mails.`
+      : `${restored} ${restored === 1 ? "registro recuperado" : "registros recuperados"} e demais dados completados no plantão de ${formatDate(target.shift.date)}.`;
+    toast("Plantão recuperado.");
   });
 
   // ───── Trocar a própria senha (Configurações) ─────
