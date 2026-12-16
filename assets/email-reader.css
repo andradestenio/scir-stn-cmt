@@ -133,3 +133,24 @@
 .group-thread footer textarea{resize:none;font:inherit;font-size:14px;border-radius:10px;padding:8px 12px}
 .group-thread footer .btn{align-self:end;height:40px;margin:0}
 .group-thread .group-reply-status{margin:0;padding:0 14px 8px;background:#f0f2f5}
+/* Lista de conversas (grupos e contatos) */
+.group-demands-groups{display:block}
+.wa-list{display:grid;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff}
+.wa-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid #eef2f7}
+.wa-row:first-child{border-top:0}
+.wa-row.active{background:#f3f8ff}
+.wa-dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1}
+.wa-row.pendente .wa-dot{background:#f59e0b;box-shadow:0 0 0 3px #fef3c7}
+.wa-row.ciente .wa-dot{background:#3b82f6}
+.wa-row.respondida .wa-dot{background:#14b8a6}
+.wa-row.resolvida .wa-dot{background:#22c55e}
+.wa-row-main{display:grid;gap:2px;min-width:0;padding:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.wa-row-main strong{color:#0f2747;font-size:14px}
+.wa-row-main small{color:#64748b;font-size:12px}
+.wa-row-main small b{color:#166534}
+.wa-row-main em{color:#475569;font-size:12.5px;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-demand-status.none{background:#f1f5f9;color:#94a3b8}
+.wa-row-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.wa-row-actions .btn{height:30px;min-height:0;margin:0;padding:0 10px;font-size:12px}
+.wa-row-actions .btn.btn-secondary[aria-pressed="true"]{background:#0f2747!important;color:#fff!important;border-color:#0f2747!important}
+@media(max-width:900px){.wa-row{grid-template-columns:auto minmax(0,1fr) auto}.wa-row-actions{grid-column:1/-1;justify-content:flex-start}}

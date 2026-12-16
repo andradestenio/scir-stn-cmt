@@ -11818,6 +11818,31 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!win) return [];
     return (groupData.messages || []).filter(m => { const t = messageTime(m); return t >= win.start && t <= win.end; }).sort((a, b) => messageTime(b) - messageTime(a));
   }
+  // Status por conversa (grupo/contato) e não lidas já vistas no celular.
+  function groupConversationState(name){
+    return state.groupDemands?.shiftId === state.shift?.id ? state.groupDemands.groups?.[name] || null : null;
+  }
+  function effectiveUnread(info){
+    const unread = Number(info?.unread) || 0;
+    const names = waGroupNames();
+    const name = names.find(n => { const a = String(n).toLowerCase(), b = String(info?.name || "").toLowerCase(); return a === b || b.startsWith(a) || a.startsWith(b); }) || info?.name;
+    const saved = groupConversationState(name);
+    return saved && saved.status !== "pendente" ? Math.max(0, unread - (Number(saved.ackUnread) || 0)) : unread;
+  }
+  function setConversationStatus(name, status){
+    const box = groupDemandBox();
+    if(!box) return;
+    const info = (groupData.groups || []).find(g => { const a = String(name).toLowerCase(), b = String(g.name).toLowerCase(); return a === b || b.startsWith(a) || a.startsWith(b); });
+    box.groups = {...(box.groups || {}), [name]:{status, at:new Date().toISOString(), by:authenticatedUsername, ackUnread:status === "pendente" ? 0 : Number(info?.unread) || 0}};
+    const k = String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+    if(status !== "pendente"){
+      shiftGroupMessages().filter(m => !m.outgoing && String(m.group).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase().startsWith(k))
+        .filter(m => groupStatusOf(m) === "pendente" || (status === "resolvida" && ["ciente", "respondida"].includes(groupStatusOf(m))))
+        .forEach(m => { box.items[m.id] = {status, at:new Date().toISOString(), by:authenticatedUsername}; });
+    }
+    saveState();
+    renderGroupDemands();
+  }
   const groupStatusOf = m => m.outgoing ? "ciente" : (state.groupDemands?.shiftId === state.shift?.id ? state.groupDemands.items?.[m.id]?.status : "") || "pendente";
   function renderGroupDemands(){
     const list = $("groupDemandsList");
@@ -11827,7 +11852,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const counts = {pendente:0, ciente:0, respondida:0, resolvida:0};
     all.forEach(m => counts[groupStatusOf(m)]++);
     const badge = $("navGroupBadge");
-    const unreadTotal = (groupData.groups || []).reduce((n, g) => n + (Number(g.unread) || 0), 0);
+    const unreadTotal = (groupData.groups || []).reduce((n, g) => n + effectiveUnread(g), 0);
     const badgeCount = counts.pendente + unreadTotal;
     if(badge){ badge.textContent = badgeCount > 99 ? "99+" : String(badgeCount); badge.hidden = !badgeCount || !state.shift || isShiftClosed(); badge.title = `${counts.pendente} pendente(s) no SCIR${unreadTotal ? ` · ${unreadTotal} não lida(s) no WhatsApp` : ""}`; }
     if(status){
@@ -11840,12 +11865,28 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
     const names = waGroupNames();
     const key = t => { const raw = String(t || ""); const d = raw.replace(/\D/g, ""); return !/\p{L}/u.test(raw) && d.length >= 8 ? `tel:${d.slice(-8)}` : raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase(); };
-    $("groupDemandsGroups").innerHTML = names.map(name => {
+    // Lista de conversas: status por conversa, marcável sem abrir (quando já foi vista no celular/WhatsApp Web).
+    const rows = names.map(name => {
       const info = (groupData.groups || []).find(g => key(g.name) === key(name) || key(g.name).startsWith(key(name)));
-      const captured = all.filter(m => key(m.group) === key(info?.name || name)).length;
-      const pending = all.filter(m => key(m.group) === key(info?.name || name) && groupStatusOf(m) === "pendente").length;
-      return `<div class="group-chip${groupFilter.group === name ? " active" : ""}${info?.unread ? " has-unread" : ""}"><button type="button" class="group-chip-main" data-group-filter="${escapeHtml(name)}" title="${escapeHtml(info?.preview || "Mostrar só este grupo")}"><strong>${escapeHtml(name)}</strong><small>${info?.unread ? `${info.unread} não lida${info.unread > 1 ? "s" : ""} no WhatsApp · ` : ""}${pending} pendente${pending === 1 ? "" : "s"} · ${captured} no plantão</small>${info?.preview && info?.unread ? `<em>${escapeHtml(info.preview.slice(0, 90))}</em>` : ""}</button><button type="button" class="group-chip-open" data-group-open="${escapeHtml(info?.name || name)}" title="Abrir esta conversa no WhatsApp Web e trazer as mensagens">Abrir conversa</button></div>`;
-    }).join("");
+      const real = info?.name || name;
+      const mine = all.filter(m => key(m.group) === key(real) || key(m.group).startsWith(key(name)));
+      const pending = mine.filter(m => !m.outgoing && groupStatusOf(m) === "pendente").length;
+      const unread = info ? effectiveUnread(info) : 0;
+      const saved = groupConversationState(name);
+      const st = pending || unread ? "pendente" : saved?.status || (mine.some(m => !m.outgoing) ? (mine.filter(m => !m.outgoing).every(m => groupStatusOf(m) === "resolvida") ? "resolvida" : "ciente") : "");
+      const last = mine[0];
+      return {name, real, info, mine, pending, unread, st, last};
+    }).sort((a, b) => (b.st === "pendente") - (a.st === "pendente") || b.unread - a.unread || (b.last ? messageTime(b.last) : 0) - (a.last ? messageTime(a.last) : 0));
+    $("groupDemandsGroups").innerHTML = `<div class="wa-list">${rows.map(r => `<div class="wa-row ${r.st || "none"}${groupFilter.group === r.name ? " active" : ""}" data-wa-conv="${escapeHtml(r.name)}">
+        <span class="wa-dot" aria-hidden="true"></span>
+        <button type="button" class="wa-row-main" data-group-filter="${escapeHtml(r.name)}" title="Mostrar só as mensagens desta conversa">
+          <strong>${escapeHtml(r.name)}</strong>
+          <small>${r.unread ? `<b>${r.unread} não lida${r.unread > 1 ? "s" : ""}</b> · ` : ""}${r.pending} pendente${r.pending === 1 ? "" : "s"} · ${r.mine.length} no plantão${r.last ? ` · última ${escapeHtml(r.last.time)}` : ""}</small>
+          ${(r.info?.preview && r.unread) || r.last ? `<em>${escapeHtml((r.unread && r.info?.preview) ? r.info.preview : `${r.last.outgoing ? "Você" : r.last.sender}: ${r.last.text}`).slice(0, 120)}</em>` : ""}
+        </button>
+        <span class="group-demand-status ${r.st || "none"}">${r.st ? GROUP_STATUS[r.st] : "Sem demandas"}</span>
+        <span class="wa-row-actions">${isShiftClosed() ? "" : `<button type="button" class="btn btn-secondary" data-conv-set="ciente"${r.st === "ciente" ? ' aria-pressed="true"' : ""}>Ciente</button><button type="button" class="btn btn-secondary" data-conv-set="resolvida"${r.st === "resolvida" ? ' aria-pressed="true"' : ""}>Resolvida</button><button type="button" class="btn btn-secondary" data-conv-set="pendente"${r.st === "pendente" ? ' aria-pressed="true"' : ""}>Pendente</button>`}<button type="button" class="btn btn-secondary" data-group-open="${escapeHtml(r.real)}">Abrir conversa</button></span>
+      </div>`).join("")}</div>`;
     $("groupDemandsFilters").innerHTML = Object.entries(GROUP_STATUS).map(([value, label]) => `<button type="button" class="group-status-chip ${value}${groupFilter.status === value ? " active" : ""}" data-group-status-filter="${value}">${label} <b>${counts[value]}</b></button>`).join("") + (groupFilter.status || groupFilter.group ? `<button type="button" class="group-status-chip clear" data-group-clear>Limpar filtro</button>` : "");
     const shown = all.filter(m => (!groupFilter.status || groupStatusOf(m) === groupFilter.status) && (!groupFilter.group || key(m.group).startsWith(key(groupFilter.group)) || key(groupFilter.group).startsWith(key(m.group))));
     list.innerHTML = shown.length ? shown.map(m => {
@@ -12012,6 +12053,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const result = await bridge.send("WA_FETCH", {});
       const previousGroups = groupData.groups || [];
       groupData = {...result, ok:true, error:""};
+      // Se as não lidas baixaram (lidas no celular), o "já visto" acompanha; novas mensagens voltam a contar.
+      const box = state.groupDemands?.shiftId === state.shift?.id ? state.groupDemands : null;
+      if(box?.groups) Object.entries(box.groups).forEach(([name, saved]) => {
+        const info = (groupData.groups || []).find(g => { const a = name.toLowerCase(), b = String(g.name).toLowerCase(); return a === b || b.startsWith(a) || a.startsWith(b); });
+        if(info && Number(info.unread || 0) < Number(saved.ackUnread || 0)) saved.ackUnread = Number(info.unread || 0);
+      });
       alertGroupNews(previousGroups);
     }catch(error){
       groupData = {...groupData, ok:false, error:/não detectado|1\.1/.test(error.message) ? "Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o SCIR." : /demorou demais/.test(error.message || "") ? "O conector não respondeu. Confira em chrome://extensions se o conector 1.8.0 está ativo e recarregue esta página." : (error.message || "Não foi possível ler os grupos.")};
@@ -12025,6 +12072,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const sf = event.target.closest("[data-group-status-filter]");
     if(sf){ groupFilter.status = groupFilter.status === sf.dataset.groupStatusFilter ? "" : sf.dataset.groupStatusFilter; renderGroupDemands(); return; }
     if(event.target.closest("[data-group-clear]")){ groupFilter = {status:"", group:""}; renderGroupDemands(); return; }
+    const convSet = event.target.closest("[data-conv-set]");
+    if(convSet){ if(viewingUser) return; setConversationStatus(convSet.closest("[data-wa-conv]").dataset.waConv, convSet.dataset.convSet); toast(`${convSet.closest("[data-wa-conv]").dataset.waConv}: ${GROUP_STATUS[convSet.dataset.convSet].toLowerCase()}.`); return; }
     const replyBtn = event.target.closest("[data-group-reply]");
     if(replyBtn){ const id = replyBtn.closest("[data-group-msg]")?.dataset.groupMsg; groupReplyOpen = groupReplyOpen === id ? "" : id; renderGroupDemands(); document.querySelector(`[data-group-msg="${CSS.escape(groupReplyOpen)}"] [data-group-reply-text]`)?.focus(); return; }
     if(event.target.closest("[data-group-reply-cancel]")){ groupReplyOpen = ""; renderGroupDemands(); return; }
