@@ -5,6 +5,12 @@
 // quando o plantonista pede no SCIR (botões "Abrir conversa" e "Enviar").
 (() => {
   const norm = text => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+  // Depois que o conector é atualizado/recarregado, esta aba antiga perde a ligação com ele:
+  // aí o script para em silêncio (sem gerar erros) até a aba ser recarregada.
+  let stopped = false;
+  const alive = () => { try{ return !stopped && Boolean(chrome.runtime && chrome.runtime.id); }catch{ return false; } };
+  const observers = [];
+  function stopAll(){ stopped = true; observers.forEach(o => { try{ typeof o === "number" ? clearInterval(o) : o.disconnect(); }catch{} }); }
   let monitored = [];
   let monitoredRaw = [];
   let lastSent = "";
@@ -65,26 +71,32 @@
   }
 
   function scan(){
+    if(!alive()){ stopAll(); return; }
     if(!monitoredRaw.length) return;
+    try{ scanNow(); }catch(error){ /* página do WhatsApp mudou durante a leitura: tenta de novo na próxima */ }
+  }
+  function scanNow(){
     const payload = {groups:chatList(), chat:openChat(), at:new Date().toISOString(), locked:isLocked(), ready:Boolean(document.querySelector("#pane-side"))};
     const key = JSON.stringify([payload.groups, payload.chat?.name, payload.chat?.messages?.map(m => m.id)]);
     if(key === lastSent) return;
     lastSent = key;
-    chrome.runtime.sendMessage({source:"scir-whatsapp", type:"WA_CAPTURE", payload}, () => void chrome.runtime.lastError);
+    try{ chrome.runtime.sendMessage({source:"scir-whatsapp", type:"WA_CAPTURE", payload}, () => void chrome.runtime.lastError); }catch{ stopAll(); }
   }
 
   function loadConfig(){
-    chrome.storage.local.get(["waMonitoredGroups"], data => {
+    if(!alive()){ stopAll(); return; }
+    try{ chrome.storage.local.get(["waMonitoredGroups"], data => {
       monitoredRaw = (Array.isArray(data.waMonitoredGroups) ? data.waMonitoredGroups : []).filter(Boolean);
       monitored = monitoredRaw.map(norm).filter(Boolean);
       lastSent = "";
       scan();
-    });
+    }); }catch{ stopAll(); }
   }
-  chrome.storage.onChanged.addListener(changes => { if(changes.waMonitoredGroups) loadConfig(); });
+  try{ chrome.storage.onChanged.addListener(changes => { if(changes.waMonitoredGroups) loadConfig(); }); }catch{}
   let timer = null;
-  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 1500); }).observe(document.documentElement, {childList:true, subtree:true, characterData:true});
-  setInterval(scan, 15000);
+  const mo = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 1500); });
+  mo.observe(document.documentElement, {childList:true, subtree:true, characterData:true});
+  observers.push(mo, setInterval(scan, 15000));
   loadConfig();
 
   // ───── Ações pedidas pelo SCIR (sempre por um clique do plantonista no SCIR) ─────

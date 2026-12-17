@@ -2,7 +2,7 @@
 if(globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__) return;
 globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__ = true;
 
-const CONNECTOR_VERSION = "1.3.0";
+const CONNECTOR_VERSION = "1.8.2";
 let scanRunning = false;
 
 function cleanText(value){
@@ -161,7 +161,7 @@ function waitForClinicResult(expectedLabel,triggerSearch,timeoutMs=18000){
 }
 
 function notify(message){
-  chrome.runtime.sendMessage({source:"hospub-content",version:CONNECTOR_VERSION,...message},() => void chrome.runtime.lastError);
+  try{ chrome.runtime.sendMessage({source:"hospub-content",version:CONNECTOR_VERSION,...message},() => void chrome.runtime.lastError); }catch{ /* conector recarregado */ }
 }
 
 function ensureWidget(){

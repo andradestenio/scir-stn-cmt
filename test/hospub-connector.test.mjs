@@ -35,7 +35,7 @@ test("conector ativa a leitura na aba e no quadro interno corretos",() => {
   const manifest = JSON.parse(fs.readFileSync(new URL("conector-hospub/manifest.json",root),"utf8"));
   const background = fs.readFileSync(new URL("conector-hospub/background.js",root),"utf8");
   const hospub = fs.readFileSync(new URL("conector-hospub/content-hospub.js",root),"utf8");
-  assert.equal(manifest.version,"1.8.1");
+  assert.equal(manifest.version,"1.8.2");
   assert.match(background,/allFrames:true/);
   assert.match(background,/files:\["content-hospub\.js"\]/);
   assert.match(background,/\{frameId:target\.frameId\}/);

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SCIR — Conector Hospub, E-mail e WhatsApp",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "Atualiza a ocupação do SCIR com o Visual Hospub, lê e responde os e-mails do NIR pelo webmail, avisa quando chega e-mail e lê e responde, a pedido do plantonista, os grupos de trabalho do WhatsApp Web.",
   "permissions": [
     "tabs",

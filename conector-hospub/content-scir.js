@@ -1,6 +1,6 @@
 const APP_SOURCE = "scir-hospub-app-v1";
 const CONNECTOR_SOURCE = "scir-hospub-connector-v1";
-const CONNECTOR_VERSION = "1.8.1";
+const CONNECTOR_VERSION = "1.8.2";
 
 function sendToPage(message){
   window.postMessage({source:CONNECTOR_SOURCE,version:CONNECTOR_VERSION,...message},window.location.origin);
@@ -12,22 +12,29 @@ window.addEventListener("message",event => {
   const message = event.data;
   if(!message || message.source !== APP_SOURCE || !["EMAIL_LIST","EMAIL_RAW","EMAIL_SEND","WHATSAPP_CONFIG","WHATSAPP_DISABLE","WA_FETCH","WA_CONFIG","WA_OPEN","WA_SEND"].includes(message.type)) return;
   const requestId = String(message.requestId || "");
-  chrome.runtime.sendMessage({source:"scir-content",type:message.type,payload:message.payload || {}},response => {
-    const failure = chrome.runtime.lastError;
-    sendToPage({type:"EMAIL_RESPONSE",requestId,
-      ...(failure ? {ok:false,code:"extension",error:"Recarregue o conector em chrome://extensions e tente novamente."} : response || {ok:false,error:"Sem resposta do conector."})});
-  });
+  try{
+    chrome.runtime.sendMessage({source:"scir-content",type:message.type,payload:message.payload || {}},response => {
+      const failure = chrome.runtime.lastError;
+      sendToPage({type:"EMAIL_RESPONSE",requestId,
+        ...(failure ? {ok:false,code:"extension",error:"Recarregue o conector em chrome://extensions e tente novamente."} : response || {ok:false,error:"Sem resposta do conector."})});
+    });
+  }catch{
+    // Conector atualizado/recarregado depois que esta página abriu.
+    sendToPage({type:"EMAIL_RESPONSE",requestId,ok:false,code:"extension",error:"O conector do Chrome foi atualizado: recarregue esta página (F5)."});
+  }
 });
 
 window.addEventListener("message",event => {
   if(event.source !== window || event.origin !== window.location.origin) return;
   const message = event.data;
   if(!message || message.source !== APP_SOURCE || message.type !== "HOSPUB_SCAN_REQUEST") return;
-  chrome.runtime.sendMessage({
-    source:"scir-content",
-    type:"HOSPUB_SCAN_REQUEST",
-    requestId:String(message.requestId || "")
-  },() => void chrome.runtime.lastError);
+  try{
+    chrome.runtime.sendMessage({
+      source:"scir-content",
+      type:"HOSPUB_SCAN_REQUEST",
+      requestId:String(message.requestId || "")
+    },() => void chrome.runtime.lastError);
+  }catch{ /* conector recarregado: a página precisa de F5 */ }
 });
 
 chrome.runtime.onMessage.addListener(message => {
