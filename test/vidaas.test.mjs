@@ -216,5 +216,5 @@ test("PDF assinado esconde o bloco do plantonista (fica só o rodapé da assinat
 test("rodapé da assinatura traz Médico e CRM logo após o nome", async () => {
   const {signatureFooterHtml} = await import("../lib/pdf-render.js");
   const footer = signatureFooterHtml({signerName:"STENIO ANDRADE", crm:"Médico, CRM/RO 6.115", cpfMasked:"***.456.789-**", signedAt:"2026-12-20T19:00:00Z"});
-  assert.match(footer, /STENIO ANDRADE, Médico, CRM\/RO 6\.115 &middot; CPF/);
+  assert.match(footer, /STENIO ANDRADE &middot; Médico &middot; CRM\/RO 6\.115 &middot; CPF/);
 });
