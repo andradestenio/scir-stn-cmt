@@ -11518,7 +11518,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
 
   // ───── Passagem de plantão: itens em aberto, alertas e situação (calculados dos registros) ─────
-  const SBAR_ALERT_MINUTES = 120;
+  const SBAR_ALERT_MINUTES = 60;
 
   function sbarReferenceTime(reportState, generatedAt){
     const generated = new Date(generatedAt || Date.now()).getTime();
@@ -11655,7 +11655,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarAttentionMarkup(alerts){
     if(!alerts.length){
       return `<div class="sbar-attention-box calm"><div class="sbar-attention-title">${sbarIcon("check","sm")}<span>Atenção imediata</span></div>
-        <div class="sbar-attention-empty">Nada crítico: nenhuma pendência ou transferência parada há mais de 2 h e nenhum e-mail sem resposta.</div></div>`;
+        <div class="sbar-attention-empty">Nada crítico: nenhuma pendência ou transferência parada há mais de 1 h e nenhum e-mail sem resposta.</div></div>`;
     }
     const iconFor = kind => kind === "email" || kind === "group" ? "mail" : kind === "transfer" ? "transfer" : "hourglass";
     return `<div class="sbar-attention-box"><div class="sbar-attention-title">${sbarIcon("warning","sm")}<span>Atenção imediata (${alerts.length})</span></div>

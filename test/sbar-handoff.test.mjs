@@ -4,8 +4,8 @@ import fs from "node:fs";
 
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-test("SBAR traz quadro de atenção imediata com alerta a partir de 2 horas", () => {
-  assert.match(html,/const SBAR_ALERT_MINUTES = 120;/);
+test("SBAR traz quadro de atenção imediata com alerta a partir de 1 hora", () => {
+  assert.match(html,/const SBAR_ALERT_MINUTES = 60;/);
   assert.match(html,/\$\{sbarAttentionMarkup\(attention\)\}\s*<div class="sbar-sections">/);
   assert.match(html,/title:`\$\{overdue\} e-mail\$\{overdue > 1 \? "s" : ""\} sem ciência nem resposta`/);
 });
