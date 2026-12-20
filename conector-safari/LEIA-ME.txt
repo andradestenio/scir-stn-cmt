@@ -1,0 +1,40 @@
+SCIR Conector para Safari (iPad e iPhone)
+=========================================
+
+Esta pasta tem a extensão do SCIR (a mesma do Chrome, versão 1.8.4) pronta para virar
+um app de iPad. O Safari do iPad só aceita extensões que vêm dentro de um app, montado no Xcode.
+
+1) Preparar o Xcode (uma vez)
+   - Abra o Xcode, aceite os termos e deixe ele instalar os componentes de iOS.
+   - Xcode > Settings > Accounts > "+" > Apple ID: entre com o seu Apple ID.
+   - Se o arquivo do passo 2 pedir, rode no Terminal:  sudo xcode-select -s /Applications/Xcode.app
+
+2) Criar o projeto
+   - Clique duas vezes em "Criar projeto Xcode.command".
+     (Se o macOS bloquear: botão direito > Abrir > Abrir.)
+   - Ele cria a pasta "projeto-xcode" e abre o projeto "SCIR Conector" no Xcode.
+
+3) Assinar
+   - No Xcode, clique no projeto "SCIR Conector" (barra da esquerda, no topo).
+   - Em TARGETS, escolha "SCIR Conector" > aba "Signing & Capabilities" > Team: o seu nome (Personal Team).
+   - Repita para o target "SCIR Conector Extension".
+   - Se reclamar do Bundle Identifier, troque "br.scir.conector" por algo só seu,
+     ex.: br.stenioandrade.scirconector (a extensão fica .../scirconector.Extension).
+
+4) Instalar no iPad
+   - Ligue o iPad no Mac pelo cabo e toque em "Confiar".
+   - No iPad: Ajustes > Privacidade e Segurança > Modo de Desenvolvedor > ativar (o iPad reinicia).
+   - No Xcode, no topo, escolha o seu iPad como destino e clique em ▶ (Run).
+   - Primeira vez com Apple ID gratuito: no iPad, Ajustes > Geral > VPN e Gerenciamento de Dispositivos >
+     confie no seu Apple ID.
+
+5) Ativar no Safari do iPad
+   - Ajustes > Apps > Safari > Extensões > SCIR Conector > ativar.
+   - Em "Permissões", deixe "Permitir" para: scir-stn-cmt.vercel.app, cemetron-hospub.sesau.ro.gov.br,
+     webmail.sesau.ro.gov.br e web.whatsapp.com.
+   - No Safari, abra o SCIR e as abas do Hospub / webmail / WhatsApp Web e recarregue.
+
+Observações
+   - Com Apple ID gratuito o app vale 7 dias: depois, ligue o iPad e clique em ▶ de novo no Xcode.
+   - No iPad, abas em segundo plano ficam pausadas. O Hospub e o e-mail funcionam ao clicar em Atualizar;
+     o monitoramento do WhatsApp só funciona com a aba do WhatsApp aberta recentemente.
