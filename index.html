@@ -12922,9 +12922,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(changed) saveState();
     return changed;
   }
+  let handoffNoteTimer = null;
   function renderDashboardHandoff(){
     const box = $("dashboardHandoff");
     if(!box) return;
+    // Não recria a lista enquanto o usuário digita o status de uma pendência.
+    if(box.contains(document.activeElement) && document.activeElement.matches?.("[data-handoff-note]")) return;
     syncInheritedFromRecords();
     const open = state.shift && !isShiftClosed();
     box.classList.toggle("hidden", !open);
@@ -12962,7 +12965,16 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!field || viewingUser) return;
     state.sbar = state.sbar || {};
     state.sbar.inheritedNotes = {...(state.sbar.inheritedNotes || {}), [field.dataset.handoffNote]:field.value};
-    saveState();
+    // Guarda sem redesenhar a tela: redesenhar a cada letra recriava o campo (travava e apagava o que foi colado).
+    if(viewingUser) return;
+    if(cloudStateReady || cloudLoadFailed) persistStateLocally(state);
+    clearTimeout(handoffNoteTimer);
+    handoffNoteTimer = setTimeout(() => { if(cloudStateReady) queueCloudSave(); }, 700);
+  });
+  document.addEventListener("focusout", event => {
+    if(!event.target.closest?.("[data-handoff-note]")) return;
+    clearTimeout(handoffNoteTimer);
+    setTimeout(() => { if(!document.activeElement?.closest?.("[data-handoff-note]")) saveState(); }, 0);
   });
   document.addEventListener("click", event => {
     const tag = event.target.closest("[data-handoff-status]");
