@@ -1104,6 +1104,13 @@
     .sbar-content{padding:16px;min-width:0;line-height:1.55}
     .sbar-content h4{margin:0 0 9px;color:#0f2747;font-size:14px}
     .sbar-content p{margin:5px 0}
+    .sbar-census-assessment{margin-top:10px;padding:10px 12px;border:1px solid #dbe4ef;border-left:3px solid #1e3a5f;border-radius:10px;background:#f8fafc}
+    .sbar-census-assessment-title{margin-bottom:4px;color:#0f2747;font-size:12px;font-weight:800}
+    .sbar-census-assessment p{margin:3px 0;font-size:13px;line-height:1.45}
+    .sbar-census-assessment p.sbar-census-assessment-when{color:#64748b;font-size:11.5px}
+    .census-assessment-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+    .census-assessment-head label{margin:0}
+    #censusAssessment{width:100%;min-height:170px;resize:vertical;font:inherit;line-height:1.45}
     .sbar-badges{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
     .sbar-assessment-badges{margin-top:0}
     .sbar-badge{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:#eef2f7;color:#0f2747;border:1px solid #d1d9e5;font-size:12px;font-weight:800}
@@ -4071,6 +4078,14 @@
               <div id="assessmentEditor" class="rich-editor medium" contenteditable="true" data-placeholder="Avaliação do cenário regulatório." spellcheck="true"></div>
             </div>
             <div class="rich-help">A formatação, Enter, linhas em branco e espaçamento serão preservados no relatório e no PDF.</div>
+          </div>
+          <div style="grid-column:1/-1" class="census-assessment-field">
+            <div class="census-assessment-head">
+              <label for="censusAssessment">Avaliação complementar (censo)</label>
+              <button class="btn btn-secondary" id="refreshCensusAssessment" type="button" title="Refaz o texto a partir do censo, do Hospub e dos registros">Refazer pelo censo</button>
+            </div>
+            <textarea id="censusAssessment" rows="5" placeholder="Feito automaticamente a partir do censo: UTI, Pronto Atendimento e Clínica Médica."></textarea>
+            <div class="rich-help" id="censusAssessmentHelp">Preenchido automaticamente pelo censo. Você pode editar; depois de editado, o texto só muda se clicar em "Refazer pelo censo".</div>
           </div>
           <div style="grid-column:1/-1">
             <label for="recommendation">R — Relatório do plantão</label>
@@ -8606,6 +8621,10 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     $("background").value = state.sbar.background || "";
     $("professionalAbsence").value = state.sbar.professionalAbsence || "";
     $("assessment").value = state.sbar.assessment || "";
+    censusAssessmentEdited = Boolean(state.sbar.censusAssessmentEdited);
+    if($("censusAssessment") && document.activeElement !== $("censusAssessment")){
+      $("censusAssessment").value = censusAssessmentEdited ? (state.sbar.censusAssessment || "") : censusAssessmentText(state);
+    }
     $("recommendation").value = state.sbar.recommendation || "";
     if($("sbarReceivedBy")) $("sbarReceivedBy").value = state.sbar.receivedBy || "";
     if($("sbarReceivedTime")) $("sbarReceivedTime").value = state.sbar.receivedTime || "";
@@ -11196,6 +11215,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
 
     stampSbarHandoff();
+    refreshCensusAssessment();
     state.sbar = readCurrentSbarFields();
     await loadEmailNotifications({announce:false});
     state.shift.status = "ENCERRADO";
@@ -11412,6 +11432,85 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return time ? `${date ? `em ${date} ` : ""}às ${time}` : "";
   }
 
+  // ───── Avaliação complementar do SBAR, feita a partir do censo (editável) ─────
+  function censusAssessmentText(reportState=state){
+    const census = reportState.bedCensus || {};
+    const inf = census.infectologia || {}, med = census.clinica || {};
+    const avail = census.availableBeds || {};
+    const num = value => { const raw = String(value ?? "").trim(); const n = Number(raw); return raw !== "" && Number.isFinite(n) ? n : null; };
+    const beds = (value, list) => {
+      const n = num(value);
+      if(n === null) return "não informado";
+      if(n === 0) return "sem leito livre";
+      const where = String(list || "").trim();
+      return `${n} ${n === 1 ? "leito livre" : "leitos livres"}${where ? ` (${where})` : ""}`;
+    };
+    const sum = values => { const known = values.map(num).filter(v => v !== null); return known.length ? known.reduce((a, b) => a + b, 0) : null; };
+    const hospub = normalizeHospubCensus(reportState.hospubCensus);
+    const sector = key => hospub.sectors.find(item => item.key === key);
+    const occupancy = key => {
+      const item = sector(key);
+      if(!item || item.occupied === null) return "";
+      const cap = hospubCapacityFor(key, hospub.capacities);
+      return cap ? `ocupação ${item.occupied}/${cap}` : `${item.occupied} ${item.occupied === 1 ? "paciente" : "pacientes"}`;
+    };
+    const hospubTime = hospub.capturedAt ? new Date(hospub.capturedAt).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}) : "";
+    const hasCensus = [inf.utiColetivo, inf.utiIsolamento, med.utiGeral, med.masc1, med.masc1Isolamento, med.fem].some(v => num(v) !== null);
+    const lines = [];
+
+    // UTI
+    const utiFree = sum([med.utiGeral, inf.utiColetivo, inf.utiIsolamento]);
+    const utiWaiting = (Array.isArray(reportState.records) ? reportState.records : []).filter(r => r.module === "yellow" && patientProfileKeys(r.patientProfile).includes("uti")).length;
+    const utiOcc = [["UTI Clínica/Geral", occupancy("uti-geral")], ["UTI Infecto", occupancy("uti-infecto")]].filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join("; ");
+    if(hasCensus || utiOcc || utiWaiting){
+      const status = utiFree === null ? "" : utiFree === 0 ? "UTIs sem leito livre. " : `${utiFree} ${utiFree === 1 ? "leito livre" : "leitos livres"} de UTI no total. `;
+      lines.push(`UTI: ${status}UTI Clínica/Geral: ${beds(med.utiGeral, avail.clinica?.utiGeral)}; UTI Infecto coletivo: ${beds(inf.utiColetivo, avail.infectologia?.utiColetivo)}; UTI Infecto isolamento: ${beds(inf.utiIsolamento, avail.infectologia?.utiIsolamento)}.`
+        + (utiOcc ? ` Hospub${hospubTime ? ` (${hospubTime})` : ""}: ${utiOcc}.` : "")
+        + (utiWaiting ? ` ${utiWaiting} ${utiWaiting === 1 ? "paciente aguardando" : "pacientes aguardando"} vaga de UTI na regulação.` : ""));
+    }
+
+    // Pronto Atendimento (Hospub)
+    const paParts = [["PA/Geral","pa-geral"],["PA/Internação","pa-internacao"],["PA/Observação","pa-observacao"],["Sala Vermelha","pa-sala-vermelha"],["Sala Vermelha Isolamento","sala-vermelha-isolamento"]]
+      .map(([label, key]) => [label, occupancy(key)]).filter(([, v]) => v);
+    if(paParts.length){
+      const paTotal = ["pa-geral","pa-internacao","pa-observacao","pa-sala-vermelha","sala-vermelha-isolamento"].map(key => sector(key)?.occupied).filter(v => v !== null && v !== undefined).reduce((a, b) => a + b, 0);
+      lines.push(`Pronto Atendimento: ${paTotal} ${paTotal === 1 ? "paciente" : "pacientes"} no PA pelo Hospub${hospubTime ? ` (${hospubTime})` : ""}: ${paParts.map(([k, v]) => `${k} ${v}`).join("; ")}.`);
+    } else {
+      lines.push("Pronto Atendimento: sem leitura do Hospub no momento; descreva a situação do PA.");
+    }
+
+    // Clínica Médica
+    if(hasCensus){
+      const cmFree = sum([med.masc1, med.masc1Isolamento, med.fem]);
+      const cmOcc = occupancy("masculina-1");
+      const status = cmFree === null ? "" : cmFree === 0 ? "sem leito livre na enfermaria. " : `${cmFree} ${cmFree === 1 ? "leito livre" : "leitos livres"} na enfermaria. `;
+      lines.push(`Clínica Médica: ${status}Masculina 1 coletivo: ${beds(med.masc1, avail.clinica?.masc1)}; Masculina 1 isolamento: ${beds(med.masc1Isolamento, avail.clinica?.masc1Isolamento)}; Feminina: ${beds(med.fem, avail.clinica?.fem)}.`
+        + (cmOcc ? ` Hospub Masculina 1: ${cmOcc}.` : ""));
+    } else {
+      lines.push("Clínica Médica: censo ainda não registrado neste plantão.");
+    }
+    const obs = String(census.observations || "").trim();
+    if(obs) lines.push(`Observações do censo: ${obs}`);
+    const when = census.censusDate ? `Censo de ${formatDate(census.censusDate)}${census.censusTime ? ` às ${census.censusTime}` : ""}${census.performedBy ? ` (${census.performedBy})` : ""}.` : "";
+    return (when ? [when, ...lines] : lines).join("\n");
+  }
+  let censusAssessmentEdited = false;
+  function refreshCensusAssessment({force=false}={}){
+    const field = $("censusAssessment");
+    if(!field) return;
+    if(force) censusAssessmentEdited = false;
+    if(censusAssessmentEdited || document.activeElement === field) return;
+    field.value = censusAssessmentText(state);
+  }
+  $("censusAssessment")?.addEventListener("input", () => { censusAssessmentEdited = true; });
+  $("refreshCensusAssessment")?.addEventListener("click", () => {
+    if(censusAssessmentEdited && !confirm("Substituir o texto editado pelo resumo atual do censo?")) return;
+    refreshCensusAssessment({force:true});
+    state.sbar = readCurrentSbarFields();
+    saveState();
+    toast("Avaliação complementar refeita a partir do censo.");
+  });
+
   function readCurrentSbarFields(){
     SBAR_RICH_FIELDS.forEach(syncRichSource);
     return {
@@ -11421,6 +11520,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       background: $("background").value.trim(),
       professionalAbsence: $("professionalAbsence").value.trim(),
       assessment: $("assessment").value.trim(),
+      censusAssessment: ($("censusAssessment")?.value || "").trim(),
+      censusAssessmentEdited,
       recommendation: $("recommendation").value.trim(),
       receivedBy: ($("sbarReceivedBy")?.value || "").trim(),
       receivedFrom: ($("sbarReceivedFrom")?.value || "").trim(),
@@ -11646,6 +11747,16 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       }
     }catch(error){ /* demandas dos grupos ainda não carregadas */ }
     return alerts;
+  }
+
+  function sbarCensusAssessmentMarkup(reportState){
+    const text = String(reportState.sbar?.censusAssessment || "").trim();
+    if(!text) return "";
+    const lines = text.split(/\n+/).map(line => line.trim()).filter(Boolean).map(line => {
+      const m = /^(UTI|Pronto Atendimento|Clínica Médica|Observações do censo|[^:]{2,30}):\s*(.*)$/.exec(line);
+      return m && !/^Censo de /.test(line) ? `<p><strong>${escapeHtml(m[1])}:</strong> ${escapeHtml(m[2])}</p>` : `<p class="sbar-census-assessment-when">${escapeHtml(line)}</p>`;
+    });
+    return `<div class="sbar-census-assessment"><div class="sbar-census-assessment-title">Avaliação complementar (censo)</div>${lines.join("")}</div>`;
   }
 
   function sbarCensusTotals(reportState){
@@ -12332,6 +12443,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       out.sbar.turnover = (/Rotatividade:\s*(.*)$/i.exec(t) || [])[1]?.trim() || "";
       const block = [];
       for(let i = aIdx + 1; i < rows.length && !/^(R\b|Recomendações)/.test(rowText(rows[i])) && !/Recomendações para o próximo/i.test(rowText(rows[i])); i++) block.push(rowText(rows[i]));
+      const cut = block.findIndex(line => /^Avaliação complementar \(censo\)/i.test(line));
+      if(cut >= 0){
+        out.sbar.censusAssessment = block.slice(cut + 1).filter(Boolean).join("\n").trim();
+        out.sbar.censusAssessmentEdited = true;
+        block.length = cut;
+      }
       out.sbar.assessment = block.filter(Boolean).join(" ").trim();
     }
     // R: relatório do plantão (texto livre).
@@ -13163,6 +13280,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       `STATUS OPERACIONAL: ${reportState.sbar.operationalStatus || "NÃO INFORMADO"}`,
       `ROTATIVIDADE: ${reportState.sbar.turnover || "NÃO INFORMADA"}`,
       reportState.sbar.assessment || "",
+      ...(String(reportState.sbar.censusAssessment || "").trim() ? ["AVALIAÇÃO COMPLEMENTAR (CENSO):", String(reportState.sbar.censusAssessment).trim()] : []),
       "",
       "R — RECOMENDAÇÕES PARA O PRÓXIMO PLANTÃO",
       ...(openItems.length ? openItems.map((item, index) => `${index + 1}. ${item.patient} — ${item.label}${item.detail ? ` — ${item.detail}` : ""}${item.waitMinutes !== null ? ` (aguardando há ${formatMinutesLabel(item.waitMinutes)})` : ""}`) : ["Nenhum item em aberto."]),
@@ -13265,6 +13383,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
                   <span class="sbar-badge">Rotatividade: ${escapeHtml(reportState.sbar.turnover || "NÃO INFORMADA")}</span>
                 </div>
                 ${richHtmlForOutput(reportState.sbar.richHtml?.assessment, reportState.sbar.assessment || "Sem avaliação adicional registrada.")}
+                ${sbarCensusAssessmentMarkup(reportState)}
               </div>
             </div>
 
@@ -13320,6 +13439,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   $("generateSbar").addEventListener("click", () => {
     stampSbarHandoff();
     syncInheritedFromRecords();
+    refreshCensusAssessment();
     state.sbar = readCurrentSbarFields();
     saveState();
     const report = buildSbarReport(state, {vacanciesFromCensus:sbarVacanciesFromCensus});
@@ -13401,6 +13521,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-content{padding:10px 11px;min-width:0;line-height:1.35}
   .sbar-content h4{margin:0 0 5px;color:#0f2747;font-size:11px}
   .sbar-content p{margin:3px 0;font-size:10.5px}
+  .sbar-census-assessment{margin-top:6px;padding:6px 8px;border:1px solid #dbe4ef;border-left:2px solid #1e3a5f;border-radius:7px;background:#f8fafc;break-inside:avoid;page-break-inside:avoid}
+  .sbar-census-assessment-title{margin-bottom:2px;color:#0f2747;font-size:9px;font-weight:800}
+  .sbar-census-assessment p{margin:2px 0;font-size:9.5px;line-height:1.4}
+  .sbar-census-assessment p.sbar-census-assessment-when{color:#64748b;font-size:8.5px}
   .sbar-badges{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 6px}
   .sbar-badge{display:inline-flex;align-items:center;padding:3px 7px;border-radius:999px;background:#eef2f7;color:#0f2747;border:1px solid #d1d9e5;font-size:9.5px;font-weight:800}
   .sbar-badge.status-normal{background:#dcfce7;color:#166534;border-color:#86efac}
