@@ -2,7 +2,7 @@
 if(globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__) return;
 globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__ = true;
 
-const CONNECTOR_VERSION = "1.8.3";
+const CONNECTOR_VERSION = "1.8.4";
 let scanRunning = false;
 
 function cleanText(value){
@@ -166,10 +166,23 @@ function notify(message){
 
 function ensureWidget(){
   if(document.getElementById("scirHospubConnectorWidget")) return;
+  // Selo discreto no canto inferior esquerdo: só uma bolinha "SCIR"; o texto e o botão aparecem ao passar o mouse.
+  // Nunca sai na impressão.
+  const style = document.createElement("style");
+  style.id = "scirHospubConnectorStyle";
+  style.textContent = `
+    #scirHospubConnectorWidget{position:fixed;left:10px;bottom:10px;z-index:2147483647;display:flex;align-items:center;gap:6px;padding:3px 7px 3px 5px;border:1px solid #cbd5e1;border-radius:999px;background:rgba(255,255,255,.88);color:#475569;font:600 10px Arial,sans-serif;opacity:.55;transition:opacity .15s;box-shadow:0 1px 4px rgba(15,39,71,.12)}
+    #scirHospubConnectorWidget:hover{opacity:1}
+    #scirHospubConnectorWidget .scir-dot{width:7px;height:7px;border-radius:50%;background:#16a34a}
+    #scirHospubConnectorWidget .scir-more{display:none;align-items:center;gap:6px}
+    #scirHospubConnectorWidget:hover .scir-more{display:inline-flex}
+    #scirHospubConnectorButton{padding:2px 7px;border:1px solid #0f2747;border-radius:999px;background:#0f2747;color:#fff;font:600 10px Arial,sans-serif;cursor:pointer}
+    @media print{#scirHospubConnectorWidget{display:none!important}}`;
+  (document.head || document.documentElement).appendChild(style);
   const widget = document.createElement("div");
   widget.id = "scirHospubConnectorWidget";
-  widget.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:2147483647;display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #93c5fd;border-radius:9px;background:#eff6ff;color:#0f2747;font:700 12px Arial,sans-serif;box-shadow:0 8px 28px rgba(15,39,71,.2)";
-  widget.innerHTML = '<span id="scirHospubConnectorText">Conector SCIR pronto</span><button id="scirHospubConnectorButton" type="button" style="padding:7px 10px;border:0;border-radius:6px;background:#0f2747;color:#fff;font:700 11px Arial;cursor:pointer">Atualizar SCIR</button>';
+  widget.title = "Conector SCIR";
+  widget.innerHTML = '<span class="scir-dot"></span><span>SCIR</span><span class="scir-more"><span id="scirHospubConnectorText">Conector pronto</span><button id="scirHospubConnectorButton" type="button">Atualizar</button></span>';
   document.body.appendChild(widget);
   widget.querySelector("button").addEventListener("click",() => scanClinics(`manual-${Date.now()}`));
 }

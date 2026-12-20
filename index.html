@@ -6345,13 +6345,13 @@
         : `<span class="hospub-capacity-value">${metrics.operational ?? "Não informado"}</span>`;
       const occupiedText = metrics.occupied === null ? "Aguardando Hospub" : String(metrics.occupied);
       const occupiedAlert = redRoomOccupied
-        ? '<span class="hospub-rate-alert" role="img" aria-label="Paciente internado em Sala Vermelha" title="Paciente internado em Sala Vermelha">${uiIcon("warning")}</span>'
+        ? `<span class="hospub-rate-alert" role="img" aria-label="Paciente internado em Sala Vermelha" title="Paciente internado em Sala Vermelha">${uiIcon("warning")}</span>`
         : "";
       const occupiedClass = metrics.occupied === null ? "unknown" : (redRoomOccupied ? "full" : "available");
       const availableText = metrics.available === null ? "—" : String(metrics.available);
       const rateText = metrics.occupancyRate === null ? "—" : `${metrics.occupancyRate.toFixed(1).replace(".",",")}%`;
       const rateAlert = metrics.occupancyRate !== null && metrics.occupancyRate >= 100
-        ? '<span class="hospub-rate-alert" role="img" aria-label="Ocupação máxima atingida" title="Ocupação máxima atingida">${uiIcon("warning")}</span>'
+        ? `<span class="hospub-rate-alert" role="img" aria-label="Ocupação máxima atingida" title="Ocupação máxima atingida">${uiIcon("warning")}</span>`
         : "";
       return `<tr${rowClass ? ` class="${rowClass}"` : ""}>
         <td><div class="hospub-sector-name"><strong>${escapeHtml(sector.label)}</strong>${careTag}</div></td>
