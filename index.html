@@ -11196,6 +11196,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
 
     stampSbarHandoff();
+    fillDefaultSbarReport();
     state.sbar = readCurrentSbarFields();
     await loadEmailNotifications({announce:false});
     state.shift.status = "ENCERRADO";
@@ -11412,6 +11413,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return time ? `${date ? `em ${date} ` : ""}às ${time}` : "";
   }
 
+  // Relatório do plantão em branco: preenche com a frase padrão (continua editável).
+  const SBAR_DEFAULT_REPORT = "Informações adicionais no relatório detalhado.";
+  function fillDefaultSbarReport(){
+    syncRichSource("recommendation");
+    if(!String($("recommendation")?.value || "").trim()) setRichEditorValue("recommendation", "", SBAR_DEFAULT_REPORT);
+  }
   function readCurrentSbarFields(){
     SBAR_RICH_FIELDS.forEach(syncRichSource);
     return {
@@ -13168,7 +13175,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       ...(openItems.length ? openItems.map((item, index) => `${index + 1}. ${item.patient} — ${item.label}${item.detail ? ` — ${item.detail}` : ""}${item.waitMinutes !== null ? ` (aguardando há ${formatMinutesLabel(item.waitMinutes)})` : ""}`) : ["Nenhum item em aberto."]),
       "",
       "RELATÓRIO DO PLANTÃO",
-      reportState.sbar.recommendation || "SEM RELATÓRIO ADICIONAL REGISTRADO.",
+      reportState.sbar.recommendation || SBAR_DEFAULT_REPORT,
       "",
       ...(() => {
         const counts = sbarSummaryCounts(reportState);
@@ -13274,7 +13281,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
                 <h4>Recomendações para o próximo plantão</h4>
                 ${sbarRecommendationsMarkup(openItems)}
                 <p class="sbar-subheading"><strong>Relatório do plantão:</strong></p>
-                ${richHtmlForOutput(reportState.sbar.richHtml?.recommendation, reportState.sbar.recommendation || "Sem relatório adicional registrado.")}
+                ${richHtmlForOutput(reportState.sbar.richHtml?.recommendation, reportState.sbar.recommendation || SBAR_DEFAULT_REPORT)}
               </div>
             </div>
           </div>
@@ -13320,6 +13327,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   $("generateSbar").addEventListener("click", () => {
     stampSbarHandoff();
     syncInheritedFromRecords();
+    fillDefaultSbarReport();
     state.sbar = readCurrentSbarFields();
     saveState();
     const report = buildSbarReport(state, {vacanciesFromCensus:sbarVacanciesFromCensus});
