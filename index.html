@@ -2864,7 +2864,7 @@
         <div class="hospub-module-header">
           <div>
             <h3>Ocupação Hospitalar — Visual Hospub</h3>
-            <p class="report-subtitle">Censo automático por setor durante o plantão ativo.</p>
+            <p class="report-subtitle">Censo por setor lido do Hospub quando você clica em "Atualizar do Hospub".</p>
           </div>
           <div class="hospub-module-actions">
             <span class="hospub-connection-status" id="hospubConnectionStatus" role="status" aria-live="polite">Conector não detectado</span>
@@ -6533,8 +6533,7 @@
     stopHospubCensusPolling();
     if(!isAuthenticated) return;
     if(!state.shift || isShiftClosed()) return;
-    hospubCensusInitialTimer = setTimeout(() => requestHospubCensusUpdate(),1500);
-    hospubCensusPollTimer = setInterval(() => requestHospubCensusUpdate(),HOSPUB_POLL_INTERVAL_MS);
+    // Hospub só é consultado quando o usuário clica em "Atualizar do Hospub" (sem consulta automática).
   }
 
   window.addEventListener("message",event => {
