@@ -1227,10 +1227,6 @@
     .sbar-handoff-badge.yes{background:#ffedd5;color:#9a3412}
     .sbar-handoff-badge.ok{background:#dcfce7;color:#166534}
     .sbar-handoff-badge.muted{background:#f1f5f9;color:#64748b}
-  .sbar-handoff-badge.pend{background:#fee2e2;color:#b91c1c}
-  .sbar-handoff-badge.watch{background:#fef3c7;color:#92400e}
-  .handoff-summary{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto}
-  .handoff-summary .sbar-handoff-badge{margin-left:0}
     .sbar-handoff-badge.pend{background:#fee2e2;color:#b91c1c}
     .sbar-handoff-badge.watch{background:#fef3c7;color:#92400e}
     .handoff-summary{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}
@@ -1244,9 +1240,6 @@
     .sbar-handoff-main small{color:#6b7280;font-size:11px;overflow-wrap:anywhere}
     .sbar-handoff-main small.sbar-handoff-note{color:#166534}
     .sbar-handoff-main small.sbar-handoff-note b{font-weight:700}
-  .sbar-handoff-row.is-pendente small.sbar-handoff-note{color:#b91c1c}
-  .sbar-handoff-row.is-monitorar small.sbar-handoff-note{color:#92400e}
-  .sbar-handoff-row.is-solucionada small.sbar-handoff-note{color:#166534}
     .sbar-handoff-row.is-pendente small.sbar-handoff-note{color:#b91c1c}
     .sbar-handoff-row.is-monitorar small.sbar-handoff-note{color:#92400e}
     .sbar-handoff-row.is-solucionada small.sbar-handoff-note{color:#166534}
@@ -7169,6 +7162,12 @@
     const p = state.profile && typeof state.profile === "object" ? state.profile : {};
     return {name:String(p.name || "").trim(), title:p.title === undefined ? "Dr." : String(p.title || ""), crm:String(p.crm || "").trim(), crmUf:String(p.crmUf || "RO").trim().toUpperCase(), contact:String(p.contact || "").trim()};
   }
+  // Rodapé da assinatura digital: "Médico, CRM/RO 6.115" logo após o nome do certificado.
+  window.scirSignerRole = function(){
+    const p = userProfile();
+    if(!p.crm) return "";
+    return `${/^dra\b/i.test(p.title) ? "Médica" : "Médico"}, CRM/${p.crmUf || "RO"} ${p.crm}`;
+  };
   function profileProfessionalText(profile=userProfile()){
     if(!profile.name) return "";
     return profile.crm ? `${profile.name} | CRM/${profile.crmUf || "RO"} ${profile.crm}` : profile.name;
@@ -13484,6 +13483,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-handoff-badge.yes{background:#ffedd5;color:#9a3412}
   .sbar-handoff-badge.ok{background:#dcfce7;color:#166534}
   .sbar-handoff-badge.muted{background:#f1f5f9;color:#64748b}
+  .sbar-handoff-badge.pend{background:#fee2e2;color:#b91c1c}
+  .sbar-handoff-badge.watch{background:#fef3c7;color:#92400e}
+  .handoff-summary{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto}
+  .handoff-summary .sbar-handoff-badge{margin-left:0}
   .sbar-handoff-rows{display:grid;margin-top:2px}
   .sbar-handoff-row{display:grid;grid-template-columns:5px minmax(0,1fr) auto;align-items:baseline;gap:5px;padding:2px 0;border-top:1px solid #f1f5f9;break-inside:avoid}
   .sbar-handoff-row:first-child{border-top:0}
@@ -13493,6 +13496,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-handoff-main small{color:#6b7280;font-size:8.2px;overflow-wrap:anywhere}
   .sbar-handoff-main small.sbar-handoff-note{color:#166534}
   .sbar-handoff-main small.sbar-handoff-note b{font-weight:700}
+  .sbar-handoff-row.is-pendente small.sbar-handoff-note{color:#b91c1c}
+  .sbar-handoff-row.is-monitorar small.sbar-handoff-note{color:#92400e}
+  .sbar-handoff-row.is-solucionada small.sbar-handoff-note{color:#166534}
   .sbar-handoff-since{color:#64748b;font-size:8px;white-space:nowrap}
   .sbar-handoff-side{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
   .sbar-handoff-tag{padding:0 6px;border-radius:999px;font-size:7.8px;font-weight:800}

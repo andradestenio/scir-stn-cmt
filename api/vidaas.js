@@ -8,6 +8,11 @@ import {
 import {signPdf} from "../lib/pdf-sign.js";
 import {renderDocumentPdf} from "../lib/pdf-render.js";
 
+// Profissão e conselho de quem assina (ex.: "Médico, CRM/RO 6.115"), vindos do perfil do SCIR.
+function signerRoleText(value){
+  return String(value || "").replace(/[<>"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
 // GET  /api/vidaas                 → situação da assinatura deste login
 // POST /api/vidaas?action=setup    → cadastra o SCIR no VIDaaS (login principal, uma vez)
 // POST /api/vidaas?action=authorize {cpf?, hours} → pede aprovação no celular (sessão de X horas)
@@ -117,8 +122,9 @@ export function createVidaasHandler({authorize=requireAuth, readRow=getControlRo
         if(html.length < 50 || html.length > 4_200_000) return json(res, 400, {error:"Documento vazio ou grande demais.", code:"html_size"});
         const signedAt = new Date().toISOString();
         const signerName = user.signerName || "Titular do certificado";
+        const role = signerRoleText(body.role);
         try{
-          const pdf = await api.renderDocumentPdf(html, {signerName, cpfMasked:maskCpf(user.cpf), signedAt});
+          const pdf = await api.renderDocumentPdf(html, {signerName, crm:role, cpfMasked:maskCpf(user.cpf), signedAt});
           const signed = await api.signPdf(pdf, {
             signerName, cpfMasked:maskCpf(user.cpf), signedAt, stamp:false,
             signHash:hash => api.signHash({accessToken:user.accessToken, hash, alias:user.certificateAlias})
@@ -138,6 +144,7 @@ export function createVidaasHandler({authorize=requireAuth, readRow=getControlRo
         try{
           const signed = await api.signPdf(pdf, {
             signerName:user.signerName || "Titular do certificado",
+            role:signerRoleText(body.role),
             cpfMasked:maskCpf(user.cpf),
             signHash:hash => api.signHash({accessToken:user.accessToken, hash, alias:user.certificateAlias})
           });

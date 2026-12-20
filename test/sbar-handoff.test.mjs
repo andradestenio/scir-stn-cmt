@@ -145,3 +145,9 @@ test("pendência recebida resolvida em Novo registro vira 'Solucionada' com o de
   assert.match(html, /inheritedManual = \{\.\.\.\(state\.sbar\.inheritedManual/);
   assert.match(html, /\(pela escala\)/);
 });
+
+test("PDF do SBAR usa a cor do status na conduta e o resumo das pendências", () => {
+  const print = html.slice(html.lastIndexOf("  .sbar-handoff-main small.sbar-handoff-note{color:#166534}"));
+  assert.match(print,/^  \.sbar-handoff-main small\.sbar-handoff-note\{color:#166534\}[\s\S]{0,300}\n  \.sbar-handoff-row\.is-monitorar small\.sbar-handoff-note\{color:#92400e\}/);
+  assert.equal((html.match(/\.sbar-handoff-badge\.watch\{/g) || []).length, 2);
+});

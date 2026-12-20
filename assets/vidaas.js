@@ -189,6 +189,10 @@
     return false;
   }
 
+  function signerRole(){
+    try{ return typeof window.scirSignerRole === "function" ? String(window.scirSignerRole() || "") : ""; }catch{ return ""; }
+  }
+
   async function signDocument(html, title, feedback){
     const job = () => signDocument(html, title, feedback);
     if(!(await ensureAuthorized(job))){ feedback?.("Aguardando autorização…"); return; }
@@ -197,7 +201,7 @@
       const body = await standaloneHtml(html);
       if(body.length > 4_000_000) throw new Error("Documento grande demais para assinar.");
       const filename = safeFileName(title);
-      const result = await post("signHtml", {html:body, filename});
+      const result = await post("signHtml", {html:body, filename, role:signerRole()});
       const url = download(result.pdf, filename);
       feedback?.("Assinado ✓", url);
       if(typeof window.toast === "function") window.toast("Documento assinado e baixado.");
@@ -313,7 +317,7 @@
         error.code = "not_authorized";
         throw error;
       }
-      const result = await post("signHtml", {html:body, filename:`${base} - assinado.pdf`});
+      const result = await post("signHtml", {html:body, filename:`${base} - assinado.pdf`, role:signerRole()});
       return {base64:result.pdf, filename:`${base} - assinado.pdf`, signed:true};
     }
     const result = await post("renderHtml", {html:body});
