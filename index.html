@@ -13078,11 +13078,18 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(row && (event.key === "Enter" || event.key === " ")){ event.preventDefault(); gotoRecord(row.dataset.gotoRecord); }
   });
 
+  // Recomendações: pendências em aberto ficam curtas, só com a central que vai responder (origem do registro).
+  function sbarRecommendText(item){
+    if(item.kind !== "yellow") return `${item.label}${item.detail ? ` — ${item.detail}` : ""}`;
+    const source = normalizeRequestSource(item.record?.requestSource);
+    const central = source === "crue" ? "da CRUE" : source === "cerel" ? "da CEREL" : source === "interna" ? "da regulação interna" : "da central de regulação";
+    return `Pendência em aberto — monitorar conforme resposta ${central}.`;
+  }
   function sbarRecommendationsMarkup(openItems){
     if(!openItems.length) return `<div class="sbar-recommend-empty">Nenhum item em aberto para o próximo plantão.</div>`;
     return `<ol class="sbar-recommend-list">${openItems.map(item => `<li class="${item.kind}${item.alert ? " alert" : ""}">
         <div class="sbar-recommend-head"><strong>${escapeHtml(item.patient)}</strong>${item.waitMinutes !== null ? `<span class="sbar-wait${item.alert ? " alert" : ""}">aguardando há ${escapeHtml(formatMinutesLabel(item.waitMinutes))}</span>` : ""}</div>
-        <div class="sbar-recommend-text">${escapeHtml(item.label)}${item.detail ? ` — ${escapeHtml(item.detail)}` : ""}</div>
+        <div class="sbar-recommend-text">${escapeHtml(sbarRecommendText(item))}</div>
       </li>`).join("")}</ol>`;
   }
 
@@ -13172,7 +13179,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       reportState.sbar.assessment || "",
       "",
       "R — RECOMENDAÇÕES PARA O PRÓXIMO PLANTÃO",
-      ...(openItems.length ? openItems.map((item, index) => `${index + 1}. ${item.patient} — ${item.label}${item.detail ? ` — ${item.detail}` : ""}${item.waitMinutes !== null ? ` (aguardando há ${formatMinutesLabel(item.waitMinutes)})` : ""}`) : ["Nenhum item em aberto."]),
+      ...(openItems.length ? openItems.map((item, index) => `${index + 1}. ${item.patient} — ${sbarRecommendText(item)}${item.waitMinutes !== null ? ` (aguardando há ${formatMinutesLabel(item.waitMinutes)})` : ""}`) : ["Nenhum item em aberto."]),
       "",
       "RELATÓRIO DO PLANTÃO",
       reportState.sbar.recommendation || SBAR_DEFAULT_REPORT,
