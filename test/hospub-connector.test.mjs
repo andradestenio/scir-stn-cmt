@@ -178,6 +178,7 @@ test("conector detecta listas repetidas sem transmitir dados identificáveis",()
 });
 
 test("Hospub só é consultado quando o usuário clica em Atualizar", () => {
+  const html = fs.readFileSync(new URL("index.html",root),"utf8");
   const start = html.slice(html.indexOf("function startHospubCensusPolling(){"), html.indexOf("function startHospubCensusPolling(){") + 400);
   assert.doesNotMatch(start, /setInterval|requestHospubCensusUpdate\(\)/);
   assert.match(html,/\$\("hospubRefreshNow"\)\?\.addEventListener\("click", \(\) => requestHospubCensusUpdate\(\{manual:true\}\)\)/);
