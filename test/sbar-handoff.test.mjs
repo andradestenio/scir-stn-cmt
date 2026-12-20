@@ -111,7 +111,7 @@ test("Configurações: dados do plantonista do login preenchem plantão e mensag
 test("passagem do plantão registra data e hora de quando o SBAR é salvo", () => {
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /\$\("generateSbar"\)\.addEventListener\("click", \(\) => \{\s*stampSbarHandoff\(\);/);
-  assert.match(html, /stampSbarHandoff\(\);\s*refreshCensusAssessment\(\);\s*state\.sbar = readCurrentSbarFields\(\);\s*await loadEmailNotifications/);
+  assert.match(html, /stampSbarHandoff\(\);\s*state\.sbar = readCurrentSbarFields\(\);\s*await loadEmailNotifications/);
   assert.match(html, /<strong>em<\/strong><span class="sbar-handoff-time">/);
 });
 
@@ -144,15 +144,4 @@ test("pendência recebida resolvida em Novo registro vira 'Solucionada' com o de
   assert.match(html, /if\(record\.module === "green"\) return sbarFullText\(\[`Autorizado/);
   assert.match(html, /inheritedManual = \{\.\.\.\(state\.sbar\.inheritedManual/);
   assert.match(html, /\(pela escala\)/);
-});
-
-test("SBAR traz avaliação complementar do censo (UTI, PA e Clínica Médica), editável", () => {
-  assert.match(html,/id="censusAssessment"/);
-  assert.match(html,/id="refreshCensusAssessment"/);
-  assert.match(html,/function censusAssessmentText\(/);
-  assert.match(html,/lines\.push\(`UTI: /);
-  assert.match(html,/Pronto Atendimento: /);
-  assert.match(html,/lines\.push\(`Clínica Médica: /);
-  assert.match(html,/censusAssessment: \(\$\("censusAssessment"\)\?\.value \|\| ""\)\.trim\(\)/);
-  assert.match(html,/\$\{sbarCensusAssessmentMarkup\(reportState\)\}/);
 });
