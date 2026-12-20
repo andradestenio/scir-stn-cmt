@@ -180,6 +180,8 @@ button.email-summary-tag{font-size:12px;font-weight:700;line-height:1.2}
 .handoff-dash-sub{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 6px;padding-top:10px;border-top:1px solid #eef2f7;color:#0f2747;font-size:13px}
 .handoff-dash-sub>.ui-icon{width:16px;height:16px;color:#4f6b8f}
 .handoff-dash-sub .sbar-handoff-badge{margin-left:0}
+.handoff-dash-right{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
+.handoff-dash-right .handoff-summary,.handoff-dash-right .handoff-dash-toggle{margin-left:0}
 .handoff-dash-rows{display:grid}
 .handoff-dash-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:6px 0;border-top:1px solid #f1f5f9}
 .handoff-dash-row:first-child{border-top:0}
