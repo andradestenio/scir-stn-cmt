@@ -11501,13 +11501,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const inherited = sbarInheritedState(reportState);
     const badge = !inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>`
       : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>`
-      : (() => {
-          // Conta só o que continua em aberto: pendentes e a monitorar.
-          const count = value => inherited.lines.filter(line => inheritedStatusOf(reportState.sbar, line) === value).length;
-          const open = count("pendente"), watch = count("monitorar");
-          if(!open && !watch) return `<span class="sbar-handoff-badge ok">Todas solucionadas</span>`;
-          return [open ? `<span class="sbar-handoff-badge yes">${open} ${open === 1 ? "pendente" : "pendentes"}</span>` : "", watch ? `<span class="sbar-handoff-tag monitorar">${watch} a monitorar</span>` : ""].join("");
-        })();
+      : "";  // com pendências, o status de cada uma fica só na tag ao final da linha
     return `<div class="sbar-received-from sbar-handoff-block">
       <div class="sbar-meta-cell">${sbarIcon("handoff","sm")}<div><span class="sbar-meta-label">Plantão recebido de</span><span class="sbar-meta-value">${escapeHtml(from || "Não informado")}</span>${info ? `<span class="sbar-received-info">${escapeHtml(info)}</span>` : ""}</div></div>
       <div class="sbar-handoff-pend">
