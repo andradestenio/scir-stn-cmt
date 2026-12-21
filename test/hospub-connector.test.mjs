@@ -95,8 +95,7 @@ test("censo diário inclui Masculina 2 - PPL em todos os fluxos",() => {
   assert.match(html,/bedInfMasc2Ppl:\["infectologia","masc2Ppl"\]/);
   assert.match(html,/\["masc2Ppl","Masculina 2 - PPL",uiIcon\("bed-single"\),"male-bed"\]/);
   assert.match(html,/add\("Infectologia - Masculina 2 - PPL", inf\.masc2Ppl, infBeds\.masc2Ppl\)/);
-  assert.match(html,/\["INFECTO\/PPL","Masculina 2 - PPL",inf\.masc2Ppl,infBeds\.masc2Ppl\]/);
-  assert.match(html,/tag\.includes\("PPL"\) \? "ppl"/);
+  assert.match(html,/\["masc2Ppl","Masculina 2 - PPL"\]/);
   assert.match(html,/\.sbar-sector-tag\.infecto,\.sbar-sector-tag\.ppl\{background:#dcfce7;color:#166534;border:1px solid #86efac\}/);
   assert.match(html,/\.sbar-sector-tag\.cm\{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd\}/);
   assert.match(html,/const SCIR_VERSION = "1\.27\.0"/);

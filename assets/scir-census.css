@@ -299,3 +299,11 @@
 .sbar-import-panel .dashboard-panel-header{align-items:flex-start}
 .sbar-import-summary{margin:6px 0;color:#0f2747;font-size:13.5px}
 .sbar-import-panel tr.muted td{color:#94a3b8}
+/* Pronto Atendimento (fora do total de internação) e ocupação máxima */
+.census-dot.pa{background:#ea580c}
+.census-v2-seg.pa{background:#ea580c}
+.census3-list.pa{border-top-color:#ea580c}
+.bed-census-panel .census3-lists{grid-template-columns:repeat(3,minmax(0,1fr))}
+.census3-full{display:flex;align-items:center;gap:8px;margin:10px 16px 4px;padding:9px 12px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:800}
+.census3-full span{flex:none;width:8px;height:8px;border-radius:50%;background:#dc2626}
+@media (min-width:901px) and (max-width:1100px){.bed-census-panel .census3-lists{grid-template-columns:repeat(2,minmax(0,1fr))}}

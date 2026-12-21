@@ -152,10 +152,13 @@ test("PDF do SBAR usa a cor do status na conduta e o resumo das pendências", ()
   assert.equal((html.match(/\.sbar-handoff-badge\.watch\{/g) || []).length, 2);
 });
 
-test("Censo no SBAR: só setores com vaga, linha Sem vaga e UTI - Coletivo/Isolamento", () => {
-  assert.match(html,/const withVacancy = rows\.filter\(\(\[, , value\]\) => Number\(value\) > 0\);/);
-  assert.match(html,/class="sbar-census-novacancy"><strong>Sem vaga:<\/strong>/);
-  assert.match(html,/\["INFECTO","UTI - Coletivo",inf\.utiColetivo/);
-  assert.match(html,/\[\/\^UTI \(\?:- \)\?Isolamento\/i, "infectologia", "utiIsolamento"\]/);
-  assert.match(html,/const empty = onlyVacancies \? "0" : "";/);
+test("Censo no SBAR separado por setor (Infectologia, Clínica Médica, Pronto Atendimento) com ocupação máxima", () => {
+  assert.match(html,/const CENSUS_SECTIONS = \[/);
+  assert.match(html,/\{key:"prontoAtendimento", name:"Pronto Atendimento", tag:"pa"/);
+  assert.match(html,/<div class="sbar-census-full"><span aria-hidden="true"><\/span>Ocupação máxima<\/div>/);
+  assert.match(html,/em ocupação máxima<\/span>`\)\);/);
+  assert.match(html,/\["utiColetivo","UTI - Coletivo"\]/);
+  assert.match(html,/bedPaMasc:\["prontoAtendimento","masc"\]/);
+  assert.match(html,/id="bedCensusPaResult"/);
+  assert.match(html,/\$\{observations \? `<div class="sbar-census-obs-line">/);
 });

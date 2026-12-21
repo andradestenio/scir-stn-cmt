@@ -1129,6 +1129,24 @@
     .sbar-sector-tag.cm{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
     .sbar-census-value{text-align:center;font-weight:800}
     .sbar-census-bed-list{color:#334155;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+    .sbar-census-grouped .sbar-census-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px}
+    .sbar-census-group{min-width:0;border:1px solid #e2e8f0;border-top:3px solid #14a38b;border-radius:10px;background:#fff;overflow:hidden}
+    .sbar-census-group.cm{border-top-color:#3b6fd8}.sbar-census-group.pa{border-top-color:#ea580c}
+    .sbar-census-group-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;color:#0f2747;font-size:11.5px;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+    .sbar-census-group-head i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:2px;background:#14a38b}
+    .sbar-census-group.cm .sbar-census-group-head i{background:#3b6fd8}.sbar-census-group.pa .sbar-census-group-head i{background:#ea580c}
+    .sbar-census-group-head small{color:#475569;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap}
+    .sbar-census-group-row{display:grid;grid-template-columns:minmax(0,1fr) 22px auto;gap:6px;align-items:center;padding:6px 10px;border-top:1px solid #eef2f7;font-size:12px}
+    .sbar-census-group-row strong{text-align:center}
+    .sbar-census-group-beds{max-width:120px;padding:1px 6px;border:1px solid #e2e8f0;border-radius:6px;background:#f1f5f9;color:#334155;font-size:11px;overflow-wrap:anywhere}
+    .sbar-census-full{display:flex;align-items:center;gap:6px;margin:8px 10px 4px;padding:7px 9px;border-radius:8px;background:#fef2f2;color:#b91c1c;font-size:11.5px;font-weight:800}
+    .sbar-census-full span{flex:none;width:7px;height:7px;border-radius:50%;background:#dc2626}
+    .sbar-census-grouped .sbar-census-novacancy{padding:6px 10px 8px;border-top:1px solid #eef2f7;font-size:11px}
+    .sbar-census-meta-line{display:flex;flex-wrap:wrap;gap:6px 22px;padding:9px 12px;border-top:1px solid #e5e7eb;background:#f8fafc;color:#334155;font-size:12px}
+    .sbar-census-meta-line .sbar-title-with-icon,.sbar-census-obs-line .sbar-title-with-icon{margin:0}
+    .sbar-census-obs-line{padding:9px 12px;border-top:1px solid #e5e7eb;color:#334155;font-size:12px;line-height:1.45}
+    .sbar-badge.sbar-chip-full{background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:800}
+    .sbar-badge.sbar-chip-full::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#dc2626;vertical-align:1px}
     .sbar-census-novacancy,.sbar-census-none{border-top:1px solid #e5e7eb;padding:9px 11px;color:#64748b;font-size:12px;line-height:1.45}
     .sbar-census-novacancy strong{color:#475569}
     .sbar-census-none{display:flex;align-items:center;gap:8px;border-top:0;padding:12px 14px;background:#fef2f2;color:#991b1b;font-size:13px;font-weight:700}
@@ -2795,11 +2813,12 @@
             <div class="census3-split">
               <span><i class="census-dot infecto"></i>Infectologia <b id="bedCensusInfectologiaKpi">—</b></span>
               <span><i class="census-dot clinica"></i>Clínica Médica <b id="bedCensusClinicaKpi">—</b></span>
+              <span title="Fora do total de leitos de internação"><i class="census-dot pa"></i>Pronto Atendimento <b id="bedCensusPaKpi">—</b></span>
             </div>
           </div>
           <figure class="census-v2-chart census3-chart" aria-labelledby="bedCensusChartTitle">
             <figcaption><strong id="bedCensusChartTitle">Por perfil</strong>
-              <span class="census-v2-legend"><span><i class="census-dot infecto"></i>Infectologia</span><span><i class="census-dot clinica"></i>Clínica Médica</span></span>
+              <span class="census-v2-legend"><span><i class="census-dot infecto"></i>Infectologia</span><span><i class="census-dot clinica"></i>Clínica Médica</span><span><i class="census-dot pa"></i>Pronto Atendimento</span></span>
             </figcaption>
             <div id="bedCensusChart" class="census-v2-bars"></div>
           </figure>
@@ -2813,6 +2832,10 @@
           <section class="census3-list clinica" aria-labelledby="bedCensusClinicalTitle">
             <h4 id="bedCensusClinicalTitle"><span><i class="census-dot clinica"></i>Clínica Médica</span><span class="census3-count" id="bedCensusClinicaTotal">—</span></h4>
             <div class="census3-rows" id="bedCensusClinicaResult"></div>
+          </section>
+          <section class="census3-list pa" aria-labelledby="bedCensusPaTitle">
+            <h4 id="bedCensusPaTitle"><span><i class="census-dot pa"></i>Pronto Atendimento</span><span class="census3-count" id="bedCensusPaTotal">—</span></h4>
+            <div class="census3-rows" id="bedCensusPaResult"></div>
           </section>
         </div>
 
@@ -4237,6 +4260,21 @@
           </table>
         </div>
       </section>
+
+      <section class="bed-census-form-section">
+        <h4>Pronto Atendimento</h4>
+        <div class="bed-census-form-scroll">
+          <table class="bed-census-form-table">
+            <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
+            <tbody>
+              <tr><td><span class="bed-sector-icon male-bed" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16"/> <path d="M2 8h18a2 2 0 0 1 2 2v10"/> <path d="M2 17h20"/> <path d="M6 8v9"/></svg></span>Masculino</td><td><input id="bedPaMasc" type="number" min="0" step="1" inputmode="numeric"></td><td><input class="bed-list-input" id="bedPaMascList" placeholder="Ex.: Leito 2"></td></tr>
+              <tr><td><span class="bed-sector-icon female-bed" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16"/> <path d="M2 8h18a2 2 0 0 1 2 2v10"/> <path d="M2 17h20"/> <path d="M6 8v9"/></svg></span>Feminino</td><td><input id="bedPaFem" type="number" min="0" step="1" inputmode="numeric"></td><td><input class="bed-list-input" id="bedPaFemList" placeholder="Ex.: Leito 4"></td></tr>
+              <tr><td><span class="bed-sector-icon isolation" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/> <path d="M12 8v4"/> <path d="M12 16h.01"/></svg></span>Isolamento</td><td><input id="bedPaIso" type="number" min="0" step="1" inputmode="numeric"></td><td><input class="bed-list-input" id="bedPaIsoList" placeholder="Ex.: Leito 1"></td></tr>
+            </tbody>
+            <tfoot><tr><td>Total</td><td id="bedCensusPaDraftTotal">0</td><td></td></tr></tfoot>
+          </table>
+        </div>
+      </section>
     </div>
 
     <div class="bed-census-modal-observations">
@@ -4245,7 +4283,7 @@
     </div>
 
     <div class="bed-census-dialog-actions">
-      <div class="bed-census-draft-total">Total geral <strong id="bedCensusGrandDraftTotal">0</strong></div>
+      <div class="bed-census-draft-total">Total geral (internação) <strong id="bedCensusGrandDraftTotal">0</strong></div>
       <div class="bed-census-dialog-buttons">
         <button class="btn btn-secondary" id="clearBedCensusForm" type="button">Limpar campos</button>
         <button class="btn btn-primary" id="saveBedCensus" type="button">Salvar censo</button>
@@ -4558,7 +4596,8 @@
   function emptyBedCensusAvailableBeds(){
     return {
       infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
-      clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""}
+      clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
+      prontoAtendimento:{masc:"",fem:"",isolamento:""}
     };
   }
 
@@ -4567,7 +4606,8 @@
     const source = value && typeof value === "object" ? value : {};
     return {
       infectologia:{...empty.infectologia,...(source.infectologia && typeof source.infectologia === "object" ? source.infectologia : {})},
-      clinica:{...empty.clinica,...(source.clinica && typeof source.clinica === "object" ? source.clinica : {})}
+      clinica:{...empty.clinica,...(source.clinica && typeof source.clinica === "object" ? source.clinica : {})},
+      prontoAtendimento:{...empty.prontoAtendimento,...(source.prontoAtendimento && typeof source.prontoAtendimento === "object" ? source.prontoAtendimento : {})}
     };
   }
 
@@ -4586,6 +4626,7 @@
       bedCensus: {
         infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
         clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
+        prontoAtendimento:{masc:"",fem:"",isolamento:""},
         availableBeds:emptyBedCensusAvailableBeds(),
         observations:"",
         censusDate:"",
@@ -4612,6 +4653,7 @@
     state.bedCensus = state.bedCensus && typeof state.bedCensus === "object" ? state.bedCensus : {
       infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
       clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
+      prontoAtendimento:{masc:"",fem:"",isolamento:""},
       availableBeds:emptyBedCensusAvailableBeds(),
       observations:"",
       censusDate:"",
@@ -5936,7 +5978,7 @@
       state.scaleImportedShifts = [];
       state.standardMessages = [];
       state.dashboardNotes = "";
-      state.bedCensus = {infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""}, clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""}, availableBeds:emptyBedCensusAvailableBeds(), observations:"", censusDate:"", censusTime:"", performedBy:"", updatedAt:null};
+      state.bedCensus = {infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""}, clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""}, prontoAtendimento:{masc:"",fem:"",isolamento:""}, availableBeds:emptyBedCensusAvailableBeds(), observations:"", censusDate:"", censusTime:"", performedBy:"", updatedAt:null};
     }
     state.foreignArchive = [...(Array.isArray(state.foreignArchive) ? state.foreignArchive : []), archive];
     return true;
@@ -5985,6 +6027,7 @@
           state.bedCensus = state.bedCensus && typeof state.bedCensus === "object" ? state.bedCensus : {
             infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
             clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
+            prontoAtendimento:{masc:"",fem:"",isolamento:""},
             availableBeds:emptyBedCensusAvailableBeds(),
             observations:"",
             censusDate:"",
@@ -6053,7 +6096,10 @@
     bedClinMasc1:["clinica","masc1"],
     bedClinMasc1Iso:["clinica","masc1Isolamento"],
     bedClinFem:["clinica","fem"],
-    bedClinUtiGeral:["clinica","utiGeral"]
+    bedClinUtiGeral:["clinica","utiGeral"],
+    bedPaMasc:["prontoAtendimento","masc"],
+    bedPaFem:["prontoAtendimento","fem"],
+    bedPaIso:["prontoAtendimento","isolamento"]
   };
 
   const BED_CENSUS_AVAILABLE_BEDS_FIELDS = {
@@ -6067,7 +6113,10 @@
     bedClinMasc1List:["clinica","masc1"],
     bedClinMasc1IsoList:["clinica","masc1Isolamento"],
     bedClinFemList:["clinica","fem"],
-    bedClinUtiGeralList:["clinica","utiGeral"]
+    bedClinUtiGeralList:["clinica","utiGeral"],
+    bedPaMascList:["prontoAtendimento","masc"],
+    bedPaFemList:["prontoAtendimento","fem"],
+    bedPaIsoList:["prontoAtendimento","isolamento"]
   };
 
   function updateBedCensusAvailableBedInputs(){
@@ -6080,7 +6129,7 @@
   }
 
   function updateBedCensusDraftTotals(){
-    const totals = {infectologia:0,clinica:0};
+    const totals = {infectologia:0,clinica:0,prontoAtendimento:0};
     Object.entries(BED_CENSUS_FIELDS).forEach(([id,[sectionKey]]) => {
       const input = $(id);
       if(!input || input.value === "") return;
@@ -6089,6 +6138,7 @@
     });
     renderBedCensusTotal("bedCensusInfectologiaDraftTotal", totals.infectologia);
     renderBedCensusTotal("bedCensusClinicaDraftTotal", totals.clinica);
+    renderBedCensusTotal("bedCensusPaDraftTotal", totals.prontoAtendimento);
     renderBedCensusTotal("bedCensusGrandDraftTotal", totals.infectologia + totals.clinica);
   }
 
@@ -6107,6 +6157,12 @@
       ["masc1Isolamento","Masculina 1 - Isolamento",uiIcon("isolation"),"isolation"],
       ["fem","Feminina - Coletivo",uiIcon("bed-single"),"female-bed"],
       ["utiGeral","UTI Clínica/Geral - Coletivo",uiIcon("heart-pulse"),"uti"]
+    ],
+    // Pronto Atendimento: fica fora do total de leitos de internação.
+    prontoAtendimento:[
+      ["masc","Masculino",uiIcon("bed-single"),"male-bed"],
+      ["fem","Feminino",uiIcon("bed-single"),"female-bed"],
+      ["isolamento","Isolamento",uiIcon("isolation"),"isolation"]
     ]
   };
 
@@ -6183,7 +6239,8 @@
     }
     const sections = [
       ["Infectologia", "infectologia"],
-      ["Clínica Médica", "clinica"]
+      ["Clínica Médica", "clinica"],
+      ["Pronto Atendimento", "prontoAtendimento"]
     ];
     const summaries = sections.map(([sectionLabel,sectionKey]) => {
       const values = (BED_CENSUS_LABELS[sectionKey] || [])
@@ -6565,10 +6622,10 @@
 
   // Leitos disponíveis por perfil, separados por Infectologia / Clínica Médica.
   const CENSUS_PROFILE_GROUPS = [
-    {label:"Masculino", infectologia:["masc2","masc2Ppl","masc3"], clinica:["masc1"]},
-    {label:"Feminino", infectologia:["fem"], clinica:["fem"]},
-    {label:"Isolamento", infectologia:["tb"], clinica:["masc1Isolamento"]},
-    {label:"UTI", infectologia:["utiColetivo","utiIsolamento"], clinica:["utiGeral"]}
+    {label:"Masculino", infectologia:["masc2","masc2Ppl","masc3"], clinica:["masc1"], prontoAtendimento:["masc"]},
+    {label:"Feminino", infectologia:["fem"], clinica:["fem"], prontoAtendimento:["fem"]},
+    {label:"Isolamento", infectologia:["tb"], clinica:["masc1Isolamento"], prontoAtendimento:["isolamento"]},
+    {label:"UTI", infectologia:["utiColetivo","utiIsolamento"], clinica:["utiGeral"], prontoAtendimento:[]}
   ];
   function renderBedCensusChart(census){
     const target = $("bedCensusChart");
@@ -6577,18 +6634,18 @@
       const n = Number(census?.[section]?.[key]);
       return total + (Number.isFinite(n) && String(census?.[section]?.[key] ?? "").trim() !== "" ? n : 0);
     }, 0);
-    const informed = ["infectologia","clinica"].some(section => Object.values(census?.[section] || {}).some(v => String(v ?? "").trim() !== ""));
+    const informed = ["infectologia","clinica","prontoAtendimento"].some(section => Object.values(census?.[section] || {}).some(v => String(v ?? "").trim() !== ""));
     if(!informed){ target.innerHTML = '<p class="census-v2-empty">Registre o censo para ver os leitos por perfil.</p>'; return; }
-    const rows = CENSUS_PROFILE_GROUPS.map(group => ({label:group.label, inf:sum("infectologia", group.infectologia), cm:sum("clinica", group.clinica)}));
-    const max = Math.max(1, ...rows.map(r => r.inf + r.cm));
+    const rows = CENSUS_PROFILE_GROUPS.map(group => ({label:group.label, inf:sum("infectologia", group.infectologia), cm:sum("clinica", group.clinica), pa:sum("prontoAtendimento", group.prontoAtendimento || [])}));
+    const max = Math.max(1, ...rows.map(r => r.inf + r.cm + r.pa));
     target.innerHTML = rows.map(r => {
-      const total = r.inf + r.cm;
+      const total = r.inf + r.cm + r.pa;
       const seg = (value, cls, name) => value > 0
         ? `<span class="census-v2-seg ${cls}" style="width:${(value / max * 100).toFixed(2)}%" title="${escapeHtml(`${r.label} — ${name}: ${value} leito(s)`)}">${value / max > 0.12 ? value : ""}</span>`
         : "";
-      return `<div class="census-v2-row${total ? "" : " zero"}" role="img" aria-label="${escapeHtml(`${r.label}: ${total} leitos (Infectologia ${r.inf}, Clínica Médica ${r.cm})`)}">
+      return `<div class="census-v2-row${total ? "" : " zero"}" role="img" aria-label="${escapeHtml(`${r.label}: ${total} leitos (Infectologia ${r.inf}, Clínica Médica ${r.cm}, Pronto Atendimento ${r.pa})`)}">
         <span class="census-v2-row-label">${escapeHtml(r.label)}</span>
-        <span class="census-v2-track">${seg(r.inf, "infecto", "Infectologia")}${seg(r.cm, "clinica", "Clínica Médica")}</span>
+        <span class="census-v2-track">${seg(r.inf, "infecto", "Infectologia")}${seg(r.cm, "clinica", "Clínica Médica")}${seg(r.pa, "pa", "Pronto Atendimento")}</span>
         <strong class="census-v2-row-total">${total}</strong>
       </div>`;
     }).join("");
@@ -6631,12 +6688,16 @@
         rows.push(`<div class="census3-row"><span class="census3-name">${escapeHtml(shortSector(label))}</span><span class="census3-n">${value}</span><span class="census3-beds">${beds}</span></div>`);
       });
       if(!rows.length && !none.length) return `<p class="census3-empty">Censo ainda não informado.</p>`;
-      return `${rows.join("") || `<p class="census3-empty">Nenhum leito disponível.</p>`}
+      return `${rows.join("") || `<p class="census3-full"><span aria-hidden="true"></span>Ocupação máxima</p>`}
         ${none.length ? `<p class="census3-none"><span>Sem vaga:</span> ${escapeHtml(none.join(", "))}</p>` : ""}
         ${unknown.length && rows.length + none.length ? `<p class="census3-none"><span>Não informado:</span> ${escapeHtml(unknown.join(", "))}</p>` : ""}`;
     };
     if(infectologia) infectologia.innerHTML = censusList("infectologia");
     if(clinica) clinica.innerHTML = censusList("clinica");
+    if($("bedCensusPaResult")) $("bedCensusPaResult").innerHTML = censusList("prontoAtendimento");
+    const paTotal = bedCensusSectionTotal(census,"prontoAtendimento");
+    if($("bedCensusPaKpi")) $("bedCensusPaKpi").textContent = paTotal === null ? "—" : String(paTotal);
+    if($("bedCensusPaTotal")) $("bedCensusPaTotal").textContent = paTotal === null ? "—" : `${paTotal} ${paTotal === 1 ? "leito" : "leitos"}`;
 
     const infectologiaTotal = bedCensusSectionTotal(census,"infectologia");
     const clinicaTotal = bedCensusSectionTotal(census,"clinica");
@@ -6703,6 +6764,7 @@
     const result = {
       infectologia:{},
       clinica:{},
+      prontoAtendimento:{},
       availableBeds:emptyBedCensusAvailableBeds(),
       observations:$("bedCensusObservations")?.value.trim() || "",
       censusDate:$("bedCensusDate")?.value || "",
@@ -10863,10 +10925,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     add("Clínica Médica - Masculina 1 - Isolamento", med.masc1Isolamento, medBeds.masc1Isolamento);
     add("Clínica Médica - Feminina - Coletivo", med.fem, medBeds.fem);
     add("Clínica Médica - UTI Clínica/Geral - Coletivo", med.utiGeral, medBeds.utiGeral);
-    if(noVacancy.length){
-      if(!lines.length) lines.push("Sem vagas no censo: todos os setores estão sem leito livre.");
-      else lines.push(`Sem vaga: ${noVacancy.join(", ")}`);
-    }
+
+    const pa = census.prontoAtendimento || {}, paBeds = census.availableBeds?.prontoAtendimento || {};
+    add("Pronto Atendimento - Masculino", pa.masc, paBeds.masc);
+    add("Pronto Atendimento - Feminino", pa.fem, paBeds.fem);
+    add("Pronto Atendimento - Isolamento", pa.isolamento, paBeds.isolamento);
+    const full = censusFullSections(census);
+    if(full.length) lines.unshift(...full.map(name => `${name} em ocupação máxima.`));
+    if(noVacancy.length) lines.push(`Sem vaga: ${noVacancy.join(", ")}`);
 
     if(census.observations && String(census.observations).trim()){
       lines.push(`Observações: ${String(census.observations).trim()}`);
@@ -10919,66 +10985,58 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.document}</svg>`;
   }
 
+  // Setores do censo (Infectologia, Clínica Médica e Pronto Atendimento) e os que estão sem nenhum leito livre.
+  const CENSUS_SECTIONS = [
+    {key:"infectologia", name:"Infectologia", tag:"infecto", color:"#14a38b", rows:[["masc2","Masculina 2"],["masc2Ppl","Masculina 2 - PPL"],["masc3","Masculina 3"],["fem","Feminina"],["tb","Isolamento - TB"],["utiColetivo","UTI - Coletivo"],["utiIsolamento","UTI - Isolamento"]]},
+    {key:"clinica", name:"Clínica Médica", tag:"cm", color:"#3b6fd8", rows:[["masc1","Masculina 1"],["masc1Isolamento","Masculina 1 - Isolamento"],["fem","Feminina"],["utiGeral","UTI Clínica/Geral"]]},
+    {key:"prontoAtendimento", name:"Pronto Atendimento", tag:"pa", color:"#ea580c", rows:[["masc","Masculino"],["fem","Feminino"],["isolamento","Isolamento"]]}
+  ];
+  function censusSectionRows(census, section){
+    const values = census?.[section.key] || {}, beds = census?.availableBeds?.[section.key] || {};
+    return section.rows.map(([key, label]) => {
+      const raw = values[key];
+      const informed = raw !== null && raw !== undefined && String(raw).trim() !== "";
+      return {key, label, informed, value:informed ? Number(raw) : null, beds:String(beds[key] || "").trim()};
+    }).filter(row => row.informed);
+  }
+  function censusFullSections(census){
+    return CENSUS_SECTIONS.filter(section => {
+      const rows = censusSectionRows(census, section);
+      return rows.length && rows.every(row => !(row.value > 0));
+    }).map(section => section.name);
+  }
+
   function sbarCensusTableMarkup(reportState=state){
     const census = reportState.bedCensus || {};
-    const inf = census.infectologia || {};
-    const med = census.clinica || {};
-    const infBeds = census.availableBeds?.infectologia || {};
-    const medBeds = census.availableBeds?.clinica || {};
-    const rows = [
-      ["INFECTO","Masculina 2 - Coletivo",inf.masc2,infBeds.masc2],
-      ["INFECTO/PPL","Masculina 2 - PPL",inf.masc2Ppl,infBeds.masc2Ppl],
-      ["INFECTO","Masculina 3 - Coletivo",inf.masc3,infBeds.masc3],
-      ["INFECTO","Feminina - Coletivo",inf.fem,infBeds.fem],
-      ["INFECTO","Isolamento - TB",inf.tb,infBeds.tb],
-      ["INFECTO","UTI - Coletivo",inf.utiColetivo,infBeds.utiColetivo],
-      ["INFECTO","UTI - Isolamento",inf.utiIsolamento,infBeds.utiIsolamento],
-      ["CM","Masculina 1 - Coletivo",med.masc1,medBeds.masc1],
-      ["CM","Masculina 1 - Isolamento",med.masc1Isolamento,medBeds.masc1Isolamento],
-      ["CM","Feminina - Coletivo",med.fem,medBeds.fem],
-      ["CM","UTI Clínica/Geral - Coletivo",med.utiGeral,medBeds.utiGeral]
-    ]
-      .filter(([, , value]) => value !== null && value !== undefined && String(value).trim() !== "")
-      .sort((a,b) => a[1].localeCompare(b[1],"pt-BR",{sensitivity:"base"}));
+    const groups = CENSUS_SECTIONS.map(section => ({section, rows:censusSectionRows(census, section)})).filter(group => group.rows.length);
+    if(!groups.length) return "";
 
-    if(!rows.length) return "";
-
-    // Só os setores com vaga; os zerados ficam na linha "Sem vaga" (como no painel do Dashboard).
-    const sectorTagClass = tag => tag.includes("PPL") ? "ppl" : (tag === "INFECTO" ? "infecto" : "cm");
-    const withVacancy = rows.filter(([, , value]) => Number(value) > 0);
-    const noVacancy = rows.filter(([, , value]) => !(Number(value) > 0));
-    const allFull = !withVacancy.length;
-    const body = allFull
-      ? `<div class="sbar-census-none"><span class="sbar-census-none-dot" aria-hidden="true"></span>Sem vagas no censo: ${rows.length === 11 ? "todos os 11 setores (Infectologia, Clínica Médica e UTIs) estão" : `todos os ${rows.length} setores informados estão`} sem leito livre.</div>`
-      : withVacancy.map(([tag,sector,value,beds]) => `
-      <div class="sbar-census-row">
-        <div class="sbar-sector-cell">
-          <span>${escapeHtml(sector)}</span>
-          <span class="sbar-sector-tag ${sectorTagClass(tag)}">${tag}</span>
-        </div>
-        <div class="sbar-census-value">${escapeHtml(String(value))}</div>
-        <div class="sbar-census-bed-list">${String(beds || "").trim() ? escapeHtml(String(beds).trim()) : "Não informado"}</div>
-      </div>`).join("") + (noVacancy.length && !allFull ? `<div class="sbar-census-novacancy"><strong>Sem vaga:</strong> ${noVacancy.map(([tag, sector]) => `${escapeHtml(sector)} (${escapeHtml(tag)})`).join(", ")}</div>` : "");
+    // Um bloco por setor, como no Dashboard: só o que tem vaga; sem vaga numa linha; ocupação máxima quando zerado.
+    const blocks = groups.map(({section, rows}) => {
+      const withVacancy = rows.filter(row => row.value > 0);
+      const none = rows.filter(row => !(row.value > 0));
+      const total = withVacancy.reduce((sum, row) => sum + row.value, 0);
+      return `<div class="sbar-census-group ${section.tag}">
+        <div class="sbar-census-group-head"><span><i aria-hidden="true"></i>${escapeHtml(section.name)}</span><small>${total} ${total === 1 ? "leito" : "leitos"}</small></div>
+        ${withVacancy.length ? withVacancy.map(row => `<div class="sbar-census-group-row"><span class="sbar-census-group-name">${escapeHtml(row.label)}</span><strong>${row.value}</strong><span class="sbar-census-group-beds">${escapeHtml(row.beds || "Não informado")}</span></div>`).join("")
+          : `<div class="sbar-census-full"><span aria-hidden="true"></span>Ocupação máxima</div>`}
+        ${none.length ? `<div class="sbar-census-novacancy"><strong>Sem vaga:</strong> ${none.map(row => escapeHtml(row.label)).join(", ")}</div>` : ""}
+      </div>`;
+    }).join("");
 
     const updateDate = census.censusDate || (census.updatedAt ? String(census.updatedAt).slice(0,10) : "");
     const updateTime = census.censusTime || (census.updatedAt ? new Date(census.updatedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "");
     const performedBy = census.performedBy && String(census.performedBy).trim() ? String(census.performedBy).trim() : "";
     const observations = census.observations && String(census.observations).trim() ? String(census.observations).trim() : "";
 
-    return `<div class="sbar-census-table">
-      ${allFull ? "" : `<div class="sbar-census-head"><div>Setor</div><div>Leitos disponíveis</div><div>Enf/Leito</div></div>`}
-      ${body}
-      <div class="sbar-census-details">
-        <div class="sbar-census-observation-block">
-          <div class="sbar-census-detail-label">Observações</div>
-          <div class="sbar-census-observation-text">${escapeHtml(observations)}</div>
-        </div>
-        <div class="sbar-census-meta-block">
-          <div class="sbar-title-with-icon">${sbarIcon("user","sm")}<span><strong>Responsável:</strong> ${escapeHtml(performedBy)}</span></div>
-          <div class="sbar-title-with-icon">${sbarIcon("calendar","sm")}<span><strong>Data:</strong> ${escapeHtml(updateDate ? formatDate(updateDate) : "")}</span></div>
-          <div class="sbar-title-with-icon">${sbarIcon("clock","sm")}<span><strong>Horário:</strong> ${escapeHtml(updateTime)}</span></div>
-        </div>
+    return `<div class="sbar-census-table sbar-census-grouped">
+      <div class="sbar-census-groups">${blocks}</div>
+      <div class="sbar-census-meta-line">
+        <div class="sbar-title-with-icon">${sbarIcon("user","sm")}<span><strong>Responsável:</strong> ${escapeHtml(performedBy || "não informado")}</span></div>
+        <div class="sbar-title-with-icon">${sbarIcon("calendar","sm")}<span><strong>Data:</strong> ${escapeHtml(updateDate ? formatDate(updateDate) : "não informada")}</span></div>
+        <div class="sbar-title-with-icon">${sbarIcon("clock","sm")}<span><strong>Horário:</strong> ${escapeHtml(updateTime || "não informado")}</span></div>
       </div>
+      ${observations ? `<div class="sbar-census-obs-line"><div class="sbar-title-with-icon">${sbarIcon("note","sm")}<span><strong>Observações:</strong> ${escapeHtml(observations)}</span></div></div>` : ""}
     </div>`;
   }
 
@@ -11689,6 +11747,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const count = kind => openItems.filter(item => item.kind === kind).length;
     const chips = [];
     if(census) chips.push(`<span class="sbar-badge">Censo: ${census.total} leitos livres · UTI ${census.uti}</span>`);
+    censusFullSections(reportState.bedCensus || {}).forEach(name => chips.push(`<span class="sbar-badge sbar-chip-full">${escapeHtml(name)} em ocupação máxima</span>`));
     chips.push(`<span class="sbar-badge sbar-chip-yellow">Pendências em aberto: ${count("yellow")}</span>`);
     chips.push(`<span class="sbar-badge sbar-chip-transfer">Transferências aguardando: ${count("transfer")}</span>`);
     chips.push(`<span class="sbar-badge sbar-chip-blue">A acompanhar: ${count("blue")}</span>`);
@@ -12272,6 +12331,72 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     [/^UTI Cl[ií]nica\/Geral/i, "clinica", "utiGeral"], [/^UTI (?:- )?Coletivo/i, "infectologia", "utiColetivo"],
     [/^UTI (?:- )?Isolamento/i, "infectologia", "utiIsolamento"]
   ];
+  // SBAR novo: censo em blocos lado a lado (Infectologia, Clínica Médica, Pronto Atendimento).
+  function parseGroupedSbarCensus(rows, vagIdx){
+    const isHead = text => /INFECTOLOGIA|CL[IÍ]NICA M[EÉ]DICA|PRONTO ATENDIMENTO/i.test(text);
+    const headIdx = rows.findIndex((r, i) => i > vagIdx && i < vagIdx + 12 && isHead(rowText(r)));
+    if(headIdx < 0) return null;
+    const head = rows[headIdx];
+    const starts = [];
+    CENSUS_SECTIONS.forEach(section => {
+      const first = section.key === "infectologia" ? /^INFECTOLOGIA/i : section.key === "clinica" ? /^CL[IÍ]NICA/i : /^PRONTO/i;
+      const item = head.items.find(i => first.test(String(i.s).trim()));
+      if(item) starts.push({section, x:item.x});
+    });
+    if(!starts.length) return null;
+    starts.sort((a, b) => a.x - b.x);
+    const endIdx = rows.findIndex((r, i) => i > headIdx && /Respons[aá]vel:|^Observa[cç][oõ]es:/i.test(rowText(r)));
+    const body = rows.slice(headIdx + 1, endIdx > 0 ? endIdx : headIdx + 30).filter(r => r.p === head.p);
+    const norm = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const counts = {}, beds = {};
+    starts.forEach(({section, x}, index) => {
+      const x0 = x - 8, x1 = index + 1 < starts.length ? starts[index + 1].x - 8 : Infinity;
+      const keyOf = label => section.rows.find(([, name]) => norm(name) === norm(label))?.[0];
+      counts[section.key] = {}; beds[section.key] = {};
+      let none = "", inNone = false;
+      body.forEach(r => {
+        const text = rowText(r, x0, x1);
+        if(!text) return;
+        if(/^Ocupa[cç][aã]o m[aá]xima/i.test(text)){ inNone = false; return; }
+        const noneMatch = /^Sem vaga:\s*(.*)$/i.exec(text);
+        if(noneMatch){ none = noneMatch[1]; inNone = true; return; }
+        if(inNone){ none += ` ${text}`; return; }
+        // Nome do setor + número de leitos + leitos ("Masculina 2 2 Leitos 3 e 7"): acha o ponto em que o nome bate.
+        let found = null;
+        for(const m of text.matchAll(/\s(\d+)(?=\s|$)/g)){
+          const key = keyOf(text.slice(0, m.index));
+          if(key){ found = {key, n:m[1], rest:text.slice(m.index + m[0].length).trim()}; break; }
+        }
+        if(!found) return;
+        counts[section.key][found.key] = found.n;
+        beds[section.key][found.key] = found.rest && !/^N[aã]o informado$/i.test(found.rest) ? found.rest : "";
+      });
+      none.split(/\s*,\s*/).map(label => keyOf(label)).filter(Boolean).forEach(key => { counts[section.key][key] = "0"; });
+    });
+    const metaRow = rows.slice(headIdx).find(r => /Respons[aá]vel:/i.test(rowText(r)));
+    const meta = metaRow ? rowText(metaRow) : "";
+    const obsRow = rows.slice(headIdx).find(r => /^Observa[cç][oõ]es:/i.test(rowText(r)));
+    let observations = "";
+    if(obsRow){
+      const at = rows.indexOf(obsRow);
+      const parts = [rowText(obsRow).replace(/^Observa[cç][oõ]es:\s*/i, "")];
+      for(let i = at + 1; i < rows.length && i < at + 6 && rows[i].p === obsRow.p && rows[i].y - rows[i - 1].y < 14 && !/^(B\b|Background|Registro de ocorr)/i.test(rowText(rows[i])); i++) parts.push(rowText(rows[i]));
+      observations = parts.join(" ").replace(/\s+/g, " ").trim();
+    }
+    const resp = /Respons[aá]vel:\s*(.*?)(?=\s*Data:|\s*Hor[aá]rio:|$)/i.exec(meta);
+    const date = /Data:\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(meta);
+    const time = /Hor[aá]rio:\s*(\d{1,2}:\d{2})/i.exec(meta);
+    const fill = (keys, got) => Object.fromEntries(keys.map(k => [k, got?.[k] ?? ""]));
+    return {
+      infectologia:fill(["masc2","masc2Ppl","masc3","fem","tb","utiColetivo","utiIsolamento"], counts.infectologia),
+      clinica:fill(["masc1","masc1Isolamento","fem","utiGeral"], counts.clinica),
+      prontoAtendimento:fill(["masc","fem","isolamento"], counts.prontoAtendimento),
+      availableBeds:normalizeBedCensusAvailableBeds(beds),
+      observations, performedBy:resp && !/n[aã]o informado/i.test(resp[1]) ? resp[1].trim() : "",
+      censusDate:date ? `${date[3]}-${date[2]}-${date[1]}` : "", censusTime:time ? time[1] : "",
+      updatedAt:date && time ? `${date[3]}-${date[2]}-${date[1]}T${time[1]}:00-04:00` : null
+    };
+  }
   function parseSbarDetails(items){
     const rows = pdfRows(items).filter(r => !/^(Do\s*cumento|Documento) assinado|^por\b|^Certi/i.test(rowText(r)));
     const find = (re, from=0) => rows.findIndex((r, i) => i >= from && re.test(rowText(r)));
@@ -12306,7 +12431,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
     // Censo: tabela "Vagas disponíveis" + observações/responsável/data/horário.
     const vagIdx = find(/^Vagas disponíveis/i);
-    if(vagIdx >= 0){
+    const groupedCensus = vagIdx >= 0 ? parseGroupedSbarCensus(rows, vagIdx) : null;
+    if(groupedCensus) out.census = groupedCensus;
+    else if(vagIdx >= 0){
       const counts = {infectologia:{}, clinica:{}}, beds = {infectologia:{}, clinica:{}};
       const obsIdx = find(/^Observações/i, vagIdx);
       const tableRows = rows.slice(vagIdx + 1, obsIdx > 0 ? obsIdx : vagIdx + 30);
@@ -13456,6 +13583,23 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-census-head{background:#e8eef6;color:#0f2747;font-size:9px;font-weight:800}
   .sbar-census-head>div,.sbar-census-row>div{padding:4px 6px}.sbar-census-row{border-top:1px solid #e5e7eb;font-size:8.8px}
   .sbar-census-value{text-align:center;font-weight:800}
+  .sbar-census-grouped .sbar-census-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px}
+  .sbar-census-group{min-width:0;border:1px solid #e2e8f0;border-top:2px solid #14a38b;border-radius:6px;background:#fff;overflow:hidden;break-inside:avoid}
+  .sbar-census-group.cm{border-top-color:#3b6fd8}.sbar-census-group.pa{border-top-color:#ea580c}
+  .sbar-census-group-head{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 6px;color:#0f2747;font-size:8.5px;font-weight:800;text-transform:uppercase}
+  .sbar-census-group-head i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:1px;background:#14a38b}
+  .sbar-census-group.cm .sbar-census-group-head i{background:#3b6fd8}.sbar-census-group.pa .sbar-census-group-head i{background:#ea580c}
+  .sbar-census-group-head small{color:#475569;font-size:8px;font-weight:700;text-transform:none;white-space:nowrap}
+  .sbar-census-group-row{display:grid;grid-template-columns:minmax(0,1fr) 14px auto;gap:4px;align-items:center;padding:3px 6px;border-top:1px solid #eef2f7;font-size:8.6px}
+  .sbar-census-group-row strong{text-align:center}
+  .sbar-census-group-beds{max-width:80px;padding:0 4px;border:1px solid #e2e8f0;border-radius:4px;background:#f1f5f9;color:#334155;font-size:8px;overflow-wrap:anywhere}
+  .sbar-census-full{display:flex;align-items:center;gap:4px;margin:4px 6px 2px;padding:4px 6px;border-radius:5px;background:#fef2f2;color:#b91c1c;font-size:8.6px;font-weight:800}
+  .sbar-census-full span{flex:none;width:5px;height:5px;border-radius:50%;background:#dc2626}
+  .sbar-census-grouped .sbar-census-novacancy{padding:3px 6px 4px;border-top:1px solid #eef2f7;font-size:8px}
+  .sbar-census-meta-line{display:flex;flex-wrap:wrap;gap:3px 14px;padding:4px 7px;border-top:1px solid #e5e7eb;background:#f8fafc;color:#334155;font-size:8.5px}
+  .sbar-census-meta-line .sbar-title-with-icon,.sbar-census-obs-line .sbar-title-with-icon{margin:0}
+  .sbar-census-obs-line{padding:4px 7px;border-top:1px solid #e5e7eb;color:#334155;font-size:8.5px;line-height:1.35}
+  .sbar-badge.sbar-chip-full{background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:800}
   .sbar-census-novacancy,.sbar-census-none{border-top:1px solid #e5e7eb;padding:4px 6px;color:#64748b;font-size:8.6px;line-height:1.35}
   .sbar-census-novacancy strong{color:#475569}
   .sbar-census-none{display:flex;align-items:center;gap:6px;border-top:0;padding:6px 8px;background:#fef2f2;color:#991b1b;font-size:9.5px;font-weight:700}
@@ -14115,6 +14259,7 @@ ${reportHtml}
       state.bedCensus = state.bedCensus && typeof state.bedCensus === "object" ? state.bedCensus : {
         infectologia:{masc2:"",masc2Ppl:"",masc3:"",fem:"",tb:"",utiColetivo:"",utiIsolamento:""},
         clinica:{masc1:"",masc1Isolamento:"",fem:"",utiGeral:""},
+        prontoAtendimento:{masc:"",fem:"",isolamento:""},
         availableBeds:emptyBedCensusAvailableBeds(),
         observations:"",
         censusDate:"",
