@@ -165,9 +165,16 @@ test("Censo no SBAR separado por setor (Infectologia, Clínica Médica, Pronto A
 
 test("Avaliação traz indicadores automáticos e riscos para o próximo plantão", () => {
   assert.match(html,/function sbarAssessmentIndicators\(reportState, openItems\)/);
-  for(const label of ["Demanda do plantão","Tempo de espera","UTI","Ocupação Hospub","Dependências externas"]) assert.ok(html.includes(`label:"${label}"`), label);
+  for(const label of ["Demanda do plantão","Tempo de espera","UTI","Dependências externas"]) assert.ok(html.includes(`label:"${label}"`), label);
   assert.match(html,/id="nextShiftRisks"/);
   assert.match(html,/nextShiftRisks: \(\$\("nextShiftRisks"\)\?\.value \|\| ""\)\.trim\(\),/);
   assert.match(html,/<div class="sbar-risks"><strong>Riscos para o próximo plantão:<\/strong>/);
   assert.doesNotMatch(html,/id="bedPaIgnore"/);
+});
+
+test("B em branco recebe frases padrão; A sem frase padrão; sem cartão do Hospub", () => {
+  assert.match(html,/const SBAR_DEFAULT_BACKGROUND = "Plantão iniciado e encerrado sem intercorrências relevantes\.";/);
+  assert.match(html,/const SBAR_DEFAULT_ABSENCE = "Informação desconhecida\.";/);
+  assert.doesNotMatch(html,/Sem avaliação adicional registrada/);
+  assert.doesNotMatch(html,/label:"Ocupação Hospub"/);
 });

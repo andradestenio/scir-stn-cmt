@@ -11509,9 +11509,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   // Relatório do plantão em branco: preenche com a frase padrão (continua editável).
   const SBAR_DEFAULT_REPORT = "Informações adicionais no relatório detalhado.";
+  // B em branco: frases padrão nos dois campos (também editáveis).
+  const SBAR_DEFAULT_BACKGROUND = "Plantão iniciado e encerrado sem intercorrências relevantes.";
+  const SBAR_DEFAULT_ABSENCE = "Informação desconhecida.";
   function fillDefaultSbarReport(){
-    syncRichSource("recommendation");
-    if(!String($("recommendation")?.value || "").trim()) setRichEditorValue("recommendation", "", SBAR_DEFAULT_REPORT);
+    [["recommendation", SBAR_DEFAULT_REPORT], ["background", SBAR_DEFAULT_BACKGROUND], ["professionalAbsence", SBAR_DEFAULT_ABSENCE]].forEach(([id, text]) => {
+      syncRichSource(id);
+      if(!String($(id)?.value || "").trim()) setRichEditorValue(id, "", text);
+    });
   }
   function readCurrentSbarFields(){
     SBAR_RICH_FIELDS.forEach(syncRichSource);
@@ -11792,22 +11797,6 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       cards.push({level:free !== null && waitingUti > free ? "crit" : free === 0 ? "warn" : "", label:"UTI",
         value:`${waitingUti} ${waitingUti === 1 ? "aguardando" : "aguardando"} · ${free === null ? "censo não informado" : `${free} ${free === 1 ? "livre" : "livres"}`}`,
         sub:fullUti.length ? `Sem vaga: ${fullUti.join(", ")}` : (free ? "com vaga no censo" : "")});
-    }
-    // Ocupação do Hospub (só quando lida no plantão).
-    const hospub = normalizeHospubCensus(reportState.hospubCensus);
-    if(hospub.capturedAt && hospub.sectors.length){
-      let occ = 0, cap = 0;
-      hospub.sectors.forEach(sector => {
-        const m = hospubSectorMetrics(sector, hospub.capacities);
-        if(m.operational && m.occupied !== null){ occ += m.occupied; cap += m.operational; }
-      });
-      const rate = cap ? occ / cap * 100 : null;
-      const red = hospub.sectors.filter(sector => /sala-vermelha/.test(sector.key) && Number(sector.occupied) > 0).length;
-      if(rate !== null || red){
-        cards.push({level:(rate !== null && rate >= 95) ? "crit" : (red || (rate !== null && rate >= 85)) ? "warn" : "", label:"Ocupação Hospub",
-          value:rate === null ? "não calculada" : `${rate.toFixed(1).replace(".", ",")}%`,
-          sub:red ? "Sala Vermelha ocupada" : `lida às ${new Date(hospub.capturedAt).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"})}`});
-      }
     }
     // Dependências externas: casos parados há mais de 4 h esperando CRUE, CEREL ou RegulaRO.
     const central = item => {
@@ -13414,8 +13403,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       `VAGAS DISPONÍVEIS: ${reportState.sbar.vacancies || "NÃO INFORMADO"}`,
       "",
       "B — BACKGROUND / CONTEXTO",
-      `REGISTRO DE OCORRÊNCIAS: ${reportState.sbar.background || "SEM REGISTROS."}`,
-      `AUSÊNCIA DE PROFISSIONAIS COM IMPACTO REGULATÓRIO: ${reportState.sbar.professionalAbsence || "NÃO INFORMADA."}`,
+      `REGISTRO DE OCORRÊNCIAS: ${reportState.sbar.background || SBAR_DEFAULT_BACKGROUND}`,
+      `AUSÊNCIA DE PROFISSIONAIS COM IMPACTO REGULATÓRIO: ${reportState.sbar.professionalAbsence || SBAR_DEFAULT_ABSENCE}`,
       "",
       "A — AVALIAÇÃO",
       `STATUS OPERACIONAL: ${reportState.sbar.operationalStatus || "NÃO INFORMADO"}`,
@@ -13506,11 +13495,11 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
                 <div class="sbar-background-grid">
                   <div class="sbar-background-card">
                     <div class="sbar-background-card-title">Registro de ocorrências</div>
-                    <div class="sbar-background-card-text">${richHtmlForOutput(reportState.sbar.richHtml?.background, reportState.sbar.background || "")}</div>
+                    <div class="sbar-background-card-text">${richHtmlForOutput(reportState.sbar.richHtml?.background, reportState.sbar.background || SBAR_DEFAULT_BACKGROUND)}</div>
                   </div>
                   <div class="sbar-background-card">
                     <div class="sbar-background-card-title">Ausência de profissionais com impacto regulatório</div>
-                    <div class="sbar-background-card-text">${richHtmlForOutput(reportState.sbar.richHtml?.professionalAbsence, reportState.sbar.professionalAbsence || "")}</div>
+                    <div class="sbar-background-card-text">${richHtmlForOutput(reportState.sbar.richHtml?.professionalAbsence, reportState.sbar.professionalAbsence || SBAR_DEFAULT_ABSENCE)}</div>
                   </div>
                 </div>
               </div>
@@ -13524,7 +13513,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
                   <span class="sbar-badge ${sbarOperationalStatusClass(reportState.sbar.operationalStatus)}">Status operacional: ${escapeHtml(reportState.sbar.operationalStatus || "NÃO INFORMADO")}</span>
                   <span class="sbar-badge">Rotatividade: ${escapeHtml(reportState.sbar.turnover || "NÃO INFORMADA")}</span>
                 </div>
-                ${richHtmlForOutput(reportState.sbar.richHtml?.assessment, reportState.sbar.assessment || "Sem avaliação adicional registrada.")}
+                ${richHtmlForOutput(reportState.sbar.richHtml?.assessment, reportState.sbar.assessment || "")}
                 ${sbarAssessmentIndicatorsMarkup(reportState, openItems)}
                 ${String(reportState.sbar.nextShiftRisks || "").trim() ? `<div class="sbar-risks"><strong>Riscos para o próximo plantão:</strong> ${escapeHtml(String(reportState.sbar.nextShiftRisks).trim())}</div>` : ""}
               </div>
