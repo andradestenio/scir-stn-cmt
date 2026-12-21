@@ -178,3 +178,11 @@ test("B em branco recebe frases padrão; A sem frase padrão; sem cartão do Hos
   assert.doesNotMatch(html,/Sem avaliação adicional registrada/);
   assert.doesNotMatch(html,/label:"Ocupação Hospub"/);
 });
+
+test("Resumo do SBAR para WhatsApp: sem 'Recebido de' e com finalizados por categoria", () => {
+  const start = html.indexOf("function sbarShortSummaryText(");
+  const body = html.slice(start, html.indexOf("function buildSbarReport(", start));
+  assert.doesNotMatch(body, /Recebido de:/);
+  assert.match(body, /\*Finalizados \(\$\{doneTotal\}\):\*/);
+  for(const t of ["Autorizações","Negativas","Transferências externas","Avaliações e exames"]) assert.ok(body.includes(`["${t}"`), t);
+});

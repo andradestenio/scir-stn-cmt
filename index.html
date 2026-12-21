@@ -13345,12 +13345,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const lines = [
       "*SBAR — NIR CEMETRON*",
       `Plantão ${sbarShiftLabel(shift.type)} · ${shift.date ? formatDate(shift.date) : "data não informada"} · ${regulator.name}`,
-      `Recebido de: ${reportState.sbar?.receivedFrom || "não informado"}`
+      ""
     ];
-    const inherited = sbarInheritedState(reportState);
-    lines.push(!inherited.informed ? "Pendências recebidas: não informado" : !inherited.has ? "Pendências recebidas: não havia" : `Pendências recebidas: ${inherited.lines.length}`);
-    inherited.lines.forEach(line => lines.push(`  ◦ ${sbarShortText(line,120)}`));
-    lines.push("");
     lines.push(alerts.length ? "*⚠️ Atenção imediata:*" : "*Atenção imediata:* nada crítico.");
     alerts.forEach(alert => lines.push(`• ${alert.text}`));
     lines.push("");
@@ -13358,11 +13354,23 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     lines.push(`*Em aberto (${pending.length}):*`);
     if(!pending.length) lines.push("• nenhum");
     pending.forEach(item => lines.push(`• ${item.patient} — ${item.kind === "transfer" ? "transferência aguardando" : "pendência"}${item.waitMinutes !== null ? ` há ${formatMinutesLabel(item.waitMinutes)}` : ""}${item.detail ? ` (${sbarShortText(item.detail,70)})` : ""}`));
-    const scheduled = openItems.filter(item => item.kind === "blue");
-    if(scheduled.length){
-      lines.push("", "*A acompanhar:*");
-      scheduled.forEach(item => lines.push(`• ${item.patient} — ${item.label}`));
-    }
+    // Finalizados no plantão, por categoria (autorizações, negativas, transferências, avaliações/exames).
+    const records = Array.isArray(reportState.records) ? reportState.records : [];
+    const openIds = new Set(pending.map(item => item.record?.id).filter(Boolean));
+    const short = (text, n=60) => sbarShortText(String(text || "").replace(/\s+/g, " ").trim(), n);
+    const groups = [
+      ["Autorizações", records.filter(r => r.module === "green"), r => short(r.authorizationWardBed || r.destination)],
+      ["Negativas", records.filter(r => r.module === "red"), r => short(denialReasonText(r) || r.status)],
+      ["Transferências externas", records.filter(r => r.module === "transfer" && !openIds.has(r.id)), r => short([r.destination, externalTransferStatusLabel(r.externalTransferStatus)].filter(Boolean).join(" · "))],
+      ["Avaliações e exames", records.filter(r => r.module === "blue"), r => short([r.evaluationSpecialty, r.evaluationDate ? `${formatDate(r.evaluationDate)}${r.evaluationTime ? ` ${r.evaluationTime}` : ""}` : ""].filter(Boolean).join(" · ") || r.status)]
+    ].filter(([, list]) => list.length);
+    const doneTotal = groups.reduce((sum, [, list]) => sum + list.length, 0);
+    lines.push("", `*Finalizados (${doneTotal}):*`);
+    if(!doneTotal) lines.push("• nenhum");
+    groups.forEach(([title, list, detail]) => {
+      lines.push(`_${title} (${list.length}):_`);
+      list.forEach(r => { const d = detail(r); lines.push(`• ${r.patient || "Paciente não informado"}${d ? ` — ${d}` : ""}`); });
+    });
     lines.push("");
     lines.push(census ? `*Vagas (censo):* ${census.total} leitos · UTI ${census.uti}` : `*Vagas:* ${sbarShortText(reportState.sbar?.vacancies || "não informado",120)}`);
     if(reportState.sbar?.operationalStatus) lines.push(`*Status operacional:* ${reportState.sbar.operationalStatus}`);
