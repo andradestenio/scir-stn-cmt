@@ -1131,7 +1131,8 @@
     .sbar-census-bed-list{color:#334155;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
     .sbar-census-novacancy,.sbar-census-none{border-top:1px solid #e5e7eb;padding:9px 11px;color:#64748b;font-size:12px;line-height:1.45}
     .sbar-census-novacancy strong{color:#475569}
-    .sbar-census-none{color:#0f2747;font-weight:700}
+    .sbar-census-none{display:flex;align-items:center;gap:8px;border-top:0;padding:12px 14px;background:#fef2f2;color:#991b1b;font-size:13px;font-weight:700}
+    .sbar-census-none-dot{flex:none;width:9px;height:9px;border-radius:50%;background:#dc2626}
     .sbar-census-details{display:grid;grid-template-columns:minmax(0,1fr) 310px;border-top:1px solid #e5e7eb;background:#f8fafc}
     .sbar-census-observation-block{padding:12px 14px;min-width:0}
     .sbar-census-detail-label{margin-bottom:5px;color:#0f2747;font-size:12px;font-weight:800}
@@ -10863,8 +10864,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     add("Clínica Médica - Feminina - Coletivo", med.fem, medBeds.fem);
     add("Clínica Médica - UTI Clínica/Geral - Coletivo", med.utiGeral, medBeds.utiGeral);
     if(noVacancy.length){
-      if(!lines.length) lines.push("Nenhum leito disponível no censo.");
-      lines.push(`Sem vaga: ${noVacancy.join(", ")}`);
+      if(!lines.length) lines.push("Sem vagas no censo: todos os setores estão sem leito livre.");
+      else lines.push(`Sem vaga: ${noVacancy.join(", ")}`);
     }
 
     if(census.observations && String(census.observations).trim()){
@@ -10946,7 +10947,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const sectorTagClass = tag => tag.includes("PPL") ? "ppl" : (tag === "INFECTO" ? "infecto" : "cm");
     const withVacancy = rows.filter(([, , value]) => Number(value) > 0);
     const noVacancy = rows.filter(([, , value]) => !(Number(value) > 0));
-    const body = (withVacancy.length ? "" : `<div class="sbar-census-none">Nenhum leito disponível no censo.</div>`) + withVacancy.map(([tag,sector,value,beds]) => `
+    const allFull = !withVacancy.length;
+    const body = allFull
+      ? `<div class="sbar-census-none"><span class="sbar-census-none-dot" aria-hidden="true"></span>Sem vagas no censo: ${rows.length === 11 ? "todos os 11 setores (Infectologia, Clínica Médica e UTIs) estão" : `todos os ${rows.length} setores informados estão`} sem leito livre.</div>`
+      : withVacancy.map(([tag,sector,value,beds]) => `
       <div class="sbar-census-row">
         <div class="sbar-sector-cell">
           <span>${escapeHtml(sector)}</span>
@@ -10954,7 +10958,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         </div>
         <div class="sbar-census-value">${escapeHtml(String(value))}</div>
         <div class="sbar-census-bed-list">${String(beds || "").trim() ? escapeHtml(String(beds).trim()) : "Não informado"}</div>
-      </div>`).join("") + (noVacancy.length ? `<div class="sbar-census-novacancy"><strong>Sem vaga:</strong> ${noVacancy.map(([tag, sector]) => `${escapeHtml(sector)} (${escapeHtml(tag)})`).join(", ")}</div>` : "");
+      </div>`).join("") + (noVacancy.length && !allFull ? `<div class="sbar-census-novacancy"><strong>Sem vaga:</strong> ${noVacancy.map(([tag, sector]) => `${escapeHtml(sector)} (${escapeHtml(tag)})`).join(", ")}</div>` : "");
 
     const updateDate = census.censusDate || (census.updatedAt ? String(census.updatedAt).slice(0,10) : "");
     const updateTime = census.censusTime || (census.updatedAt ? new Date(census.updatedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "");
@@ -10962,7 +10966,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const observations = census.observations && String(census.observations).trim() ? String(census.observations).trim() : "";
 
     return `<div class="sbar-census-table">
-      <div class="sbar-census-head"><div>Setor</div><div>Leitos disponíveis</div><div>Enf/Leito</div></div>
+      ${allFull ? "" : `<div class="sbar-census-head"><div>Setor</div><div>Leitos disponíveis</div><div>Enf/Leito</div></div>`}
       ${body}
       <div class="sbar-census-details">
         <div class="sbar-census-observation-block">
@@ -12329,7 +12333,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const date = /Data:\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(right);
       const time = /Horário:\s*(\d{1,2}:\d{2})/i.exec(right);
       // SBAR novo: só os setores com vaga aparecem; os demais (linha "Sem vaga") valem 0.
-      const onlyVacancies = tableRows.some(r => /^(Sem vaga:|Nenhum leito disponível)/i.test(rowText(r)));
+      const onlyVacancies = tableRows.some(r => /^(Sem vaga:|Sem vagas no censo|Nenhum leito disponível)/i.test(rowText(r)));
       const empty = onlyVacancies ? "0" : "";
       out.census = {
         infectologia:{masc2:empty, masc2Ppl:empty, masc3:empty, fem:empty, tb:empty, utiColetivo:empty, utiIsolamento:empty, ...counts.infectologia},
@@ -13454,7 +13458,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-census-value{text-align:center;font-weight:800}
   .sbar-census-novacancy,.sbar-census-none{border-top:1px solid #e5e7eb;padding:4px 6px;color:#64748b;font-size:8.6px;line-height:1.35}
   .sbar-census-novacancy strong{color:#475569}
-  .sbar-census-none{color:#0f2747;font-weight:700}
+  .sbar-census-none{display:flex;align-items:center;gap:6px;border-top:0;padding:6px 8px;background:#fef2f2;color:#991b1b;font-size:9.5px;font-weight:700}
+  .sbar-census-none-dot{flex:none;width:6px;height:6px;border-radius:50%;background:#dc2626}
   .sbar-summary-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0}
   .sbar-summary-card{padding:8px 7px;border:0;border-right:1px solid #dbe3ec;border-radius:0;background:#f8fafc;min-height:52px}
   .sbar-summary-card span{display:block;color:#64748b;font-size:7.8px;font-weight:600;line-height:1.15}.sbar-summary-card strong{display:block;margin-top:4px;color:#334155;font-size:13.5px;font-weight:500;line-height:1}
