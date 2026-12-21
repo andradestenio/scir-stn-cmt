@@ -23,8 +23,9 @@ test("censo manual segue o padrão operacional do Hospub",() => {
 
 test("campo Enf/Leito permanece sempre disponível para preenchimento",() => {
   assert.match(html,/function updateBedCensusAvailableBedInputs\(\)/);
-  assert.match(html,/listInput\.disabled = false/);
-  assert.match(html,/listInput\.setAttribute\("aria-disabled", "false"\)/);
+  // Só os campos do PA travam, e apenas quando "Ignorar o PA" está marcado.
+  assert.match(html,/const locked = PA_CENSUS_INPUTS\.includes\(listId\) && Boolean\(\$\("bedPaIgnore"\)\?\.checked\);/);
+  assert.match(html,/listInput\.disabled = locked;/);
   assert.match(html,/result\.availableBeds\[sectionKey\]\[fieldKey\] = \$\(id\)\?\.value\.trim\(\) \|\| ""/);
   assert.doesNotMatch(html,/if\(!enabled\) listInput\.value = ""/);
 });

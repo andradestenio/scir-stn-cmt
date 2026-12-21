@@ -307,3 +307,10 @@
 .census3-full{display:flex;align-items:center;gap:8px;margin:10px 16px 4px;padding:9px 12px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:800}
 .census3-full span{flex:none;width:8px;height:8px;border-radius:50%;background:#dc2626}
 @media (min-width:901px) and (max-width:1100px){.bed-census-panel .census3-lists{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.census3-list.pa.hidden,.census3-split span.hidden,.census-v2-legend span.hidden{display:none}
+.bed-census-panel .census3-lists.no-pa{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){.bed-census-panel .census3-lists.no-pa{grid-template-columns:1fr}}
+.bed-pa-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bed-pa-ignore{display:inline-flex;align-items:center;gap:6px;color:#e2e8f0;font-size:12.5px;font-weight:600;cursor:pointer}
+.bed-pa-ignore input{width:16px;height:16px;margin:0}
+#bedPaSection.is-ignored .bed-census-form-scroll{opacity:.45}

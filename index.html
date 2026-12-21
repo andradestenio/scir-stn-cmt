@@ -4261,8 +4261,8 @@
         </div>
       </section>
 
-      <section class="bed-census-form-section">
-        <h4>Pronto Atendimento</h4>
+      <section class="bed-census-form-section" id="bedPaSection">
+        <h4 class="bed-pa-head">Pronto Atendimento <label class="bed-pa-ignore"><input type="checkbox" id="bedPaIgnore"> Ignorar o PA neste censo</label></h4>
         <div class="bed-census-form-scroll">
           <table class="bed-census-form-table">
             <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
@@ -6119,12 +6119,23 @@
     bedPaIsoList:["prontoAtendimento","isolamento"]
   };
 
+  // "Ignorar o PA": limpa e trava os campos do Pronto Atendimento; o PA só aparece no censo quando preenchido.
+  const PA_CENSUS_INPUTS = ["bedPaMasc","bedPaFem","bedPaIso","bedPaMascList","bedPaFemList","bedPaIsoList"];
+  function applyPaIgnore(){
+    const ignore = Boolean($("bedPaIgnore")?.checked);
+    PA_CENSUS_INPUTS.forEach(id => { const input = $(id); if(!input) return; if(ignore) input.value = ""; input.disabled = ignore; });
+    $("bedPaSection")?.classList.toggle("is-ignored", ignore);
+    updateBedCensusDraftTotals();
+  }
+  $("bedPaIgnore")?.addEventListener("change", applyPaIgnore);
+
   function updateBedCensusAvailableBedInputs(){
     Object.keys(BED_CENSUS_AVAILABLE_BEDS_FIELDS).forEach(listId => {
       const listInput = $(listId);
       if(!listInput) return;
-      listInput.disabled = false;
-      listInput.setAttribute("aria-disabled", "false");
+      const locked = PA_CENSUS_INPUTS.includes(listId) && Boolean($("bedPaIgnore")?.checked);
+      listInput.disabled = locked;
+      listInput.setAttribute("aria-disabled", String(locked));
     });
   }
 
@@ -6696,6 +6707,12 @@
     if(clinica) clinica.innerHTML = censusList("clinica");
     if($("bedCensusPaResult")) $("bedCensusPaResult").innerHTML = censusList("prontoAtendimento");
     const paTotal = bedCensusSectionTotal(census,"prontoAtendimento");
+    // PA ignorado ou em branco: some do Dashboard (só aparece quando preenchido, inclusive com 0).
+    const paShown = paTotal !== null;
+    document.querySelector(".census3-list.pa")?.classList.toggle("hidden", !paShown);
+    $("bedCensusPaKpi")?.parentElement?.classList.toggle("hidden", !paShown);
+    document.querySelector(".census-v2-legend .census-dot.pa")?.parentElement?.classList.toggle("hidden", !paShown);
+    document.querySelector(".bed-census-panel .census3-lists")?.classList.toggle("no-pa", !paShown);
     if($("bedCensusPaKpi")) $("bedCensusPaKpi").textContent = paTotal === null ? "—" : String(paTotal);
     if($("bedCensusPaTotal")) $("bedCensusPaTotal").textContent = paTotal === null ? "—" : `${paTotal} ${paTotal === 1 ? "leito" : "leitos"}`;
 
@@ -6753,6 +6770,7 @@
       if($(id)) $(id).value = census?.availableBeds?.[path[0]]?.[path[1]] ?? "";
     });
     if($("bedCensusObservations")) $("bedCensusObservations").value = census.observations || "";
+    if($("bedPaIgnore")){ $("bedPaIgnore").checked = Boolean(census.prontoAtendimentoIgnored); applyPaIgnore(); }
     if($("bedCensusDate")) $("bedCensusDate").value = census.censusDate || new Date().toISOString().slice(0,10);
     if($("bedCensusTime")) $("bedCensusTime").value = census.censusTime || new Date().toTimeString().slice(0,5);
     if($("bedCensusPerformedByInput")) $("bedCensusPerformedByInput").value = census.performedBy || "";
@@ -6765,6 +6783,7 @@
       infectologia:{},
       clinica:{},
       prontoAtendimento:{},
+      prontoAtendimentoIgnored:Boolean($("bedPaIgnore")?.checked),
       availableBeds:emptyBedCensusAvailableBeds(),
       observations:$("bedCensusObservations")?.value.trim() || "",
       censusDate:$("bedCensusDate")?.value || "",
@@ -11750,7 +11769,6 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     censusFullSections(reportState.bedCensus || {}).forEach(name => chips.push(`<span class="sbar-badge sbar-chip-full">${escapeHtml(name)} em ocupação máxima</span>`));
     chips.push(`<span class="sbar-badge sbar-chip-yellow">Pendências em aberto: ${count("yellow")}</span>`);
     chips.push(`<span class="sbar-badge sbar-chip-transfer">Transferências aguardando: ${count("transfer")}</span>`);
-    chips.push(`<span class="sbar-badge sbar-chip-blue">A acompanhar: ${count("blue")}</span>`);
     return `<div class="sbar-badges sbar-situation-chips">${chips.join("")}</div>`;
   }
 
