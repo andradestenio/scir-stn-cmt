@@ -13343,7 +13343,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const regulator = shift.professional ? regulatorInfoFor(reportState) : {name:"não informado"};
     const census = sbarCensusTotals(reportState);
     const lines = [
-      "*SBAR — NIR CEMETRON*",
+      "*RESUMO DO PLANTÃO — NIR CEMETRON*",
       `Plantão ${sbarShiftLabel(shift.type)} · ${shift.date ? formatDate(shift.date) : "data não informada"} · ${regulator.name}`,
       ""
     ];
@@ -13353,7 +13353,24 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const pending = openItems.filter(item => item.kind !== "blue");
     lines.push(`*Em aberto (${pending.length}):*`);
     if(!pending.length) lines.push("• nenhum");
-    pending.forEach(item => lines.push(`• ${item.patient} — ${item.kind === "transfer" ? "transferência aguardando" : "pendência"}${item.waitMinutes !== null ? ` há ${formatMinutesLabel(item.waitMinutes)}` : ""}${item.detail ? ` (${sbarShortText(item.detail,70)})` : ""}`));
+    // Em aberto: todas as informações preenchidas no registro (mesmos campos do relatório detalhado).
+    pending.forEach(item => {
+      lines.push(`• *${item.patient}* — ${item.kind === "transfer" ? "transferência aguardando" : "pendência"}${item.waitMinutes !== null ? ` há ${formatMinutesLabel(item.waitMinutes)}` : ""}`);
+      const r = item.record;
+      if(!r){ if(item.detail) lines.push(`   ${item.detail}`); return; }
+      const rows = [
+        ["Horário da solicitação", r.requestTime || ""],
+        ["Origem da solicitação", requestSourceLabel(r.requestSource)],
+        ["Perfil do paciente", patientProfileLabel(r.patientProfile)],
+        ["Unidade de origem", r.origin || ""],
+        ["HD/Problemas", r.hd || ""],
+        ["Destino", item.kind === "transfer" ? (r.destination || "") : recordDestinationText(r)],
+        ["Status", r.status || ""]
+      ];
+      appendExternalTransferRows(rows, r);
+      rows.filter(([, value]) => String(value || "").trim() && !/^(-|—|não informad[oa])$/i.test(String(value).trim()))
+        .forEach(([label, value]) => lines.push(`   ${label}: ${String(value).trim().split(/\s*\n+\s*/).join("\n      ")}`));
+    });
     // Finalizados no plantão, por categoria (autorizações, negativas, transferências, avaliações/exames).
     const records = Array.isArray(reportState.records) ? reportState.records : [];
     const openIds = new Set(pending.map(item => item.record?.id).filter(Boolean));
