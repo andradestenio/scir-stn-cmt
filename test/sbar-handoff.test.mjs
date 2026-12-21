@@ -156,7 +156,7 @@ test("Censo no SBAR separado por setor (Infectologia, Clínica Médica, Pronto A
   assert.match(html,/const CENSUS_SECTIONS = \[/);
   assert.match(html,/\{key:"prontoAtendimento", name:"Pronto Atendimento", tag:"pa"/);
   assert.match(html,/<div class="sbar-census-full"><span aria-hidden="true"><\/span>Ocupação máxima<\/div>/);
-  assert.match(html,/em ocupação máxima<\/span>`\)\);/);
+  assert.match(html,/\$\{escapeHtml\(name\)\}: ocupação máxima<\/span>`\)\);/);
   assert.match(html,/\["utiColetivo","UTI - Coletivo"\]/);
   assert.match(html,/bedPaMasc:\["prontoAtendimento","masc"\]/);
   assert.match(html,/id="bedCensusPaResult"/);

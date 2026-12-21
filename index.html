@@ -10948,7 +10948,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     add("Pronto Atendimento - Feminino", pa.fem, paBeds.fem);
     add("Pronto Atendimento - Isolamento", pa.isolamento, paBeds.isolamento);
     const full = censusFullSections(census);
-    if(full.length) lines.unshift(...full.map(name => `${name} em ocupação máxima.`));
+    if(full.length) lines.unshift(...full.map(name => `${name}: ocupação máxima.`));
     if(noVacancy.length) lines.push(`Sem vaga: ${noVacancy.join(", ")}`);
 
     if(census.observations && String(census.observations).trim()){
@@ -11826,7 +11826,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const count = kind => openItems.filter(item => item.kind === kind).length;
     const chips = [];
     if(census) chips.push(`<span class="sbar-badge">Censo: ${census.total} leitos livres · UTI ${census.uti}</span>`);
-    censusFullSections(reportState.bedCensus || {}).forEach(name => chips.push(`<span class="sbar-badge sbar-chip-full">${escapeHtml(name)} em ocupação máxima</span>`));
+    censusFullSections(reportState.bedCensus || {}).forEach(name => chips.push(`<span class="sbar-badge sbar-chip-full">${escapeHtml(name)}: ocupação máxima</span>`));
     chips.push(`<span class="sbar-badge sbar-chip-yellow">Pendências em aberto: ${count("yellow")}</span>`);
     chips.push(`<span class="sbar-badge sbar-chip-transfer">Transferências aguardando: ${count("transfer")}</span>`);
     return `<div class="sbar-badges sbar-situation-chips">${chips.join("")}</div>`;
