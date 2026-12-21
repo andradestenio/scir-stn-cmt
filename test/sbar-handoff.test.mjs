@@ -151,3 +151,11 @@ test("PDF do SBAR usa a cor do status na conduta e o resumo das pendências", ()
   assert.match(print,/^  \.sbar-handoff-main small\.sbar-handoff-note\{color:#166534\}[\s\S]{0,300}\n  \.sbar-handoff-row\.is-monitorar small\.sbar-handoff-note\{color:#92400e\}/);
   assert.equal((html.match(/\.sbar-handoff-badge\.watch\{/g) || []).length, 2);
 });
+
+test("Censo no SBAR: só setores com vaga, linha Sem vaga e UTI - Coletivo/Isolamento", () => {
+  assert.match(html,/const withVacancy = rows\.filter\(\(\[, , value\]\) => Number\(value\) > 0\);/);
+  assert.match(html,/class="sbar-census-novacancy"><strong>Sem vaga:<\/strong>/);
+  assert.match(html,/\["INFECTO","UTI - Coletivo",inf\.utiColetivo/);
+  assert.match(html,/\[\/\^UTI \(\?:- \)\?Isolamento\/i, "infectologia", "utiIsolamento"\]/);
+  assert.match(html,/const empty = onlyVacancies \? "0" : "";/);
+});

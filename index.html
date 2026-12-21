@@ -1129,6 +1129,9 @@
     .sbar-sector-tag.cm{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
     .sbar-census-value{text-align:center;font-weight:800}
     .sbar-census-bed-list{color:#334155;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+    .sbar-census-novacancy,.sbar-census-none{border-top:1px solid #e5e7eb;padding:9px 11px;color:#64748b;font-size:12px;line-height:1.45}
+    .sbar-census-novacancy strong{color:#475569}
+    .sbar-census-none{color:#0f2747;font-weight:700}
     .sbar-census-details{display:grid;grid-template-columns:minmax(0,1fr) 310px;border-top:1px solid #e5e7eb;background:#f8fafc}
     .sbar-census-observation-block{padding:12px 14px;min-width:0}
     .sbar-census-detail-label{margin-bottom:5px;color:#0f2747;font-size:12px;font-weight:800}
@@ -6095,8 +6098,8 @@
       ["masc3","Masculina 3 - Coletivo",uiIcon("bed-single"),"male-bed"],
       ["fem","Feminina - Coletivo",uiIcon("bed-single"),"female-bed"],
       ["tb","Isolamento - TB",uiIcon("isolation"),"isolation"],
-      ["utiColetivo","UTI Coletivo",uiIcon("heart-pulse"),"uti"],
-      ["utiIsolamento","UTI Isolamento",uiIcon("heart-pulse"),"uti"]
+      ["utiColetivo","UTI - Coletivo",uiIcon("heart-pulse"),"uti"],
+      ["utiIsolamento","UTI - Isolamento",uiIcon("heart-pulse"),"uti"]
     ],
     clinica:[
       ["masc1","Masculina 1 - Coletivo",uiIcon("bed-single"),"male-bed"],
@@ -10837,9 +10840,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const medBeds = census.availableBeds?.clinica || {};
     const lines = [];
 
+    // Só os setores com vaga; os zerados vão numa linha "Sem vaga" no fim.
+    const noVacancy = [];
     const add = (label, value, beds) => {
       const raw = value === null || value === undefined ? "" : String(value).trim();
       if(raw === "") return;
+      if(!(Number(raw) > 0)){ noVacancy.push(label); return; }
       const bedList = String(beds || "").trim();
       lines.push(`${label}: ${raw} leito(s) disponível(is)${bedList ? ` | Descrição: ${bedList}` : ""}`);
     };
@@ -10849,13 +10855,17 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     add("Infectologia - Masculina 3 - Coletivo", inf.masc3, infBeds.masc3);
     add("Infectologia - Feminina - Coletivo", inf.fem, infBeds.fem);
     add("Infectologia - Isolamento - TB", inf.tb, infBeds.tb);
-    add("Infectologia - UTI Coletivo", inf.utiColetivo, infBeds.utiColetivo);
-    add("Infectologia - UTI Isolamento", inf.utiIsolamento, infBeds.utiIsolamento);
+    add("Infectologia - UTI - Coletivo", inf.utiColetivo, infBeds.utiColetivo);
+    add("Infectologia - UTI - Isolamento", inf.utiIsolamento, infBeds.utiIsolamento);
 
     add("Clínica Médica - Masculina 1 - Coletivo", med.masc1, medBeds.masc1);
     add("Clínica Médica - Masculina 1 - Isolamento", med.masc1Isolamento, medBeds.masc1Isolamento);
     add("Clínica Médica - Feminina - Coletivo", med.fem, medBeds.fem);
     add("Clínica Médica - UTI Clínica/Geral - Coletivo", med.utiGeral, medBeds.utiGeral);
+    if(noVacancy.length){
+      if(!lines.length) lines.push("Nenhum leito disponível no censo.");
+      lines.push(`Sem vaga: ${noVacancy.join(", ")}`);
+    }
 
     if(census.observations && String(census.observations).trim()){
       lines.push(`Observações: ${String(census.observations).trim()}`);
@@ -10920,8 +10930,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       ["INFECTO","Masculina 3 - Coletivo",inf.masc3,infBeds.masc3],
       ["INFECTO","Feminina - Coletivo",inf.fem,infBeds.fem],
       ["INFECTO","Isolamento - TB",inf.tb,infBeds.tb],
-      ["INFECTO","UTI Coletivo",inf.utiColetivo,infBeds.utiColetivo],
-      ["INFECTO","UTI Isolamento",inf.utiIsolamento,infBeds.utiIsolamento],
+      ["INFECTO","UTI - Coletivo",inf.utiColetivo,infBeds.utiColetivo],
+      ["INFECTO","UTI - Isolamento",inf.utiIsolamento,infBeds.utiIsolamento],
       ["CM","Masculina 1 - Coletivo",med.masc1,medBeds.masc1],
       ["CM","Masculina 1 - Isolamento",med.masc1Isolamento,medBeds.masc1Isolamento],
       ["CM","Feminina - Coletivo",med.fem,medBeds.fem],
@@ -10932,15 +10942,19 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
     if(!rows.length) return "";
 
-    const body = rows.map(([tag,sector,value,beds]) => `
+    // Só os setores com vaga; os zerados ficam na linha "Sem vaga" (como no painel do Dashboard).
+    const sectorTagClass = tag => tag.includes("PPL") ? "ppl" : (tag === "INFECTO" ? "infecto" : "cm");
+    const withVacancy = rows.filter(([, , value]) => Number(value) > 0);
+    const noVacancy = rows.filter(([, , value]) => !(Number(value) > 0));
+    const body = (withVacancy.length ? "" : `<div class="sbar-census-none">Nenhum leito disponível no censo.</div>`) + withVacancy.map(([tag,sector,value,beds]) => `
       <div class="sbar-census-row">
         <div class="sbar-sector-cell">
           <span>${escapeHtml(sector)}</span>
-          <span class="sbar-sector-tag ${tag.includes("PPL") ? "ppl" : (tag === "INFECTO" ? "infecto" : "cm")}">${tag}</span>
+          <span class="sbar-sector-tag ${sectorTagClass(tag)}">${tag}</span>
         </div>
         <div class="sbar-census-value">${escapeHtml(String(value))}</div>
-        <div class="sbar-census-bed-list">${String(beds || "").trim() ? escapeHtml(String(beds).trim()) : (Number(value) > 0 ? "Não informado" : "—")}</div>
-      </div>`).join("");
+        <div class="sbar-census-bed-list">${String(beds || "").trim() ? escapeHtml(String(beds).trim()) : "Não informado"}</div>
+      </div>`).join("") + (noVacancy.length ? `<div class="sbar-census-novacancy"><strong>Sem vaga:</strong> ${noVacancy.map(([tag, sector]) => `${escapeHtml(sector)} (${escapeHtml(tag)})`).join(", ")}</div>` : "");
 
     const updateDate = census.censusDate || (census.updatedAt ? String(census.updatedAt).slice(0,10) : "");
     const updateTime = census.censusTime || (census.updatedAt ? new Date(census.updatedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "");
@@ -12251,8 +12265,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     [/^Isolamento - TB/i, "infectologia", "tb"], [/^Masculina 1 - Coletivo/i, "clinica", "masc1"],
     [/^Masculina 1 - Isolamento/i, "clinica", "masc1Isolamento"], [/^Masculina 2 - Coletivo/i, "infectologia", "masc2"],
     [/^Masculina 2 - PPL/i, "infectologia", "masc2Ppl"], [/^Masculina 3 - Coletivo/i, "infectologia", "masc3"],
-    [/^UTI Cl[ií]nica\/Geral/i, "clinica", "utiGeral"], [/^UTI Coletivo/i, "infectologia", "utiColetivo"],
-    [/^UTI Isolamento/i, "infectologia", "utiIsolamento"]
+    [/^UTI Cl[ií]nica\/Geral/i, "clinica", "utiGeral"], [/^UTI (?:- )?Coletivo/i, "infectologia", "utiColetivo"],
+    [/^UTI (?:- )?Isolamento/i, "infectologia", "utiIsolamento"]
   ];
   function parseSbarDetails(items){
     const rows = pdfRows(items).filter(r => !/^(Do\s*cumento|Documento) assinado|^por\b|^Certi/i.test(rowText(r)));
@@ -12314,9 +12328,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const resp = /Responsável:\s*(.*?)(?=\s*Data:|\s*Horário:|$)/i.exec(right);
       const date = /Data:\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(right);
       const time = /Horário:\s*(\d{1,2}:\d{2})/i.exec(right);
+      // SBAR novo: só os setores com vaga aparecem; os demais (linha "Sem vaga") valem 0.
+      const onlyVacancies = tableRows.some(r => /^(Sem vaga:|Nenhum leito disponível)/i.test(rowText(r)));
+      const empty = onlyVacancies ? "0" : "";
       out.census = {
-        infectologia:{masc2:"", masc2Ppl:"", masc3:"", fem:"", tb:"", utiColetivo:"", utiIsolamento:"", ...counts.infectologia},
-        clinica:{masc1:"", masc1Isolamento:"", fem:"", utiGeral:"", ...counts.clinica},
+        infectologia:{masc2:empty, masc2Ppl:empty, masc3:empty, fem:empty, tb:empty, utiColetivo:empty, utiIsolamento:empty, ...counts.infectologia},
+        clinica:{masc1:empty, masc1Isolamento:empty, fem:empty, utiGeral:empty, ...counts.clinica},
         availableBeds:normalizeBedCensusAvailableBeds(beds),
         observations:left.replace(/^Observações\s*/i, ""), performedBy:resp ? resp[1].trim() : "",
         censusDate:date ? `${date[3]}-${date[2]}-${date[1]}` : "", censusTime:time ? time[1] : "",
@@ -13435,7 +13452,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-census-head{background:#e8eef6;color:#0f2747;font-size:9px;font-weight:800}
   .sbar-census-head>div,.sbar-census-row>div{padding:4px 6px}.sbar-census-row{border-top:1px solid #e5e7eb;font-size:8.8px}
   .sbar-census-value{text-align:center;font-weight:800}
-  .sbar-census-value{text-align:center;font-weight:800}
+  .sbar-census-novacancy,.sbar-census-none{border-top:1px solid #e5e7eb;padding:4px 6px;color:#64748b;font-size:8.6px;line-height:1.35}
+  .sbar-census-novacancy strong{color:#475569}
+  .sbar-census-none{color:#0f2747;font-weight:700}
   .sbar-summary-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0}
   .sbar-summary-card{padding:8px 7px;border:0;border-right:1px solid #dbe3ec;border-radius:0;background:#f8fafc;min-height:52px}
   .sbar-summary-card span{display:block;color:#64748b;font-size:7.8px;font-weight:600;line-height:1.15}.sbar-summary-card strong{display:block;margin-top:4px;color:#334155;font-size:13.5px;font-weight:500;line-height:1}
