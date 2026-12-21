@@ -1129,6 +1129,16 @@
     .sbar-sector-tag.cm{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
     .sbar-census-value{text-align:center;font-weight:800}
     .sbar-census-bed-list{color:#334155;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+    .sbar-indicators{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 4px}
+    .sbar-indicator{min-width:0;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+    .sbar-indicator small{display:block;margin-bottom:3px;color:#64748b;font-size:10.5px;font-weight:700}
+    .sbar-indicator b{display:block;color:#0f2747;font-size:13px;line-height:1.3}
+    .sbar-indicator span{display:block;margin-top:2px;color:#475569;font-size:11px;line-height:1.35}
+    .sbar-indicator.warn{border-color:#fde68a;background:#fffbeb}
+    .sbar-indicator.crit{border-color:#fecaca;background:#fef2f2}.sbar-indicator.crit b{color:#b91c1c}
+    .sbar-risks{margin-top:10px;padding:9px 12px;border:1px solid #fed7aa;border-left:3px solid #ea580c;border-radius:8px;background:#fff7ed;color:#334155;font-size:12.5px;line-height:1.45}
+    .sbar-risks strong{color:#9a3412}
+    .optional-hint{color:#64748b;font-weight:500}
     .sbar-census-grouped .sbar-census-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px}
     .sbar-census-group{min-width:0;border:1px solid #e2e8f0;border-top:3px solid #14a38b;border-radius:10px;background:#fff;overflow:hidden}
     .sbar-census-group.cm{border-top-color:#3b6fd8}.sbar-census-group.pa{border-top-color:#ea580c}
@@ -4096,6 +4106,10 @@
             <div class="rich-help">A formatação, Enter, linhas em branco e espaçamento serão preservados no relatório e no PDF.</div>
           </div>
           <div style="grid-column:1/-1">
+            <label for="nextShiftRisks">Riscos para o próximo plantão <span class="optional-hint">(opcional)</span></label>
+            <textarea id="nextShiftRisks" rows="2" placeholder="Ex.: altas previstas, leitos bloqueados, equipe reduzida, equipamento parado."></textarea>
+          </div>
+          <div style="grid-column:1/-1">
             <label for="recommendation">R — Relatório do plantão</label>
             <textarea class="sbar-long-text rich-source" id="recommendation" rows="4" placeholder="Registre o resumo final do plantão, ocorrências relevantes, encaminhamentos e pendências."></textarea>
             <div class="rich-shell" data-rich-field="recommendation">
@@ -4262,7 +4276,7 @@
       </section>
 
       <section class="bed-census-form-section" id="bedPaSection">
-        <h4 class="bed-pa-head">Pronto Atendimento <label class="bed-pa-ignore"><input type="checkbox" id="bedPaIgnore"> Ignorar o PA neste censo</label></h4>
+        <h4>Pronto Atendimento</h4>
         <div class="bed-census-form-scroll">
           <table class="bed-census-form-table">
             <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
@@ -6119,23 +6133,12 @@
     bedPaIsoList:["prontoAtendimento","isolamento"]
   };
 
-  // "Ignorar o PA": limpa e trava os campos do Pronto Atendimento; o PA só aparece no censo quando preenchido.
-  const PA_CENSUS_INPUTS = ["bedPaMasc","bedPaFem","bedPaIso","bedPaMascList","bedPaFemList","bedPaIsoList"];
-  function applyPaIgnore(){
-    const ignore = Boolean($("bedPaIgnore")?.checked);
-    PA_CENSUS_INPUTS.forEach(id => { const input = $(id); if(!input) return; if(ignore) input.value = ""; input.disabled = ignore; });
-    $("bedPaSection")?.classList.toggle("is-ignored", ignore);
-    updateBedCensusDraftTotals();
-  }
-  $("bedPaIgnore")?.addEventListener("change", applyPaIgnore);
-
   function updateBedCensusAvailableBedInputs(){
     Object.keys(BED_CENSUS_AVAILABLE_BEDS_FIELDS).forEach(listId => {
       const listInput = $(listId);
       if(!listInput) return;
-      const locked = PA_CENSUS_INPUTS.includes(listId) && Boolean($("bedPaIgnore")?.checked);
-      listInput.disabled = locked;
-      listInput.setAttribute("aria-disabled", String(locked));
+      listInput.disabled = false;
+      listInput.setAttribute("aria-disabled", "false");
     });
   }
 
@@ -6707,12 +6710,8 @@
     if(clinica) clinica.innerHTML = censusList("clinica");
     if($("bedCensusPaResult")) $("bedCensusPaResult").innerHTML = censusList("prontoAtendimento");
     const paTotal = bedCensusSectionTotal(census,"prontoAtendimento");
-    // PA ignorado ou em branco: some do Dashboard (só aparece quando preenchido, inclusive com 0).
-    const paShown = paTotal !== null;
-    document.querySelector(".census3-list.pa")?.classList.toggle("hidden", !paShown);
-    $("bedCensusPaKpi")?.parentElement?.classList.toggle("hidden", !paShown);
-    document.querySelector(".census-v2-legend .census-dot.pa")?.parentElement?.classList.toggle("hidden", !paShown);
-    document.querySelector(".bed-census-panel .census3-lists")?.classList.toggle("no-pa", !paShown);
+    // PA em branco: o bloco fica no Dashboard, vazio (no SBAR ele só aparece quando preenchido).
+    if(paTotal === null && $("bedCensusPaResult")) $("bedCensusPaResult").innerHTML = `<p class="census3-empty">Não preenchido.</p>`;
     if($("bedCensusPaKpi")) $("bedCensusPaKpi").textContent = paTotal === null ? "—" : String(paTotal);
     if($("bedCensusPaTotal")) $("bedCensusPaTotal").textContent = paTotal === null ? "—" : `${paTotal} ${paTotal === 1 ? "leito" : "leitos"}`;
 
@@ -6770,7 +6769,6 @@
       if($(id)) $(id).value = census?.availableBeds?.[path[0]]?.[path[1]] ?? "";
     });
     if($("bedCensusObservations")) $("bedCensusObservations").value = census.observations || "";
-    if($("bedPaIgnore")){ $("bedPaIgnore").checked = Boolean(census.prontoAtendimentoIgnored); applyPaIgnore(); }
     if($("bedCensusDate")) $("bedCensusDate").value = census.censusDate || new Date().toISOString().slice(0,10);
     if($("bedCensusTime")) $("bedCensusTime").value = census.censusTime || new Date().toTimeString().slice(0,5);
     if($("bedCensusPerformedByInput")) $("bedCensusPerformedByInput").value = census.performedBy || "";
@@ -6783,7 +6781,6 @@
       infectologia:{},
       clinica:{},
       prontoAtendimento:{},
-      prontoAtendimentoIgnored:Boolean($("bedPaIgnore")?.checked),
       availableBeds:emptyBedCensusAvailableBeds(),
       observations:$("bedCensusObservations")?.value.trim() || "",
       censusDate:$("bedCensusDate")?.value || "",
@@ -8692,6 +8689,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     $("background").value = state.sbar.background || "";
     $("professionalAbsence").value = state.sbar.professionalAbsence || "";
     $("assessment").value = state.sbar.assessment || "";
+    if($("nextShiftRisks")) $("nextShiftRisks").value = state.sbar.nextShiftRisks || "";
     $("recommendation").value = state.sbar.recommendation || "";
     if($("sbarReceivedBy")) $("sbarReceivedBy").value = state.sbar.receivedBy || "";
     if($("sbarReceivedTime")) $("sbarReceivedTime").value = state.sbar.receivedTime || "";
@@ -11524,6 +11522,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       background: $("background").value.trim(),
       professionalAbsence: $("professionalAbsence").value.trim(),
       assessment: $("assessment").value.trim(),
+      nextShiftRisks: ($("nextShiftRisks")?.value || "").trim(),
       recommendation: $("recommendation").value.trim(),
       receivedBy: ($("sbarReceivedBy")?.value || "").trim(),
       receivedFrom: ($("sbarReceivedFrom")?.value || "").trim(),
@@ -11759,6 +11758,78 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const uti = [inf.utiColetivo,inf.utiIsolamento,med.utiGeral].map(num);
     if(all.every(value => value === null)) return null;
     return {total:all.reduce((a,b) => a + (b || 0),0), uti:uti.reduce((a,b) => a + (b || 0),0)};
+  }
+
+  // Indicadores do plantão no A (Avaliação): calculados pelo SCIR a partir dos registros, do censo e do Hospub.
+  function sbarAssessmentIndicators(reportState, openItems){
+    const records = Array.isArray(reportState.records) ? reportState.records : [];
+    const cards = [];
+    const hm = minutes => formatMinutesLabel(Math.round(minutes));
+    // Demanda: solicitações do plantão e quantas foram resolvidas (fora as avaliações/exames agendados).
+    const regulated = records.filter(r => r.module !== "blue");
+    const open = openItems.filter(item => item.kind === "yellow" || item.kind === "transfer");
+    const resolved = Math.max(0, regulated.length - open.length);
+    if(regulated.length){
+      cards.push({level:"", label:"Demanda do plantão", value:`${regulated.length} ${regulated.length === 1 ? "solicitação" : "solicitações"}`,
+        sub:`${resolved} ${resolved === 1 ? "resolvida" : "resolvidas"} (${Math.round(resolved / regulated.length * 100)}%)`});
+    }
+    // Tempo de espera das pendências e transferências em aberto.
+    const waits = open.map(item => item.waitMinutes).filter(v => v !== null && v !== undefined && Number.isFinite(v));
+    if(waits.length){
+      const avg = waits.reduce((a, b) => a + b, 0) / waits.length, max = Math.max(...waits);
+      cards.push({level:max >= 360 ? "crit" : max >= 120 ? "warn" : "", label:"Tempo de espera", value:`Média ${hm(avg)}`, sub:`Maior: ${hm(max)}`});
+    }else{
+      cards.push({level:"", label:"Tempo de espera", value:"Nada em aberto", sub:"sem pendências aguardando"});
+    }
+    // UTI: pacientes aguardando UTI x leitos de UTI livres no censo.
+    const census = reportState.bedCensus || {};
+    const totals = sbarCensusTotals(reportState);
+    const waitingUti = open.filter(item => item.record && patientProfileKeys(item.record.patientProfile).includes("uti")).length;
+    if(totals || waitingUti){
+      const free = totals ? totals.uti : null;
+      const fullUti = [["UTI Clínica/Geral", census.clinica?.utiGeral], ["UTI - Coletivo", census.infectologia?.utiColetivo], ["UTI - Isolamento", census.infectologia?.utiIsolamento]]
+        .filter(([, v]) => String(v ?? "").trim() !== "" && !(Number(v) > 0)).map(([name]) => name);
+      cards.push({level:free !== null && waitingUti > free ? "crit" : free === 0 ? "warn" : "", label:"UTI",
+        value:`${waitingUti} ${waitingUti === 1 ? "aguardando" : "aguardando"} · ${free === null ? "censo não informado" : `${free} ${free === 1 ? "livre" : "livres"}`}`,
+        sub:fullUti.length ? `Sem vaga: ${fullUti.join(", ")}` : (free ? "com vaga no censo" : "")});
+    }
+    // Ocupação do Hospub (só quando lida no plantão).
+    const hospub = normalizeHospubCensus(reportState.hospubCensus);
+    if(hospub.capturedAt && hospub.sectors.length){
+      let occ = 0, cap = 0;
+      hospub.sectors.forEach(sector => {
+        const m = hospubSectorMetrics(sector, hospub.capacities);
+        if(m.operational && m.occupied !== null){ occ += m.occupied; cap += m.operational; }
+      });
+      const rate = cap ? occ / cap * 100 : null;
+      const red = hospub.sectors.filter(sector => /sala-vermelha/.test(sector.key) && Number(sector.occupied) > 0).length;
+      if(rate !== null || red){
+        cards.push({level:(rate !== null && rate >= 95) ? "crit" : (red || (rate !== null && rate >= 85)) ? "warn" : "", label:"Ocupação Hospub",
+          value:rate === null ? "não calculada" : `${rate.toFixed(1).replace(".", ",")}%`,
+          sub:red ? "Sala Vermelha ocupada" : `lida às ${new Date(hospub.capturedAt).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"})}`});
+      }
+    }
+    // Dependências externas: casos parados há mais de 4 h esperando CRUE, CEREL ou RegulaRO.
+    const central = item => {
+      const r = item.record || {};
+      if(item.kind === "transfer" && /regularo/i.test(String(r.externalTransferRequestChannel || ""))) return "RegulaRO";
+      const source = normalizeRequestSource(r.requestSource);
+      return source === "crue" ? "CRUE" : source === "cerel" ? "CEREL" : "";
+    };
+    const stuck = open.filter(item => central(item) && (item.waitMinutes || 0) >= 240);
+    if(stuck.length){
+      const by = {};
+      stuck.forEach(item => { by[central(item)] = (by[central(item)] || 0) + 1; });
+      cards.push({level:"warn", label:"Dependências externas", value:Object.entries(by).map(([name, n]) => `${n} aguardando ${name}`).join(" · "), sub:"há mais de 4 h"});
+    }else{
+      cards.push({level:"", label:"Dependências externas", value:"Nada parado", sub:"nenhum caso há mais de 4 h"});
+    }
+    return cards;
+  }
+  function sbarAssessmentIndicatorsMarkup(reportState, openItems){
+    const cards = sbarAssessmentIndicators(reportState, openItems);
+    if(!cards.length) return "";
+    return `<div class="sbar-indicators">${cards.map(card => `<div class="sbar-indicator ${card.level}"><small>${escapeHtml(card.label)}</small><b>${escapeHtml(card.value)}</b>${card.sub ? `<span>${escapeHtml(card.sub)}</span>` : ""}</div>`).join("")}</div>`;
   }
 
   function sbarSituationChipsMarkup(reportState, openItems){
@@ -12506,6 +12577,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       out.sbar.turnover = (/Rotatividade:\s*(.*)$/i.exec(t) || [])[1]?.trim() || "";
       const block = [];
       for(let i = aIdx + 1; i < rows.length && !/^(R\b|Recomendações)/.test(rowText(rows[i])) && !/Recomendações para o próximo/i.test(rowText(rows[i])); i++) block.push(rowText(rows[i]));
+      // Os indicadores (calculados) e os riscos vêm depois do texto da avaliação.
+      const indAt = block.findIndex(line => /^Demanda do plantão|^Tempo de espera\b/i.test(line));
+      const riskAt = block.findIndex(line => /^Riscos para o próximo plantão:/i.test(line));
+      if(riskAt >= 0) out.sbar.nextShiftRisks = block.slice(riskAt).join(" ").replace(/^Riscos para o próximo plantão:\s*/i, "").replace(/\s+/g, " ").trim();
+      const cut = [indAt, riskAt].filter(n => n >= 0);
+      if(cut.length) block.length = Math.min(...cut);
       out.sbar.assessment = block.filter(Boolean).join(" ").trim();
     }
     // R: relatório do plantão (texto livre).
@@ -13344,6 +13421,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       `STATUS OPERACIONAL: ${reportState.sbar.operationalStatus || "NÃO INFORMADO"}`,
       `ROTATIVIDADE: ${reportState.sbar.turnover || "NÃO INFORMADA"}`,
       reportState.sbar.assessment || "",
+      ...sbarAssessmentIndicators(reportState, openItems).map(card => `${card.label.toUpperCase()}: ${card.value}${card.sub ? ` (${card.sub})` : ""}`),
+      ...(String(reportState.sbar.nextShiftRisks || "").trim() ? [`RISCOS PARA O PRÓXIMO PLANTÃO: ${String(reportState.sbar.nextShiftRisks).trim()}`] : []),
       "",
       "R — RECOMENDAÇÕES PARA O PRÓXIMO PLANTÃO",
       ...(openItems.length ? openItems.map((item, index) => `${index + 1}. ${item.patient} — ${sbarRecommendText(item)}${item.waitMinutes !== null ? ` (aguardando há ${formatMinutesLabel(item.waitMinutes)})` : ""}`) : ["Nenhum item em aberto."]),
@@ -13446,6 +13525,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
                   <span class="sbar-badge">Rotatividade: ${escapeHtml(reportState.sbar.turnover || "NÃO INFORMADA")}</span>
                 </div>
                 ${richHtmlForOutput(reportState.sbar.richHtml?.assessment, reportState.sbar.assessment || "Sem avaliação adicional registrada.")}
+                ${sbarAssessmentIndicatorsMarkup(reportState, openItems)}
+                ${String(reportState.sbar.nextShiftRisks || "").trim() ? `<div class="sbar-risks"><strong>Riscos para o próximo plantão:</strong> ${escapeHtml(String(reportState.sbar.nextShiftRisks).trim())}</div>` : ""}
               </div>
             </div>
 
@@ -13601,6 +13682,15 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-census-head{background:#e8eef6;color:#0f2747;font-size:9px;font-weight:800}
   .sbar-census-head>div,.sbar-census-row>div{padding:4px 6px}.sbar-census-row{border-top:1px solid #e5e7eb;font-size:8.8px}
   .sbar-census-value{text-align:center;font-weight:800}
+  .sbar-indicators{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:5px 0 2px}
+  .sbar-indicator{min-width:0;padding:4px 6px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;break-inside:avoid}
+  .sbar-indicator small{display:block;margin-bottom:1px;color:#64748b;font-size:7.5px;font-weight:700}
+  .sbar-indicator b{display:block;color:#0f2747;font-size:9px;line-height:1.25}
+  .sbar-indicator span{display:block;color:#475569;font-size:7.8px;line-height:1.3}
+  .sbar-indicator.warn{border-color:#fde68a;background:#fffbeb}
+  .sbar-indicator.crit{border-color:#fecaca;background:#fef2f2}.sbar-indicator.crit b{color:#b91c1c}
+  .sbar-risks{margin-top:5px;padding:4px 7px;border:1px solid #fed7aa;border-left:2px solid #ea580c;border-radius:5px;background:#fff7ed;color:#334155;font-size:9px;line-height:1.35}
+  .sbar-risks strong{color:#9a3412}
   .sbar-census-grouped .sbar-census-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px}
   .sbar-census-group{min-width:0;border:1px solid #e2e8f0;border-top:2px solid #14a38b;border-radius:6px;background:#fff;overflow:hidden;break-inside:avoid}
   .sbar-census-group.cm{border-top-color:#3b6fd8}.sbar-census-group.pa{border-top-color:#ea580c}

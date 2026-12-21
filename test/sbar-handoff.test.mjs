@@ -162,3 +162,12 @@ test("Censo no SBAR separado por setor (Infectologia, Clínica Médica, Pronto A
   assert.match(html,/id="bedCensusPaResult"/);
   assert.match(html,/\$\{observations \? `<div class="sbar-census-obs-line">/);
 });
+
+test("Avaliação traz indicadores automáticos e riscos para o próximo plantão", () => {
+  assert.match(html,/function sbarAssessmentIndicators\(reportState, openItems\)/);
+  for(const label of ["Demanda do plantão","Tempo de espera","UTI","Ocupação Hospub","Dependências externas"]) assert.ok(html.includes(`label:"${label}"`), label);
+  assert.match(html,/id="nextShiftRisks"/);
+  assert.match(html,/nextShiftRisks: \(\$\("nextShiftRisks"\)\?\.value \|\| ""\)\.trim\(\),/);
+  assert.match(html,/<div class="sbar-risks"><strong>Riscos para o próximo plantão:<\/strong>/);
+  assert.doesNotMatch(html,/id="bedPaIgnore"/);
+});
