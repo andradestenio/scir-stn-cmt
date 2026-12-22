@@ -94,9 +94,10 @@
   }
   try{ chrome.storage.onChanged.addListener(changes => { if(changes.waMonitoredGroups) loadConfig(); }); }catch{}
   let timer = null;
-  const mo = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 1500); });
+  // Lê no máximo 0,8 s depois da primeira mudança (grupos movimentados não ficam adiando a leitura) e a cada 5 s.
+  const mo = new MutationObserver(() => { if(timer) return; timer = setTimeout(() => { timer = null; scan(); }, 800); });
   mo.observe(document.documentElement, {childList:true, subtree:true, characterData:true});
-  observers.push(mo, setInterval(scan, 15000));
+  observers.push(mo, setInterval(scan, 5000));
   loadConfig();
 
   // ───── Ações pedidas pelo SCIR (sempre por um clique do plantonista no SCIR) ─────

@@ -6617,6 +6617,7 @@
     const message = event.data;
     if(!message || message.source !== HOSPUB_CONNECTOR_SOURCE) return;
     if(message.type === "EMAIL_RESPONSE") return; // tratado pelo leitor de e-mail
+    if(message.type === "WA_UPDATED"){ clearTimeout(waPushTimer); waPushTimer = setTimeout(() => { if(isAuthenticated) refreshGroupDemands(); }, 400); return; }
     clearTimeout(hospubCensusResponseTimer);
     hospubConnectorDetected = true;
     hospubConnectorVersion = String(message.version || hospubConnectorVersion || "");
@@ -12242,6 +12243,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       $("groupThreadSend").disabled = false;
     }
   });
+  let waPushTimer = null, waConfigSent = "";
   async function refreshGroupDemands(){
     const bridge = window.scirEmailBridge;
     if(!bridge?.available){ groupData = {...groupData, ok:false, error:"Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o SCIR."}; renderGroupDemands(); return; }
@@ -12252,7 +12254,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       return;
     }
     try{
-      await bridge.send("WA_CONFIG", {groups:waGroupNames()});
+      const configKey = JSON.stringify(waGroupNames());
+      if(configKey !== waConfigSent){ await bridge.send("WA_CONFIG", {groups:waGroupNames()}); waConfigSent = configKey; }
       const result = await bridge.send("WA_FETCH", {});
       const previousGroups = groupData.groups || [];
       groupData = {...result, ok:true, error:""};
@@ -12340,7 +12343,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     groupFilter = {status:go.dataset.gotoGroups || "", group:""};
     document.querySelector('nav button[data-view="demandasGrupos"]')?.click();
   });
-  setInterval(() => { if(!document.hidden && isAuthenticated) refreshGroupDemands(); }, 30000);
+  // Com o conector 1.8.5 o SCIR é avisado na hora; a consulta periódica fica de reserva.
+  setInterval(() => { if(!document.hidden && isAuthenticated) refreshGroupDemands(); }, 15000);
   document.querySelector('nav button[data-view="demandasGrupos"]')?.addEventListener("click", () => refreshGroupDemands());
 
   // ───── Recuperar registros a partir do PDF do Relatório SBAR ─────

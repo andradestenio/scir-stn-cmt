@@ -1,6 +1,6 @@
 const APP_SOURCE = "scir-hospub-app-v1";
 const CONNECTOR_SOURCE = "scir-hospub-connector-v1";
-const CONNECTOR_VERSION = "1.8.4";
+const CONNECTOR_VERSION = "1.8.5";
 
 function sendToPage(message){
   window.postMessage({source:CONNECTOR_SOURCE,version:CONNECTOR_VERSION,...message},window.location.origin);
@@ -46,6 +46,9 @@ chrome.runtime.onMessage.addListener(message => {
       message:message.message,
       requestId:message.requestId
     });
+  }
+  if(message.type === "WA_UPDATED"){
+    sendToPage({type:"WA_UPDATED"});
   }
   if(message.type === "CENSUS_RESULT"){
     sendToPage({type:"CENSUS_RESULT",payload:message.payload,requestId:message.requestId});

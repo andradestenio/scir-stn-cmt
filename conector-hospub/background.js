@@ -630,12 +630,20 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
     chrome.storage.local.get(["waMessages","waGroups"], data => {
       const stored = data.waMessages && typeof data.waMessages === "object" ? data.waMessages : {};
       const now = Date.now();
-      (payload.chat?.messages || []).forEach(m => { if(m?.id && !stored[m.id]) stored[m.id] = {...m, capturedAt:new Date().toISOString()}; });
+      let added = 0;
+      (payload.chat?.messages || []).forEach(m => { if(m?.id && !stored[m.id]){ stored[m.id] = {...m, capturedAt:new Date().toISOString()}; added++; } });
+      const unreadChanged = (payload.groups || []).some(g => (data.waGroups || {})[g.name]?.unread !== g.unread);
       const kept = Object.values(stored).filter(m => now - new Date(m.capturedAt).getTime() < WA_MAX_AGE_MS)
         .sort((a,b) => String(b.capturedAt).localeCompare(String(a.capturedAt))).slice(0, WA_MAX_MESSAGES);
       const groups = {...(data.waGroups || {})};
       (payload.groups || []).forEach(g => { groups[g.name] = {...g, seenAt:payload.at}; });
-      chrome.storage.local.set({waMessages:Object.fromEntries(kept.map(m => [m.id, m])), waGroups:groups, waLastSeenAt:payload.at, waLocked:Boolean(payload.locked), waReady:Boolean(payload.ready)});
+      chrome.storage.local.set({waMessages:Object.fromEntries(kept.map(m => [m.id, m])), waGroups:groups, waLastSeenAt:payload.at, waLocked:Boolean(payload.locked), waReady:Boolean(payload.ready)}, () => {
+        // Avisa o SCIR na hora (sem esperar a próxima consulta) quando chega mensagem nova ou muda o "não lidas".
+        if(!added && !unreadChanged) return;
+        chrome.tabs.query({url:"https://scir-stn-cmt.vercel.app/*"}, tabs => {
+          (tabs || []).forEach(tab => { try{ chrome.tabs.sendMessage(tab.id, {target:"scir-content", type:"WA_UPDATED"}, () => void chrome.runtime.lastError); }catch{} });
+        });
+      });
     });
     return;
   }
@@ -662,7 +670,8 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
   chrome.storage.local.get(["waMessages","waGroups","waLastSeenAt","waMonitoredGroups","waLocked","waReady"], data => {
     chrome.tabs.query({url:"https://web.whatsapp.com/*"}, tabs => {
       sendResponse({ok:true, result:{
-        messages:Object.values(data.waMessages || {}),
+        // Só as últimas 36 h (o SCIR mostra o plantão): resposta menor e mais rápida.
+        messages:Object.values(data.waMessages || {}).filter(m => Date.now() - new Date(m.capturedAt || 0).getTime() < 36 * 3600 * 1000),
         groups:Object.values(data.waGroups || {}),
         lastSeenAt:data.waLastSeenAt || null,
         monitored:data.waMonitoredGroups || [],

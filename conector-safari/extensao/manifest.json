@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SCIR Conector",
-  "version": "1.8.4",
+  "version": "1.8.5",
   "description": "Liga o SCIR ao Visual Hospub, ao webmail do NIR e ao WhatsApp Web.",
   "permissions": [
     "tabs",
