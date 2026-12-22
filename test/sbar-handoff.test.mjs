@@ -201,3 +201,10 @@ test("Avaliações/exames: situação autorizado/pendente/negado; pendente entra
   assert.match(html,/blueOutcome: \$\("module"\)\.value === "blue" \? selectedBlueOutcome\(\) : ""/);
   assert.match(html,/record\.module === "yellow" \|\| isBluePending\(record\) \|\|/);
 });
+
+test("Passagem: plantão de quem recebe pela escala e opção sem plantonista (coordenação)", () => {
+  assert.match(html,/function receivedByScaleInfo\(name\)/);
+  assert.match(html,/id="sbarNoSuccessor"/);
+  assert.match(html,/const SBAR_COORDINATION = "Coordenação do NIR";/);
+  assert.match(html,/Sem plantonista na escala: plantão encerrado e passado à Coordenação do NIR, ciente da ausência de plantonista\./);
+});

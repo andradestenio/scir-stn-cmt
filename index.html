@@ -1324,6 +1324,9 @@
     .sbar-subheading{margin:10px 0 4px}
     .sbar-handoff{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:12.5px;color:#0f2747;break-inside:avoid;page-break-inside:avoid}
     .sbar-handoff.sbar-handoff-v2{display:block;line-height:1.5}
+    .sbar-no-successor-note{color:#9a3412!important;font-weight:600}
+    .sbar-no-successor{display:flex;align-items:center;gap:8px;margin-top:8px;color:#334155;font-size:13px;font-weight:600;cursor:pointer}
+    .sbar-no-successor input{width:16px;height:16px;margin:0}
     .sbar-handoff-blank{min-width:240px;max-width:360px;height:20px;border-bottom:1px solid #64748b}
     .sbar-handoff-v2 .sbar-meta-value,.sbar-handoff-v2 .sbar-received-info,.sbar-handoff-v2 .sbar-meta-label{display:block}
     .sbar-handoff-name,.sbar-handoff-time{color:#111827}
@@ -4180,6 +4183,7 @@
           <div>
             <label for="sbarReceivedBy">Passagem do plantão para</label>
             <input id="sbarReceivedBy" type="text" list="nirScalePeople" autocomplete="off" placeholder="Nome de quem assume — em branco, sai uma linha para assinar">
+            <label class="sbar-no-successor"><input type="checkbox" id="sbarNoSuccessor"> Sem plantonista na escala: passar para a coordenação</label>
           </div>
           <div>
             <label for="sbarReceivedTime">Horário da passagem</label>
@@ -8739,6 +8743,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     if($("nextShiftRisks")) $("nextShiftRisks").value = state.sbar.nextShiftRisks || "";
     $("recommendation").value = state.sbar.recommendation || "";
     if($("sbarReceivedBy")) $("sbarReceivedBy").value = state.sbar.receivedBy || "";
+    if($("sbarNoSuccessor")){ $("sbarNoSuccessor").checked = Boolean(state.sbar.noSuccessor); if($("sbarReceivedBy")) $("sbarReceivedBy").disabled = Boolean(state.sbar.noSuccessor) || isShiftClosed(); }
     if($("sbarReceivedTime")) $("sbarReceivedTime").value = state.sbar.receivedTime || "";
     if($("sbarReceivedFrom")) $("sbarReceivedFrom").value = state.sbar.receivedFrom || "";
     if($("sbarInheritedPendings")) $("sbarInheritedPendings").value = state.sbar.inheritedPendings || "";
@@ -11585,8 +11590,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       assessment: $("assessment").value.trim(),
       nextShiftRisks: ($("nextShiftRisks")?.value || "").trim(),
       recommendation: $("recommendation").value.trim(),
-      receivedBy: ($("sbarReceivedBy")?.value || "").trim(),
-      receivedByInfo: receivedByScaleInfo(($("sbarReceivedBy")?.value || "").trim()) || (state.sbar?.receivedBy === ($("sbarReceivedBy")?.value || "").trim() ? state.sbar?.receivedByInfo || "" : ""),
+      noSuccessor: Boolean($("sbarNoSuccessor")?.checked),
+      receivedBy: $("sbarNoSuccessor")?.checked ? SBAR_COORDINATION : ($("sbarReceivedBy")?.value || "").trim(),
+      receivedByInfo: $("sbarNoSuccessor")?.checked ? SBAR_NO_SUCCESSOR_NOTE : receivedByScaleInfo(($("sbarReceivedBy")?.value || "").trim()) || (state.sbar?.receivedBy === ($("sbarReceivedBy")?.value || "").trim() ? state.sbar?.receivedByInfo || "" : ""),
       receivedFrom: ($("sbarReceivedFrom")?.value || "").trim(),
       receivedFromInfo: state.sbar?.receivedFromInfo || "",
       inheritedPendings: ($("sbarInheritedPendings")?.value || "").trim(),
@@ -12681,6 +12687,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       if(next[0] && !/^(N[aã]o informado$|Passado em|Plantão .*\(pela escala\)|[A-Z]\s*$)/i.test(next[0])) out.sbar.receivedBy = next[0];
       const info = next.find(t => /\(pela escala\)/i.test(t));
       if(info) out.sbar.receivedByInfo = info;
+      if(next.some(t => /^Sem plantonista na escala/i.test(t))){ out.sbar.noSuccessor = true; out.sbar.receivedBy = SBAR_COORDINATION; out.sbar.receivedByInfo = SBAR_NO_SUCCESSOR_NOTE; }
       const when = next.map(t => /Passado em\s+(\d{2})\/(\d{2})\/(\d{4})\s+às\s+(\d{1,2}:\d{2})/i.exec(t)).find(Boolean);
       if(when){ out.sbar.receivedDate = `${when[3]}-${when[2]}-${when[1]}`; out.sbar.receivedTime = when[4]; }
     }
@@ -12985,6 +12992,20 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   // A linha embaixo de "Plantão recebido de" descreve o plantão que passou para mim (pela escala),
   // e não o último plantão que essa pessoa encerrou no SCIR (que pode ser de outro dia).
   // Linha embaixo de "Passagem do plantão para": o plantão de quem recebe, pela escala.
+  // Sem plantonista na escala: a passagem vai para a Coordenação do NIR, ciente da ausência.
+  const SBAR_COORDINATION = "Coordenação do NIR";
+  const SBAR_NO_SUCCESSOR_NOTE = "Sem plantonista na escala: plantão encerrado e passado à Coordenação do NIR, ciente da ausência de plantonista.";
+  $("sbarNoSuccessor")?.addEventListener("change", event => {
+    state.sbar = state.sbar || {};
+    const on = event.target.checked;
+    state.sbar.noSuccessor = on;
+    state.sbar.receivedByManual = true;
+    const input = $("sbarReceivedBy");
+    if(input){ input.value = on ? SBAR_COORDINATION : ""; input.disabled = on; }
+    state.sbar.receivedBy = on ? SBAR_COORDINATION : "";
+    state.sbar.receivedByInfo = on ? SBAR_NO_SUCCESSOR_NOTE : "";
+    saveState();
+  });
   // Apagar o nome de quem recebe (intercorrência na escala) deixa o campo em branco de vez neste plantão.
   $("sbarReceivedBy")?.addEventListener("input", event => {
     state.sbar = state.sbar || {};
@@ -12992,8 +13013,11 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     state.sbar.receivedBy = event.target.value.trim();
   });
   function receivedByScaleInfo(name){
-    const next = scaleSuggestions().next;
-    if(!name || !next?.win || !sameScalePerson(name, next.person)) return "";
+    const scale = state.nirScale, win = currentShiftWindow();
+    if(!name || !scale?.people?.length || !win || !window.scirScale) return "";
+    // Procura a pessoa entre quem está na escala no fim do meu plantão (não só a primeira sugestão).
+    const next = window.scirScale.whoAt(scale, win.end).find(item => !item.shift.absence && sameScalePerson(name, item.person));
+    if(!next?.win) return "";
     const start = new Date(next.win.start), end = new Date(next.win.end);
     const hour = d => `${String(d.getHours()).padStart(2,"0")}h${d.getMinutes() ? String(d.getMinutes()).padStart(2,"0") : "00"}`;
     return `Plantão ${scaleShiftType(next.shift.code)} — ${hour(start)} às ${hour(end)} de ${start.toLocaleDateString("pt-BR")} (pela escala)`;
@@ -13446,7 +13470,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return `<div class="sbar-handoff sbar-handoff-v2"><div class="sbar-meta-cell">${sbarIcon("handoff","sm")}<div>
       <span class="sbar-meta-label">Passagem do plantão para</span>
       ${name ? `<span class="sbar-meta-value">${escapeHtml(name)}</span>` : `<span class="sbar-meta-value sbar-handoff-blank" aria-label="Em branco"></span>`}
-      ${info ? `<span class="sbar-received-info">${escapeHtml(info)}</span>` : ""}
+      ${info ? `<span class="sbar-received-info${reportState.sbar?.noSuccessor ? " sbar-no-successor-note" : ""}">${escapeHtml(info)}</span>` : ""}
       ${when ? `<span class="sbar-received-info">${escapeHtml(when)}</span>` : ""}
     </div></div></div>`;
   }
@@ -13953,6 +13977,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-subheading{margin:5px 0 2px}
   .sbar-handoff{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;margin-top:6px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:9.5px;color:#0f2747;break-inside:avoid;page-break-inside:avoid}
   .sbar-handoff.sbar-handoff-v2{display:block;line-height:1.4}
+  .sbar-no-successor-note{color:#9a3412!important;font-weight:600}
   .sbar-handoff-blank{width:200px;height:14px;border-bottom:1px solid #64748b}
   .sbar-handoff-v2 .sbar-meta-value,.sbar-handoff-v2 .sbar-received-info,.sbar-handoff-v2 .sbar-meta-label{display:block}
   .sbar-handoff-v2 svg{width:10px;height:10px}
