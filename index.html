@@ -2771,6 +2771,11 @@
         <div class="email-status-summary" id="dashboardEmailSummary"></div>
       </div>
 
+      <div class="panel dashboard-email-summary" id="dashboardGroupPanel">
+        <div class="dashboard-email-summary-head"><strong>WhatsApp do plantão</strong><button class="btn btn-secondary" type="button" data-goto-groups="">Abrir demandas</button></div>
+        <div class="email-status-summary" id="dashboardGroupSummary"></div>
+      </div>
+
       <div class="summary-kpis dashboard-record-stats" id="dashboardRecordStats">
         <article class="summary-kpi" data-kind="yellow">
           <div class="summary-kpi-head"><span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/> <path d="M5 2h14"/> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span><span class="summary-kpi-label">Pendências</span></div>
@@ -2956,9 +2961,12 @@
           </div>
           <button class="btn btn-secondary" type="button" id="groupDemandsRefresh">Atualizar</button>
         </div>
-        <p class="nir-scale-status" id="groupDemandsStatus" role="status" aria-live="polite"></p>
+        <div class="inbox-summary group-summary">
+          <div class="inbox-summary-head"><strong>Resumo do plantão</strong></div>
+          <div id="groupDemandsFilters" class="email-status-summary"></div>
+          <p class="nir-scale-status" id="groupDemandsStatus" role="status" aria-live="polite"></p>
+        </div>
         <div id="groupDemandsGroups" class="group-demands-groups"></div>
-        <div id="groupDemandsFilters" class="group-demands-filters"></div>
         <div id="groupDemandsList" class="group-demands-list"></div>
         <dialog class="group-thread" id="groupThread" aria-labelledby="groupThreadTitle">
           <header><div><h4 id="groupThreadTitle">Conversa</h4><small id="groupThreadInfo"></small></div><button type="button" class="btn btn-secondary" id="groupThreadClose" aria-label="Fechar">Fechar</button></header>
@@ -12082,7 +12090,16 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         <span class="group-demand-status ${r.st || "none"}">${r.st ? GROUP_STATUS[r.st] : "Sem demandas"}</span>
         <span class="wa-row-actions">${isShiftClosed() ? "" : `<button type="button" class="btn btn-secondary" data-conv-set="ciente"${r.st === "ciente" ? ' aria-pressed="true"' : ""}>Ciente</button><button type="button" class="btn btn-secondary" data-conv-set="resolvida"${r.st === "resolvida" ? ' aria-pressed="true"' : ""}>Resolvida</button><button type="button" class="btn btn-secondary" data-conv-set="pendente"${r.st === "pendente" ? ' aria-pressed="true"' : ""}>Pendente</button>`}<button type="button" class="btn btn-secondary" data-group-open="${escapeHtml(r.real)}">Abrir conversa</button></span>
       </div>${open ? `<div class="wa-thread-inline">${msgs.length ? msgs.map(groupMessageCard).join("") : `<p class="note group-demands-empty">${r.mine.length ? "Nenhuma mensagem com esse filtro." : "Nenhuma mensagem desta conversa neste plantão."}</p>`}</div>` : ""}</div>`; }).join("")}</div>`;
-    $("groupDemandsFilters").innerHTML = Object.entries(GROUP_STATUS).map(([value, label]) => `<button type="button" class="group-status-chip ${value}${groupFilter.status === value ? " active" : ""}" data-group-status-filter="${value}">${label} <b>${counts[value]}</b></button>`).join("") + (groupFilter.status || groupExpanded.size ? `<button type="button" class="group-status-chip clear" data-group-clear>${groupFilter.status ? "Limpar filtro" : "Recolher tudo"}</button>` : "");
+    // Resumo do plantão (como o dos e-mails): aqui filtra a lista; no Dashboard abre as demandas já filtradas.
+    const overdue = all.filter(m => !m.outgoing && groupStatusOf(m) === "pendente" && Date.now() - messageTime(m) >= GROUP_OVERDUE_MINUTES * 60000).length;
+    const tagClass = {pendente:"pending", ciente:"acknowledged", respondida:"responded", resolvida:"read"};
+    const tagLabel = {pendente:"Pendentes", ciente:"Cientes", respondida:"Respondidas", resolvida:"Resolvidas"};
+    const summaryTags = attr => Object.keys(GROUP_STATUS).map(value => `<button type="button" class="email-summary-tag ${tagClass[value]}${groupFilter.status === value && attr === "data-group-status-filter" ? " active" : ""}" ${attr}="${value}" title="Mostrar as ${tagLabel[value].toLowerCase()}"><strong>${counts[value]}</strong> ${tagLabel[value]}</button>`).join("")
+      + (unreadTotal ? `<button type="button" class="email-summary-tag pending" ${attr}="pendente" title="Mensagens ainda não lidas no WhatsApp"><strong>${unreadTotal}</strong> Não lidas no WhatsApp</button>` : "")
+      + (overdue ? `<button type="button" class="email-summary-tag overdue" ${attr}="pendente" title="Pendentes há mais de ${GROUP_OVERDUE_MINUTES} min"><strong>${overdue}</strong> ${uiIcon("alarm")} Sem resposta há +${GROUP_OVERDUE_MINUTES} min</button>` : "");
+    $("groupDemandsFilters").innerHTML = summaryTags("data-group-status-filter") + (groupFilter.status || groupExpanded.size ? `<button type="button" class="email-summary-tag clear" data-group-clear>${groupFilter.status ? "Limpar filtro" : "Recolher tudo"}</button>` : "");
+    if($("dashboardGroupSummary")) $("dashboardGroupSummary").innerHTML = summaryTags("data-goto-groups");
+    $("dashboardGroupPanel")?.classList.toggle("hidden", !state.shift?.startedAt || !waGroupNames().length);
     const shown = all.filter(m => (!groupFilter.status || groupStatusOf(m) === groupFilter.status) && (!groupFilter.group || key(m.group).startsWith(key(groupFilter.group)) || key(groupFilter.group).startsWith(key(m.group))));
     // Lista geral só quando um filtro de status estiver ativo; no dia a dia as mensagens ficam dentro de cada conversa.
     list.hidden = !groupFilter.status;

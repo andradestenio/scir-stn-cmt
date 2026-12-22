@@ -165,3 +165,8 @@
 .wa-thread-inline{display:grid;gap:10px;padding:10px 14px 14px 40px;background:#f8fafc;border-top:1px solid #eef2f7;max-height:520px;overflow:auto}
 .wa-thread-inline .group-demand{margin:0}
 @media (prefers-reduced-motion: reduce){.wa-chevron{transition:none}}
+/* Resumo do plantão nas Demandas WhatsApp */
+.group-summary{margin-bottom:14px}
+.group-summary .nir-scale-status{margin:8px 0 0}
+.email-summary-tag.active{outline:2px solid #0f2747;outline-offset:1px}
+.email-summary-tag.clear{background:#fff;color:#0f2747;border:1px solid #cbd5e1}
