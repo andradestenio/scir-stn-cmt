@@ -11814,20 +11814,21 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         value:`${waitingUti} ${waitingUti === 1 ? "aguardando" : "aguardando"} · ${free === null ? "censo não informado" : `${free} ${free === 1 ? "livre" : "livres"}`}`,
         sub:fullUti.length ? `Sem vaga: ${fullUti.join(", ")}` : (free ? "com vaga no censo" : "")});
     }
-    // Dependências externas: casos parados há mais de 4 h esperando CRUE, CEREL ou RegulaRO.
+    // Dependências externas: casos parados esperando CRUE, CEREL ou RegulaRO — amarelo a partir de 2 h, vermelho a partir de 4 h.
     const central = item => {
       const r = item.record || {};
       if(item.kind === "transfer" && /regularo/i.test(String(r.externalTransferRequestChannel || ""))) return "RegulaRO";
       const source = normalizeRequestSource(r.requestSource);
       return source === "crue" ? "CRUE" : source === "cerel" ? "CEREL" : "";
     };
-    const stuck = open.filter(item => central(item) && (item.waitMinutes || 0) >= 240);
+    const stuck = open.filter(item => central(item) && (item.waitMinutes || 0) >= 120);
     if(stuck.length){
       const by = {};
       stuck.forEach(item => { by[central(item)] = (by[central(item)] || 0) + 1; });
-      cards.push({level:"warn", label:"Dependências externas", value:Object.entries(by).map(([name, n]) => `${n} aguardando ${name}`).join(" · "), sub:"há mais de 4 h"});
+      const over4 = stuck.some(item => (item.waitMinutes || 0) >= 240);
+      cards.push({level:over4 ? "crit" : "warn", label:"Dependências externas", value:Object.entries(by).map(([name, n]) => `${n} aguardando ${name}`).join(" · "), sub:over4 ? "há mais de 4 h" : "há mais de 2 h"});
     }else{
-      cards.push({level:"", label:"Dependências externas", value:"Nada parado", sub:"nenhum caso há mais de 4 h"});
+      cards.push({level:"", label:"Dependências externas", value:"Nada parado", sub:"nenhum caso há mais de 2 h"});
     }
     return cards;
   }
