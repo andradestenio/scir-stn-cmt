@@ -42,7 +42,7 @@ test("topo do SBAR mostra de quem o plantão foi recebido e se havia pendências
   assert.match(html,/\$\{sbarReceivedFromMarkup\(reportState\)\}\s*<\/div>\s*\$\{sbarAttentionMarkup\(attention\)\}/);
   assert.match(html,/id="sbarReceivedFrom"/);
   assert.match(html,/id="sbarInheritedPendings"/);
-  assert.match(html,/sbar-handoff-badge ok">Não havia</);
+  assert.match(html,/sbar-handoff-badge ok">Sem pendências</);
   assert.match(html,/\/api\/state\?\$\{query\}/);
 });
 

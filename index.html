@@ -11682,8 +11682,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const from = String(reportState.sbar?.receivedFrom || "").trim();
     const info = String(reportState.sbar?.receivedFromInfo || "").trim();
     const inherited = sbarInheritedState(reportState);
-    const badge = !inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>`
-      : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>`
+    const badge = !inherited.informed ? `<span class="sbar-handoff-badge ok">Sem pendências</span>`
+      : !inherited.has ? `<span class="sbar-handoff-badge ok">Sem pendências</span>`
       : inheritedSummaryMarkup(reportState.sbar, inherited);
     return `<div class="sbar-received-from sbar-handoff-block">
       <div class="sbar-meta-cell">${sbarIcon("handoff","sm")}<div><span class="sbar-meta-label">Plantão recebido de</span><span class="sbar-meta-value">${escapeHtml(from || "Não informado")}</span>${info ? `<span class="sbar-received-info">${escapeHtml(info)}</span>` : ""}</div></div>
@@ -13293,7 +13293,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         <div class="handoff-dash-form-actions"><button class="btn btn-primary" type="button" data-handoff-save>Salvar</button><button class="btn btn-secondary" type="button" data-handoff-cancel>Cancelar</button></div>
       </div>` : ""}
       <div class="handoff-dash-sub">${uiIcon("received")}<strong>Pendências recebidas</strong>
-        <span class="handoff-dash-right">${!inherited.informed ? `<span class="sbar-handoff-badge muted">não informado</span>` : !inherited.has ? `<span class="sbar-handoff-badge ok">Não havia</span>` : inheritedSummaryMarkup(sbar, inherited)}
+        <span class="handoff-dash-right">${!inherited.informed ? `<span class="sbar-handoff-badge ok">Sem pendências</span>` : !inherited.has ? `<span class="sbar-handoff-badge ok">Sem pendências</span>` : inheritedSummaryMarkup(sbar, inherited)}
         ${rows ? `<button type="button" class="handoff-dash-toggle" data-handoff-toggle aria-expanded="${handoffExpanded}">${handoffExpanded ? "Recolher" : `Ver ${inherited.lines.length > 1 ? `as ${inherited.lines.length}` : "a pendência"}`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : ""}</span>
       </div>
       ${rows && handoffExpanded ? `<div class="handoff-dash-rows">${rows}</div>` : ""}`;
