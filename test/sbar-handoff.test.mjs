@@ -165,7 +165,7 @@ test("Censo no SBAR separado por setor (Infectologia, Clínica Médica, Pronto A
 
 test("Avaliação traz indicadores automáticos e riscos para o próximo plantão", () => {
   assert.match(html,/function sbarAssessmentIndicators\(reportState, openItems\)/);
-  for(const label of ["Demanda do plantão","Tempo de espera","UTI","Dependências externas"]) assert.ok(html.includes(`label:"${label}"`), label);
+  for(const label of ["Demanda do plantão","Tempo de espera","UTI por perfil","Dependências externas"]) assert.ok(html.includes(`label:"${label}"`), label);
   assert.match(html,/id="nextShiftRisks"/);
   assert.match(html,/nextShiftRisks: \(\$\("nextShiftRisks"\)\?\.value \|\| ""\)\.trim\(\),/);
   assert.match(html,/<div class="sbar-risks"><strong>Riscos para o próximo plantão:<\/strong>/);

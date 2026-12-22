@@ -11786,8 +11786,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const records = Array.isArray(reportState.records) ? reportState.records : [];
     const cards = [];
     const hm = minutes => formatMinutesLabel(Math.round(minutes));
-    // Demanda: solicitações do plantão e quantas foram resolvidas (fora as avaliações/exames agendados).
-    const regulated = records.filter(r => r.module !== "blue");
+    // Demanda: todas as solicitações do plantão (pendências, transferências, autorizações, negativas, avaliações e exames).
+    const regulated = records; // todas as demandas, inclusive avaliações e exames
     const open = openItems.filter(item => item.kind === "yellow" || item.kind === "transfer");
     const resolved = Math.max(0, regulated.length - open.length);
     if(regulated.length){
@@ -11802,17 +11802,28 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }else{
       cards.push({level:"", label:"Tempo de espera", value:"Nada em aberto", sub:"sem pendências aguardando"});
     }
-    // UTI: pacientes aguardando UTI x leitos de UTI livres no censo.
+    // UTI por perfil: pedido clínico só conta vaga da UTI Clínica/Geral; pedido infecto, as UTIs da Infectologia.
     const census = reportState.bedCensus || {};
     const totals = sbarCensusTotals(reportState);
-    const waitingUti = open.filter(item => item.record && patientProfileKeys(item.record.patientProfile).includes("uti")).length;
-    if(totals || waitingUti){
-      const free = totals ? totals.uti : null;
-      const fullUti = [["UTI Clínica/Geral - Coletivo", census.clinica?.utiGeral], ["UTI - Coletivo", census.infectologia?.utiColetivo], ["UTI - Isolamento", census.infectologia?.utiIsolamento]]
-        .filter(([, v]) => String(v ?? "").trim() !== "" && !(Number(v) > 0)).map(([name]) => name);
-      cards.push({level:free !== null && waitingUti > free ? "crit" : free === 0 ? "warn" : "", label:"UTI",
-        value:`${waitingUti} ${waitingUti === 1 ? "aguardando" : "aguardando"} · ${free === null ? "censo não informado" : `${free} ${free === 1 ? "livre" : "livres"}`}`,
-        sub:fullUti.length ? `Sem vaga: ${fullUti.join(", ")}` : (free ? "com vaga no censo" : "")});
+    const num = v => { const n = Number(v); return String(v ?? "").trim() !== "" && Number.isFinite(n) ? n : null; };
+    const utiWaiting = open.filter(item => item.record && patientProfileKeys(item.record.patientProfile).includes("uti"));
+    if(totals || utiWaiting.length){
+      const profileOf = item => { const keys = patientProfileKeys(item.record.patientProfile); return keys.includes("infectologia") ? "infecto" : keys.includes("clinica_medica") ? "clinica" : ""; };
+      const freeInf = [num(census.infectologia?.utiColetivo), num(census.infectologia?.utiIsolamento)].filter(v => v !== null);
+      const freeCm = num(census.clinica?.utiGeral);
+      const lines = [
+        {name:"Clínica", waiting:utiWaiting.filter(i => profileOf(i) === "clinica").length, free:freeCm},
+        {name:"Infecto", waiting:utiWaiting.filter(i => profileOf(i) === "infecto").length, free:freeInf.length ? freeInf.reduce((a, b) => a + b, 0) : null}
+      ];
+      const undefinedProfile = utiWaiting.filter(i => !profileOf(i)).length;
+      const lacking = lines.filter(l => l.waiting && (l.free === null || l.waiting > l.free));
+      const fmt = l => `${l.name}: ${l.waiting} aguardando · ${l.free === null ? "censo não informado" : `${l.free} ${l.free === 1 ? "livre" : "livres"}`}`;
+      cards.push({level:lacking.length ? "crit" : (undefinedProfile ? "warn" : ""), label:"UTI por perfil",
+        // Uma linha por perfil, só para os perfis com pedido; sem pedidos, mostra as vagas de cada UTI.
+        value:lines.some(l => l.waiting) ? lines.filter(l => l.waiting).map(fmt).join("\n") : lines.map(l => `${l.name}: ${l.free === null ? "censo não informado" : `${l.free} ${l.free === 1 ? "livre" : "livres"}`}`).join("\n"),
+        sub:lacking.length ? `Sem vaga compatível: ${lacking.map(l => l.name === "Clínica" ? "pedido clínico" : "pedido infecto").join(" e ")}`
+          : undefinedProfile ? `${undefinedProfile} pedido${undefinedProfile > 1 ? "s" : ""} de UTI sem perfil (marque Clínica Médica ou Infectologia)`
+          : utiWaiting.length ? "vagas compatíveis com o perfil" : "nenhum pedido de UTI aguardando"});
     }
     // Dependências externas: casos parados esperando CRUE, CEREL ou RegulaRO — amarelo a partir de 2 h, vermelho a partir de 4 h.
     const central = item => {
@@ -11835,7 +11846,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarAssessmentIndicatorsMarkup(reportState, openItems){
     const cards = sbarAssessmentIndicators(reportState, openItems);
     if(!cards.length) return "";
-    return `<div class="sbar-indicators">${cards.map(card => `<div class="sbar-indicator ${card.level}"><small>${escapeHtml(card.label)}</small><b>${escapeHtml(card.value)}</b>${card.sub ? `<span>${escapeHtml(card.sub)}</span>` : ""}</div>`).join("")}</div>`;
+    return `<div class="sbar-indicators">${cards.map(card => `<div class="sbar-indicator ${card.level}"><small>${escapeHtml(card.label)}</small><b>${escapeHtml(card.value).replace(/\n/g, "<br>")}</b>${card.sub ? `<span>${escapeHtml(card.sub)}</span>` : ""}</div>`).join("")}</div>`;
   }
 
   function sbarSituationChipsMarkup(reportState, openItems){
@@ -13469,7 +13480,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       `STATUS OPERACIONAL: ${reportState.sbar.operationalStatus || "NÃO INFORMADO"}`,
       `ROTATIVIDADE: ${reportState.sbar.turnover || "NÃO INFORMADA"}`,
       reportState.sbar.assessment || "",
-      ...sbarAssessmentIndicators(reportState, openItems).map(card => `${card.label.toUpperCase()}: ${card.value}${card.sub ? ` (${card.sub})` : ""}`),
+      ...sbarAssessmentIndicators(reportState, openItems).map(card => `${card.label.toUpperCase()}: ${card.value.replace(/\n/g, "; ")}${card.sub ? ` (${card.sub})` : ""}`),
       ...(String(reportState.sbar.nextShiftRisks || "").trim() ? [`RISCOS PARA O PRÓXIMO PLANTÃO: ${String(reportState.sbar.nextShiftRisks).trim()}`] : []),
       "",
       "R — RECOMENDAÇÕES PARA O PRÓXIMO PLANTÃO",
