@@ -154,3 +154,14 @@
 .wa-row-actions .btn{height:30px;min-height:0;margin:0;padding:0 10px;font-size:12px}
 .wa-row-actions .btn.btn-secondary[aria-pressed="true"]{background:#0f2747!important;color:#fff!important;border-color:#0f2747!important}
 @media(max-width:900px){.wa-row{grid-template-columns:auto minmax(0,1fr) auto}.wa-row-actions{grid-column:1/-1;justify-content:flex-start}}
+/* Conversa aberta dentro da lista (mensagens suspensas no nome) */
+.wa-item{border-top:1px solid #eef2f7}
+.wa-item:first-child{border-top:0}
+.wa-item .wa-row{border-top:0}
+.wa-row-main strong{display:flex;align-items:center;gap:6px}
+.wa-chevron{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;color:#64748b;transition:transform .15s}
+.wa-chevron svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.wa-item.open .wa-chevron{transform:rotate(180deg)}
+.wa-thread-inline{display:grid;gap:10px;padding:10px 14px 14px 40px;background:#f8fafc;border-top:1px solid #eef2f7;max-height:520px;overflow:auto}
+.wa-thread-inline .group-demand{margin:0}
+@media (prefers-reduced-motion: reduce){.wa-chevron{transition:none}}

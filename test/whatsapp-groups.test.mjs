@@ -53,3 +53,10 @@ test("WhatsApp Web: contato por número bate com e sem +55, espaços e hífen", 
   assert.equal(phoneKey("(69) 9 9224-7249"), "92247249");
   assert.equal(phoneKey("NIR CEMETRON"), "");
 });
+
+test("Demandas WhatsApp: mensagens abrem dentro da conversa (lista suspensa) e a lista geral só com filtro", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /const groupExpanded = new Set\(\);/);
+  assert.match(html, /<div class="wa-thread-inline">/);
+  assert.match(html, /list\.hidden = !groupFilter\.status;/);
+});
