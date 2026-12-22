@@ -206,5 +206,5 @@ test("Passagem: plantão de quem recebe pela escala e opção sem plantonista (c
   assert.match(html,/function receivedByScaleInfo\(name\)/);
   assert.match(html,/id="sbarNoSuccessor"/);
   assert.match(html,/const SBAR_COORDINATION = "Coordenação do NIR";/);
-  assert.match(html,/Sem plantonista na escala: plantão encerrado e passado à Coordenação do NIR, ciente da ausência de plantonista\./);
+  assert.match(html,/Sem plantonista na escala\. Plantão encerrado e passado à Coordenação do NIR, que está ciente da ausência de plantonista\./);
 });
