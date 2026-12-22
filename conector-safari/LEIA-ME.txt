@@ -1,7 +1,7 @@
 SCIR Conector para Safari (iPad e iPhone)
 =========================================
 
-Esta pasta tem a extensão do SCIR (a mesma do Chrome, versão 1.8.5) pronta para virar
+Esta pasta tem a extensão do SCIR (a mesma do Chrome, versão 1.8.6) pronta para virar
 um app de iPad. O Safari do iPad só aceita extensões que vêm dentro de um app, montado no Xcode.
 
 1) Preparar o Xcode (uma vez)

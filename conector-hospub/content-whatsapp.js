@@ -14,6 +14,7 @@
   let monitored = [];
   let monitoredRaw = [];
   let lastSent = "";
+  let lastDebug = null;
 
   // "[10:15, 16/12/2026] Fulano: " → {time, date, sender}
   function parsePrePlain(text){
@@ -52,8 +53,17 @@
   function openChat(){
     const main = document.querySelector("#main");
     if(!main) return null;
-    const name = main.querySelector("header span[title]")?.getAttribute("title") || main.querySelector("header [dir='auto']")?.textContent || "";
-    if(!isMonitored(name)) return null;
+    // Nome da conversa aberta: em alguns grupos o primeiro "title" do cabeçalho é a lista de participantes,
+    // então testa todos os textos do cabeçalho e a conversa selecionada na lista, e fica com o que é monitorado.
+    const header = main.querySelector("header");
+    const candidates = [
+      ...[...(header?.querySelectorAll("span[title]") || [])].map(s => s.getAttribute("title")),
+      ...String(header?.innerText || "").split(/\n+/),
+      document.querySelector('#pane-side [aria-selected="true"] span[title]')?.getAttribute("title")
+    ].map(t => String(t || "").trim()).filter(t => t && t.length <= 120);
+    const name = candidates.find(isMonitored) || "";
+    lastDebug = {header:candidates.slice(0, 4).map(t => t.slice(0, 60)), matched:name, dataId:main.querySelectorAll("[data-id]").length, copyable:main.querySelectorAll(".copyable-text[data-pre-plain-text]").length};
+    if(!name) return null;
     const messages = [];
     main.querySelectorAll("[data-id]").forEach(node => {
       const id = node.getAttribute("data-id") || "";
@@ -76,8 +86,10 @@
     try{ scanNow(); }catch(error){ /* página do WhatsApp mudou durante a leitura: tenta de novo na próxima */ }
   }
   function scanNow(){
+    lastDebug = null;
     const payload = {groups:chatList(), chat:openChat(), at:new Date().toISOString(), locked:isLocked(), ready:Boolean(document.querySelector("#pane-side"))};
-    const key = JSON.stringify([payload.groups, payload.chat?.name, payload.chat?.messages?.map(m => m.id)]);
+    payload.debug = lastDebug ? {...lastDebug, captured:payload.chat?.messages?.length || 0} : null;
+    const key = JSON.stringify([payload.groups, payload.chat?.name, payload.chat?.messages?.map(m => m.id), payload.debug]);
     if(key === lastSent) return;
     lastSent = key;
     try{ chrome.runtime.sendMessage({source:"scir-whatsapp", type:"WA_CAPTURE", payload}, () => void chrome.runtime.lastError); }catch{ stopAll(); }

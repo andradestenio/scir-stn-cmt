@@ -637,7 +637,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
         .sort((a,b) => String(b.capturedAt).localeCompare(String(a.capturedAt))).slice(0, WA_MAX_MESSAGES);
       const groups = {...(data.waGroups || {})};
       (payload.groups || []).forEach(g => { groups[g.name] = {...g, seenAt:payload.at}; });
-      chrome.storage.local.set({waMessages:Object.fromEntries(kept.map(m => [m.id, m])), waGroups:groups, waLastSeenAt:payload.at, waLocked:Boolean(payload.locked), waReady:Boolean(payload.ready)}, () => {
+      chrome.storage.local.set({waMessages:Object.fromEntries(kept.map(m => [m.id, m])), waGroups:groups, waLastSeenAt:payload.at, waLocked:Boolean(payload.locked), waReady:Boolean(payload.ready), waDebug:payload.debug || null}, () => {
         // Avisa o SCIR na hora (sem esperar a próxima consulta) quando chega mensagem nova ou muda o "não lidas".
         if(!added && !unreadChanged) return;
         chrome.tabs.query({url:"https://scir-stn-cmt.vercel.app/*"}, tabs => {
@@ -667,7 +667,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
     chrome.storage.local.set({waMonitoredGroups:groups}, () => sendResponse({ok:true, result:{groups}}));
     return true;
   }
-  chrome.storage.local.get(["waMessages","waGroups","waLastSeenAt","waMonitoredGroups","waLocked","waReady"], data => {
+  chrome.storage.local.get(["waMessages","waGroups","waLastSeenAt","waMonitoredGroups","waLocked","waReady","waDebug"], data => {
     chrome.tabs.query({url:"https://web.whatsapp.com/*"}, tabs => {
       sendResponse({ok:true, result:{
         // Só as últimas 36 h (o SCIR mostra o plantão): resposta menor e mais rápida.
@@ -676,7 +676,8 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
         lastSeenAt:data.waLastSeenAt || null,
         monitored:data.waMonitoredGroups || [],
         whatsappOpen:Array.isArray(tabs) && tabs.length > 0,
-        locked:Boolean(data.waLocked), ready:data.waReady !== false
+        locked:Boolean(data.waLocked), ready:data.waReady !== false,
+        debug:data.waDebug || null
       }});
     });
   });
