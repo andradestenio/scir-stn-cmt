@@ -11876,7 +11876,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const over4 = stuck.some(item => (item.waitMinutes || 0) >= 240);
       cards.push({level:over4 ? "crit" : "warn", label:"Dependências externas", value:Object.entries(by).map(([name, n]) => `${n} aguardando ${name}`).join(" · "), sub:over4 ? "há mais de 4 h" : "há mais de 2 h"});
     }else{
-      cards.push({level:"", label:"Dependências externas", value:"Nada parado", sub:"nenhum caso há mais de 2 h"});
+      cards.push({level:"", label:"Dependências externas", value:"Nada em aberto", sub:"nenhum caso há mais de 2 h"});
     }
     return cards;
   }
