@@ -1323,6 +1323,9 @@
     .sbar-recommend-empty{margin:8px 0 12px;font-size:13px;color:#64748b}
     .sbar-subheading{margin:10px 0 4px}
     .sbar-handoff{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:12.5px;color:#0f2747;break-inside:avoid;page-break-inside:avoid}
+    .sbar-handoff.sbar-handoff-v2{display:block;line-height:1.5}
+    .sbar-handoff-blank{min-width:240px;max-width:360px;height:20px;border-bottom:1px solid #64748b}
+    .sbar-handoff-v2 .sbar-meta-value,.sbar-handoff-v2 .sbar-received-info,.sbar-handoff-v2 .sbar-meta-label{display:block}
     .sbar-handoff-name,.sbar-handoff-time{color:#111827}
     .sbar-handoff-name.blank{display:inline-block;min-width:260px;border-bottom:1px solid #64748b;height:16px}
     .sbar-handoff-time.blank{display:inline-block;min-width:60px;border-bottom:1px solid #64748b;height:16px}
@@ -11583,6 +11586,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       nextShiftRisks: ($("nextShiftRisks")?.value || "").trim(),
       recommendation: $("recommendation").value.trim(),
       receivedBy: ($("sbarReceivedBy")?.value || "").trim(),
+      receivedByInfo: receivedByScaleInfo(($("sbarReceivedBy")?.value || "").trim()) || (state.sbar?.receivedBy === ($("sbarReceivedBy")?.value || "").trim() ? state.sbar?.receivedByInfo || "" : ""),
       receivedFrom: ($("sbarReceivedFrom")?.value || "").trim(),
       receivedFromInfo: state.sbar?.receivedFromInfo || "",
       inheritedPendings: ($("sbarInheritedPendings")?.value || "").trim(),
@@ -12670,7 +12674,17 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const nums = (rowText(rows[emIdx + 1] || {items:[]}).match(/\d+/g) || []).map(Number);
       if(nums.length >= 3) out.email = {received:nums[0], acknowledged:nums[1], responded:nums[2], read:0, pending:Math.max(0, nums[0] - nums[1] - nums[2]), overdue:0, averageResponseMinutes:null, capturedAt:out.signedAt || new Date().toISOString(), recoveredFromSbar:true};
     }
-    // Passagem do plantão para: NOME em DD/MM/AAAA às HH:MM
+    // Passagem do plantão para (novo): rótulo, nome, plantão pela escala e "Passado em DD/MM/AAAA às HH:MM".
+    const passLabel = find(/^Passagem do plantão para$/i);
+    if(passLabel >= 0){
+      const next = rows.slice(passLabel + 1, passLabel + 5).map(r => rowText(r));
+      if(next[0] && !/^(N[aã]o informado$|Passado em|Plantão .*\(pela escala\)|[A-Z]\s*$)/i.test(next[0])) out.sbar.receivedBy = next[0];
+      const info = next.find(t => /\(pela escala\)/i.test(t));
+      if(info) out.sbar.receivedByInfo = info;
+      const when = next.map(t => /Passado em\s+(\d{2})\/(\d{2})\/(\d{4})\s+às\s+(\d{1,2}:\d{2})/i.exec(t)).find(Boolean);
+      if(when){ out.sbar.receivedDate = `${when[3]}-${when[2]}-${when[1]}`; out.sbar.receivedTime = when[4]; }
+    }
+    // Passagem do plantão para (antigo): NOME em DD/MM/AAAA às HH:MM
     const passIdx = find(/^Passagem do plantão para:/i);
     if(passIdx >= 0){
       const m = /Passagem do plantão para:\s*(.*?)\s+em\s+(\d{2})\/(\d{2})\/(\d{4})\s+às\s+(\d{1,2}:\d{2})/i.exec(rowText(rows[passIdx]));
@@ -12947,7 +12961,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const {next, prev} = scaleSuggestions();
     state.sbar = state.sbar || {};
     let changed = false;
-    if(next && !String(state.sbar.receivedBy || "").trim() && $("sbarReceivedBy") && !$("sbarReceivedBy").value.trim()){
+    if(next && !state.sbar.receivedByManual && !String(state.sbar.receivedBy || "").trim() && $("sbarReceivedBy") && !$("sbarReceivedBy").value.trim()){
       $("sbarReceivedBy").value = next.person.shortName;
       state.sbar.receivedBy = next.person.shortName;
       changed = true;
@@ -12970,6 +12984,20 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
   // A linha embaixo de "Plantão recebido de" descreve o plantão que passou para mim (pela escala),
   // e não o último plantão que essa pessoa encerrou no SCIR (que pode ser de outro dia).
+  // Linha embaixo de "Passagem do plantão para": o plantão de quem recebe, pela escala.
+  // Apagar o nome de quem recebe (intercorrência na escala) deixa o campo em branco de vez neste plantão.
+  $("sbarReceivedBy")?.addEventListener("input", event => {
+    state.sbar = state.sbar || {};
+    state.sbar.receivedByManual = true;
+    state.sbar.receivedBy = event.target.value.trim();
+  });
+  function receivedByScaleInfo(name){
+    const next = scaleSuggestions().next;
+    if(!name || !next?.win || !sameScalePerson(name, next.person)) return "";
+    const start = new Date(next.win.start), end = new Date(next.win.end);
+    const hour = d => `${String(d.getHours()).padStart(2,"0")}h${d.getMinutes() ? String(d.getMinutes()).padStart(2,"0") : "00"}`;
+    return `Plantão ${scaleShiftType(next.shift.code)} — ${hour(start)} às ${hour(end)} de ${start.toLocaleDateString("pt-BR")} (pela escala)`;
+  }
   function refreshReceivedFromInfo(){
     const sbar = state.sbar || {};
     const from = String(sbar.receivedFrom || "").trim();
@@ -13410,12 +13438,17 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   function sbarHandoffMarkup(reportState){
     const name = String(reportState.sbar?.receivedBy || "").trim();
+    const info = String(reportState.sbar?.receivedByInfo || "").trim();
     const time = String(reportState.sbar?.receivedTime || "").trim();
     const date = String(reportState.sbar?.receivedDate || "").trim();
-    return `<div class="sbar-handoff"><strong>Passagem do plantão para:</strong>
-      <span class="sbar-handoff-name${name ? "" : " blank"}">${escapeHtml(name)}</span>
-      ${date ? `<strong>em</strong><span class="sbar-handoff-time">${escapeHtml(date)}</span>` : ""}
-      <strong>às</strong><span class="sbar-handoff-time${time ? "" : " blank"}">${escapeHtml(time)}</span></div>`;
+    const when = time ? `Passado em ${date ? `${date} ` : ""}às ${time}` : "";
+    // Mesmo formato do "Plantão recebido de" no topo: nome em destaque e o plantão de quem recebe embaixo.
+    return `<div class="sbar-handoff sbar-handoff-v2"><div class="sbar-meta-cell">${sbarIcon("handoff","sm")}<div>
+      <span class="sbar-meta-label">Passagem do plantão para</span>
+      ${name ? `<span class="sbar-meta-value">${escapeHtml(name)}</span>` : `<span class="sbar-meta-value sbar-handoff-blank" aria-label="Em branco"></span>`}
+      ${info ? `<span class="sbar-received-info">${escapeHtml(info)}</span>` : ""}
+      ${when ? `<span class="sbar-received-info">${escapeHtml(when)}</span>` : ""}
+    </div></div></div>`;
   }
 
   function sbarShortSummaryText(reportState, generatedAt=new Date().toISOString()){
@@ -13475,7 +13508,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     lines.push("");
     lines.push(census ? `*Vagas (censo):* ${census.total} leitos · UTI ${census.uti}` : `*Vagas:* ${sbarShortText(reportState.sbar?.vacancies || "não informado",120)}`);
     if(reportState.sbar?.operationalStatus) lines.push(`*Status operacional:* ${reportState.sbar.operationalStatus}`);
-    if(reportState.sbar?.receivedBy) lines.push(`*Passagem do plantão para:* ${reportState.sbar.receivedBy}${sbarHandoffWhen(reportState.sbar) ? ` ${sbarHandoffWhen(reportState.sbar)}` : ""}`);
+    if(reportState.sbar?.receivedBy) lines.push(`*Passagem do plantão para:* ${reportState.sbar.receivedBy}${reportState.sbar.receivedByInfo ? ` — ${reportState.sbar.receivedByInfo}` : ""}${sbarHandoffWhen(reportState.sbar) ? ` ${sbarHandoffWhen(reportState.sbar)}` : ""}`);
     return lines.join("\n");
   }
 
@@ -13919,6 +13952,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   .sbar-recommend-empty{margin:4px 0 6px;font-size:9.5px;color:#64748b}
   .sbar-subheading{margin:5px 0 2px}
   .sbar-handoff{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;margin-top:6px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:9.5px;color:#0f2747;break-inside:avoid;page-break-inside:avoid}
+  .sbar-handoff.sbar-handoff-v2{display:block;line-height:1.4}
+  .sbar-handoff-blank{width:200px;height:14px;border-bottom:1px solid #64748b}
+  .sbar-handoff-v2 .sbar-meta-value,.sbar-handoff-v2 .sbar-received-info,.sbar-handoff-v2 .sbar-meta-label{display:block}
+  .sbar-handoff-v2 svg{width:10px;height:10px}
   .sbar-handoff-name.blank{display:inline-block;min-width:60mm;border-bottom:1px solid #64748b;height:11px}
   .sbar-handoff-time.blank{display:inline-block;min-width:14mm;border-bottom:1px solid #64748b;height:11px}
   .sbar-closing-box{margin-top:6px;border:1px solid #cbd5e1;border-radius:7px;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid}

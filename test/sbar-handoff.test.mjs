@@ -26,7 +26,7 @@ test("passagem: recebido por, resumo para WhatsApp e estilos no PDF", () => {
   assert.match(html,/id="sbarReceivedTime"/);
   assert.match(html,/id="copySbarShort"/);
   assert.match(html,/\$\{sbarHandoffMarkup\(reportState\)\}/);
-  assert.match(html,/<strong>Passagem do plantão para:<\/strong>/);
+  assert.match(html,/<span class="sbar-meta-label">Passagem do plantão para<\/span>/);
   assert.match(html,/sbarIcon\("thumbs-up","lg"\)\}<span>Cientes<\/span>/);
   const printCss = html.slice(html.indexOf("<title>Relatório SBAR - NIR CEMETRON</title>"));
   for(const cls of ["sbar-attention-box","sbar-recommend-list","sbar-handoff","sbar-situation-chips"]) assert.match(printCss.slice(0,20000),new RegExp(`\\.${cls}\\{`));
@@ -112,7 +112,7 @@ test("passagem do plantão registra data e hora de quando o SBAR é salvo", () =
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /\$\("generateSbar"\)\.addEventListener\("click", \(\) => \{\s*stampSbarHandoff\(\);/);
   assert.match(html, /stampSbarHandoff\(\);\s*fillDefaultSbarReport\(\);\s*state\.sbar = readCurrentSbarFields\(\);\s*await loadEmailNotifications/);
-  assert.match(html, /<strong>em<\/strong><span class="sbar-handoff-time">/);
+  assert.match(html, /Passado em \$\{date \? `\$\{date\} ` : ""\}às \$\{time\}/);
 });
 
 test("pendências recebidas: situação (pendente/monitorar/solucionada) no dashboard e no SBAR", () => {
