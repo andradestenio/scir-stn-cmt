@@ -6690,7 +6690,8 @@
     const clinica = $("bedCensusClinicaResult");
 
     // Lista compacta: só setores com vaga (número + leitos); os sem vaga ficam numa linha ao final.
-    const shortSector = label => String(label).replace(/ - Coletivo$/, "").replace(/ - /g, " · ");
+    // UTIs mantêm o nome completo (UTI - Coletivo, UTI - Isolamento, UTI Clínica/Geral - Coletivo).
+    const shortSector = label => /^UTI\b/.test(label) ? String(label) : String(label).replace(/ - Coletivo$/, "").replace(/ - /g, " · ");
     const censusList = section => {
       const rows = [], none = [], unknown = [];
       BED_CENSUS_LABELS[section].forEach(([key, label]) => {
@@ -11005,7 +11006,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   // Setores do censo (Infectologia, Clínica Médica e Pronto Atendimento) e os que estão sem nenhum leito livre.
   const CENSUS_SECTIONS = [
     {key:"infectologia", name:"Infectologia", tag:"infecto", color:"#14a38b", rows:[["masc2","Masculina 2"],["masc2Ppl","Masculina 2 - PPL"],["masc3","Masculina 3"],["fem","Feminina"],["tb","Isolamento - TB"],["utiColetivo","UTI - Coletivo"],["utiIsolamento","UTI - Isolamento"]]},
-    {key:"clinica", name:"Clínica Médica", tag:"cm", color:"#3b6fd8", rows:[["masc1","Masculina 1"],["masc1Isolamento","Masculina 1 - Isolamento"],["fem","Feminina"],["utiGeral","UTI Clínica/Geral"]]},
+    {key:"clinica", name:"Clínica Médica", tag:"cm", color:"#3b6fd8", rows:[["masc1","Masculina 1"],["masc1Isolamento","Masculina 1 - Isolamento"],["fem","Feminina"],["utiGeral","UTI Clínica/Geral - Coletivo"]]},
     {key:"prontoAtendimento", name:"Pronto Atendimento", tag:"pa", color:"#ea580c", rows:[["masc","Masculino"],["fem","Feminino"],["isolamento","Isolamento"]]}
   ];
   function censusSectionRows(census, section){
@@ -11792,7 +11793,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const waitingUti = open.filter(item => item.record && patientProfileKeys(item.record.patientProfile).includes("uti")).length;
     if(totals || waitingUti){
       const free = totals ? totals.uti : null;
-      const fullUti = [["UTI Clínica/Geral", census.clinica?.utiGeral], ["UTI - Coletivo", census.infectologia?.utiColetivo], ["UTI - Isolamento", census.infectologia?.utiIsolamento]]
+      const fullUti = [["UTI Clínica/Geral - Coletivo", census.clinica?.utiGeral], ["UTI - Coletivo", census.infectologia?.utiColetivo], ["UTI - Isolamento", census.infectologia?.utiIsolamento]]
         .filter(([, v]) => String(v ?? "").trim() !== "" && !(Number(v) > 0)).map(([name]) => name);
       cards.push({level:free !== null && waitingUti > free ? "crit" : free === 0 ? "warn" : "", label:"UTI",
         value:`${waitingUti} ${waitingUti === 1 ? "aguardando" : "aguardando"} · ${free === null ? "censo não informado" : `${free} ${free === 1 ? "livre" : "livres"}`}`,
@@ -12429,7 +12430,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const counts = {}, beds = {};
     starts.forEach(({section, x}, index) => {
       const x0 = x - 8, x1 = index + 1 < starts.length ? starts[index + 1].x - 8 : Infinity;
-      const keyOf = label => section.rows.find(([, name]) => norm(name) === norm(label))?.[0];
+      const keyOf = label => section.rows.find(([, name]) => norm(name) === norm(label) || norm(name.replace(/ - Coletivo$/, "")) === norm(label))?.[0];
       counts[section.key] = {}; beds[section.key] = {};
       let none = "", inNone = false;
       body.forEach(r => {
