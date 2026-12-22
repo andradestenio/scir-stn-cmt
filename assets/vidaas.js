@@ -124,8 +124,9 @@
   function safeFileName(title){
     const now = new Date();
     const stamp = now.toLocaleString("pt-BR",{timeZone:"America/Porto_Velho", day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}).replace(/\//g,"-").replace(",","").replace(":","h");
-    const base = String(title || "Documento SCIR").replace(/[^\p{L}\p{N} ._-]/gu," ").replace(/\s+/g," ").trim().slice(0,80) || "Documento SCIR";
-    return `${base} ${stamp} - assinado.pdf`;
+    const base = String(title || "Documento SCIR").replace(/[^\p{L}\p{N} ._-]/gu," ").replace(/\s+/g," ").trim().slice(0,160) || "Documento SCIR";
+    // Documento de paciente já traz "Documento - Paciente - dd-mm-aaaa HHhMM" no título: não repete a data.
+    return /\d{2}-\d{2}-\d{4} \d{2}h\d{2}$/.test(base) ? `${base} - assinado.pdf` : `${base} ${stamp} - assinado.pdf`;
   }
 
   async function toDataUrl(src){
@@ -310,7 +311,7 @@
   async function pdfForEmail(html, title, {sign=false}={}){
     const body = await standaloneHtml(html);
     if(body.length > 4_000_000) throw new Error("Documento grande demais para anexar.");
-    const base = String(title || "Documento SCIR").replace(/[^\p{L}\p{N} ._-]/gu," ").replace(/\s+/g," ").trim().slice(0,80) || "Documento SCIR";
+    const base = String(title || "Documento SCIR").replace(/[^\p{L}\p{N} ._-]/gu," ").replace(/\s+/g," ").trim().slice(0,160) || "Documento SCIR";
     if(sign){
       if(!(await ensureAuthorized(null))){
         const error = new Error("Autorize o VIDaaS no celular (janela aberta) e clique em Enviar de novo. Ou desmarque \"Assinar com VIDaaS\".");

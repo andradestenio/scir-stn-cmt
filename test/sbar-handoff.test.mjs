@@ -186,3 +186,10 @@ test("Resumo do SBAR para WhatsApp: sem 'Recebido de' e com finalizados por cate
   assert.match(body, /\*Finalizados \(\$\{doneTotal\}\):\*/);
   for(const t of ["Autorizações","Negativas","Transferências externas","Avaliações e exames"]) assert.ok(body.includes(`["${t}"`), t);
 });
+
+test("PDFs de paciente saem com documento - paciente - data e hora (também assinados)", () => {
+  assert.match(html,/function patientDocumentTitle\(documentName, record\)/);
+  for(const name of ["Informe para Avaliação","Informe para Exame","Informe de Transferência Externa","Parecer do Regulador - Autorização","Parecer do Regulador - Negativa"]) assert.ok(html.includes(`patientDocumentTitle("${name}", record)`), name);
+  const vidaas = fs.readFileSync(new URL("../assets/vidaas.js", import.meta.url), "utf8");
+  assert.match(vidaas,/`\$\{base\} - assinado\.pdf` : `\$\{base\} \$\{stamp\} - assinado\.pdf`/);
+});
