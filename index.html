@@ -970,6 +970,14 @@
     .request-source-tag.interna{border-color:#4ade80;background:#f0fdf4;color:#166534;box-shadow:0 0 0 1px rgba(74,222,128,.12)}
     .request-source-option.direta input:checked+span,
     .request-source-tag.direta{border-color:#60a5fa;background:#eff6ff;color:#1d4ed8;box-shadow:0 0 0 1px rgba(96,165,250,.12)}
+    .blue-outcome-fieldset{grid-column:1/-1;margin:0;padding:0;border:0}
+    .blue-outcome-options{display:flex;flex-wrap:wrap;gap:8px}
+    .blue-outcome-options .request-source-option{min-width:120px}
+    .blue-outcome-help{display:block;margin-top:6px;color:#64748b;font-size:12px}
+    .blue-outcome-tag{display:inline-flex;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;vertical-align:1px}
+    .blue-outcome-tag.autorizado{background:#f0fdf4;color:#166534;border:1px solid #86efac}
+    .blue-outcome-tag.pendente{background:#fff7ed;color:#9a3412;border:1px solid #fdba74}
+    .blue-outcome-tag.negado{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5}
     .request-source-option.na input:checked+span,
     .request-source-tag.na{border-color:#94a3b8;background:#f1f5f9;color:#475569;box-shadow:0 0 0 1px rgba(148,163,184,.12)}
 
@@ -3303,6 +3311,15 @@
                   <option value="exame">Exame</option>
                 </select>
               </div>
+              <fieldset class="request-source-fieldset blue-outcome-fieldset">
+                <legend class="request-source-title">Situação:</legend>
+                <div class="request-source-options blue-outcome-options" role="radiogroup" aria-label="Situação da avaliação ou exame">
+                  <label class="request-source-option interna"><input type="radio" name="blueOutcome" value="autorizado"><span>Autorizado</span></label>
+                  <label class="request-source-option cerel"><input type="radio" name="blueOutcome" value="pendente"><span>Pendente</span></label>
+                  <label class="request-source-option crue"><input type="radio" name="blueOutcome" value="negado"><span>Negado</span></label>
+                </div>
+                <small class="blue-outcome-help">Pendente entra em monitoramento (em aberto e atenção imediata), como as pendências.</small>
+              </fieldset>
               <div id="evaluationSpecialtyField" class="evaluation-only hidden">
                 <label for="evaluationSpecialty">Especialidade</label>
                 <input id="evaluationSpecialty" placeholder="Ex.: Cardiologia">
@@ -7800,7 +7817,7 @@
           <div><strong>Status:</strong> ${recordStatusDocumentHtml(record)}</div>
           ${recordEmailLinkMarkup(record)}
           ${recordAuthorMarkup(record)}
-          ${record.module === "blue" && record.blueRecordType ? `<div><strong>Tipo:</strong> ${escapeHtml(blueRecordTypeLabel(record.blueRecordType))}</div>` : ""}
+          ${record.module === "blue" && record.blueRecordType ? `<div><strong>Tipo:</strong> ${escapeHtml(blueRecordTypeLabel(record.blueRecordType))} ${blueOutcomeTagHtml(record)}</div>` : ""}
           ${isExternalTransferRecord(record) ? `<div class="evaluation-summary transfer-summary">
             <strong>Situação da transferência:</strong> <span class="transfer-status-tag ${escapeHtml(record.externalTransferStatus || "")}">${escapeHtml(externalTransferStatusLabel(record.externalTransferStatus))}</span><br>
             ${record.externalTransferStatus === "aguardando" || record.externalTransferStatus === "solicitada" ? `<strong>Meio:</strong> ${escapeHtml(externalTransferChannelLabel(record.externalTransferRequestChannel))}<br>` : ""}
@@ -8138,7 +8155,18 @@
     document.querySelectorAll(".exam-only").forEach(el => el.classList.toggle("hidden", !isExam));
   }
 
+  // Situação da avaliação/exame: autorizado, pendente (vai para monitoramento) ou negado.
+  const BLUE_OUTCOMES = {autorizado:"Autorizado", pendente:"Pendente", negado:"Negado"};
+  const selectedBlueOutcome = () => document.querySelector('input[name="blueOutcome"]:checked')?.value || "";
+  function setSelectedBlueOutcome(value){ document.querySelectorAll('input[name="blueOutcome"]').forEach(input => { input.checked = input.value === value; }); }
+  const blueOutcomeOf = record => record?.module === "blue" && BLUE_OUTCOMES[record.blueOutcome] ? record.blueOutcome : "";
+  const isBluePending = record => blueOutcomeOf(record) === "pendente";
+  function blueOutcomeTagHtml(record){
+    const value = blueOutcomeOf(record);
+    return value ? `<span class="blue-outcome-tag ${value}">${BLUE_OUTCOMES[value]}</span>` : "";
+  }
   function clearBlueRecordFields(){
+    setSelectedBlueOutcome("");
     [
       "blueRecordType",
       "evaluationSpecialty","evaluationSpecialist","evaluationDate","evaluationTime","evaluationGuidance",
@@ -8757,7 +8785,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
           <tr>
             <td><strong>${index + 1}</strong></td>
             <td><strong>${escapeHtml(record.requestTime || "")}</strong></td>
-            <td class="type-cell ${meta.css}">${escapeHtml(typeLabel)}</td>
+            <td class="type-cell ${meta.css}">${escapeHtml(typeLabel)}${blueOutcomeOf(record) ? `<br>${blueOutcomeTagHtml(record)}` : ""}</td>
             <td>${requestSourceTagHtml(record.requestSource)}</td>
             <td>${patientProfileTagHtml(record.patientProfile)}</td>
             <td>${escapeHtml(record.patient)}</td>
@@ -9113,7 +9141,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
           return `<tr>
             <td><strong>${index + 1}</strong></td>
             <td>${escapeHtml(record.requestTime || "")}</td>
-            <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}</td>
+            <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}${blueOutcomeOf(record) ? ` (${BLUE_OUTCOMES[record.blueOutcome]})` : ""}</td>
             <td>${requestSourceTagHtml(record.requestSource)}</td>
             <td>${patientProfileTagHtml(record.patientProfile)}</td>
             <td>${escapeHtml(record.patient)}</td>
@@ -9162,7 +9190,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       const meta = moduleMeta[record.module] || {title:"REGISTRO"};
       return `<tr>
         <td>${escapeHtml(record.requestTime || "")}</td>
-        <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}</td>
+        <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}${blueOutcomeOf(record) ? ` (${BLUE_OUTCOMES[record.blueOutcome]})` : ""}</td>
         <td>${escapeHtml(requestSourceLabel(record.requestSource))}</td>
         <td>${escapeHtml(patientProfileLabel(record.patientProfile))}</td>
         <td>${escapeHtml(record.patient)}</td>
@@ -9218,7 +9246,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
 
     const rows = data.records.map(record => {
       const meta = moduleMeta[record.module] || {title:"REGISTRO"};
-      return `<tr><td>${escapeHtml(record.requestTime || "")}</td><td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}</td><td>${escapeHtml(requestSourceLabel(record.requestSource))}</td><td>${escapeHtml(patientProfileLabel(record.patientProfile))}</td><td>${escapeHtml(record.patient)}</td><td>${escapeHtml(record.origin)}</td><td>${escapeHtml(record.hd)}</td><td>${escapeHtml(recordDestinationText(record))}</td><td>${recordStatusDocumentHtml(record)}</td></tr>`;
+      return `<tr><td>${escapeHtml(record.requestTime || "")}</td><td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}${blueOutcomeOf(record) ? ` (${BLUE_OUTCOMES[record.blueOutcome]})` : ""}</td><td>${escapeHtml(requestSourceLabel(record.requestSource))}</td><td>${escapeHtml(patientProfileLabel(record.patientProfile))}</td><td>${escapeHtml(record.patient)}</td><td>${escapeHtml(record.origin)}</td><td>${escapeHtml(record.hd)}</td><td>${escapeHtml(recordDestinationText(record))}</td><td>${recordStatusDocumentHtml(record)}</td></tr>`;
     }).join("");
 
     const workbook = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
@@ -10488,6 +10516,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     ["module","requestTime","patient","origin","hd","destination","authorizationWardBed","externalTransferStatus","externalTransferRequestChannel","externalTransferProtocol","externalTransferWardBed","status","blueRecordType","evaluationSpecialty","evaluationSpecialist","evaluationDate","evaluationTime","evaluationGuidance","examName","examDate","examTime","examGuidance","addRecord","clearForm"].forEach(id => {
       if($(id)) $(id).disabled = locked;
     });
+    document.querySelectorAll('input[name="blueOutcome"]').forEach(input => { input.disabled = locked; });
     document.querySelectorAll('input[name="requestSource"]').forEach(input => {
       input.disabled = locked;
     });
@@ -10525,6 +10554,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(denialReasonStatusIsAuto(record)){ $("status").value = ""; setRichEditorValue("status", "", ""); }
     else setRichEditorValue("status", record.statusHtml || "", record.status || "");
     $("blueRecordType").value = record.blueRecordType || "";
+    setSelectedBlueOutcome(record.blueOutcome || "");
     $("evaluationSpecialty").value = record.evaluationSpecialty || "";
     $("evaluationSpecialist").value = record.evaluationSpecialist || "";
     $("evaluationDate").value = record.evaluationDate || "";
@@ -10814,6 +10844,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       statusHtml: getRichEditorHtml("status"),
       denialReasons: $("module").value === "red" ? selectedDenialReasons() : [],
       blueRecordType: $("module").value === "blue" ? $("blueRecordType").value : "",
+      blueOutcome: $("module").value === "blue" ? selectedBlueOutcome() : "",
       evaluationSpecialty: $("module").value === "blue" && $("blueRecordType").value === "avaliacao" ? $("evaluationSpecialty").value.trim() : "",
       evaluationSpecialist: $("module").value === "blue" && $("blueRecordType").value === "avaliacao" ? $("evaluationSpecialist").value.trim() : "",
       evaluationDate: $("module").value === "blue" && $("blueRecordType").value === "avaliacao" ? $("evaluationDate").value : "",
@@ -10854,6 +10885,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
     if(record.module === "blue" && !record.blueRecordType){
       alert("Selecione o tipo do registro: Avaliação ou Exame.");
+      return;
+    }
+    if(record.module === "blue" && !record.blueOutcome){
+      alert("Informe a situação: Autorizado, Pendente ou Negado.");
       return;
     }
     if(isExternalTransferRecord(record) && !record.externalTransferStatus){
@@ -11133,6 +11168,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     ];
     appendExternalTransferRows(rows, record);
     if(record.module === "blue" && record.blueRecordType) rows.push(["Tipo", blueRecordTypeLabel(record.blueRecordType)]);
+    if(blueOutcomeOf(record)) rows.push(["Situação", BLUE_OUTCOMES[record.blueOutcome]]);
     if(isEvaluationRecord(record)){
       rows.push(["Especialidade",record.evaluationSpecialty || ""],["Profissional",record.evaluationSpecialist || ""],["Data",formatEvaluationDate(record.evaluationDate)],["Horário",record.evaluationTime || ""],["Orientações",record.evaluationGuidance || ""]);
     }
@@ -11171,6 +11207,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     appendExternalTransferRows(lines, record);
     if(record.module === "blue" && record.blueRecordType){
       lines.push(["Tipo", blueRecordTypeLabel(record.blueRecordType)]);
+      if(blueOutcomeOf(record)) lines.push(["Situação", BLUE_OUTCOMES[record.blueOutcome]]);
     }
     if(isEvaluationRecord(record)){
       lines.push(
@@ -11328,7 +11365,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
           const meta = moduleMeta[record.module] || {title:"REGISTRO"};
           return `<tr>
             <td>${escapeHtml(record.requestTime || "")}</td>
-            <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}</td>
+            <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}${blueOutcomeOf(record) ? ` (${BLUE_OUTCOMES[record.blueOutcome]})` : ""}</td>
             <td>${escapeHtml(requestSourceLabel(record.requestSource))}</td>
             <td>${escapeHtml(patientProfileLabel(record.patientProfile))}</td>
             <td>${escapeHtml(record.patient)}</td>
@@ -11429,7 +11466,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const meta = moduleMeta[record.module] || {title:"REGISTRO"};
       return `<tr>
         <td>${escapeHtml(record.requestTime || "")}</td>
-        <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}</td>
+        <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}${blueOutcomeOf(record) ? ` (${BLUE_OUTCOMES[record.blueOutcome]})` : ""}</td>
         <td>${escapeHtml(requestSourceLabel(record.requestSource))}</td>
         <td>${escapeHtml(patientProfileLabel(record.patientProfile))}</td>
         <td>${escapeHtml(record.patient)}</td>
@@ -11701,7 +11738,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const items = [];
     (Array.isArray(reportState.records) ? reportState.records : []).forEach(record => {
       const patient = String(record.patient || "").trim() || "Paciente não informado";
-      if(record.module === "yellow" || (record.module === "transfer" && (record.externalTransferStatus === "aguardando" || record.externalTransferStatus === "solicitada"))){
+      if(record.module === "yellow" || isBluePending(record) || (record.module === "transfer" && (record.externalTransferStatus === "aguardando" || record.externalTransferStatus === "solicitada"))){
         const at = sbarRequestTimestamp(record, reportState, refMs);
         const waitMinutes = at === null ? null : Math.max(0, Math.round((refMs - at) / 60000));
         const isTransfer = record.module === "transfer";
@@ -11709,13 +11746,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         const destination = isTransfer ? String(record.destination || "").trim() : recordDestinationText(record);
         items.push({
           record, patient, kind:isTransfer ? "transfer" : "yellow",
-          label:isTransfer ? `Transferência externa aguardando resposta${via}` : "Pendência em aberto",
+          label:isTransfer ? `Transferência externa aguardando resposta${via}` : isBluePending(record) ? `${isExamRecord(record) ? "Exame" : "Avaliação"} pendente` : "Pendência em aberto",
           detail:sbarFullText([destination, recordStatusDocumentText(record)]),
           waitMinutes, alert:waitMinutes !== null && waitMinutes >= SBAR_ALERT_MINUTES
         });
         return;
       }
-      if(record.module === "blue" && (isEvaluationRecord(record) || isExamRecord(record))){
+      if(record.module === "blue" && blueOutcomeOf(record) !== "negado" && (isEvaluationRecord(record) || isExamRecord(record))){
         const date = isEvaluationRecord(record) ? record.evaluationDate : record.examDate;
         const time = isEvaluationRecord(record) ? record.evaluationTime : record.examTime;
         const when = date ? new Date(`${date}T${/^\d{2}:\d{2}/.test(time || "") ? time : "23:59"}:00`).getTime() : NaN;
@@ -13400,7 +13437,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!pending.length) lines.push("• nenhum");
     // Em aberto: todas as informações preenchidas no registro (mesmos campos do relatório detalhado).
     pending.forEach(item => {
-      lines.push(`• *${item.patient}* — ${item.kind === "transfer" ? "transferência aguardando" : "pendência"}${item.waitMinutes !== null ? ` há ${formatMinutesLabel(item.waitMinutes)}` : ""}`);
+      lines.push(`• *${item.patient}* — ${item.kind === "transfer" ? "transferência aguardando" : isBluePending(item.record) ? (isExamRecord(item.record) ? "exame pendente" : "avaliação pendente") : "pendência"}${item.waitMinutes !== null ? ` há ${formatMinutesLabel(item.waitMinutes)}` : ""}`);
       const r = item.record;
       if(!r){ if(item.detail) lines.push(`   ${item.detail}`); return; }
       const rows = [
@@ -13413,6 +13450,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         ["Status", r.status || ""]
       ];
       appendExternalTransferRows(rows, r);
+      if(isEvaluationRecord(r)) rows.push(["Especialidade", r.evaluationSpecialty || ""], ["Data", r.evaluationDate ? `${formatEvaluationDate(r.evaluationDate)}${r.evaluationTime ? ` ${r.evaluationTime}` : ""}` : ""]);
+      if(isExamRecord(r)) rows.push(["Exame", r.examName || ""], ["Data", r.examDate ? `${formatEvaluationDate(r.examDate)}${r.examTime ? ` ${r.examTime}` : ""}` : ""]);
       rows.filter(([, value]) => String(value || "").trim() && !/^(-|—|não informad[oa])$/i.test(String(value).trim()))
         .forEach(([label, value]) => lines.push(`   ${label}: ${String(value).trim().split(/\s*\n+\s*/).join("\n      ")}`));
     });
@@ -13424,7 +13463,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       ["Autorizações", records.filter(r => r.module === "green"), r => short(r.authorizationWardBed || r.destination)],
       ["Negativas", records.filter(r => r.module === "red"), r => short(denialReasonText(r) || r.status)],
       ["Transferências externas", records.filter(r => r.module === "transfer" && !openIds.has(r.id)), r => short([r.destination, externalTransferStatusLabel(r.externalTransferStatus)].filter(Boolean).join(" · "))],
-      ["Avaliações e exames", records.filter(r => r.module === "blue"), r => short([r.evaluationSpecialty, r.evaluationDate ? `${formatDate(r.evaluationDate)}${r.evaluationTime ? ` ${r.evaluationTime}` : ""}` : ""].filter(Boolean).join(" · ") || r.status)]
+      ["Avaliações e exames", records.filter(r => r.module === "blue" && !isBluePending(r)), r => (blueOutcomeOf(r) ? `${BLUE_OUTCOMES[r.blueOutcome]} · ` : "") + short([r.evaluationSpecialty, r.evaluationDate ? `${formatDate(r.evaluationDate)}${r.evaluationTime ? ` ${r.evaluationTime}` : ""}` : ""].filter(Boolean).join(" · ") || r.status)]
     ].filter(([, list]) => list.length);
     const doneTotal = groups.reduce((sum, [, list]) => sum + list.length, 0);
     lines.push("", `*Finalizados (${doneTotal}):*`);

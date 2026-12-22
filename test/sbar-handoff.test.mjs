@@ -193,3 +193,11 @@ test("PDFs de paciente saem com documento - paciente - data e hora (também assi
   const vidaas = fs.readFileSync(new URL("../assets/vidaas.js", import.meta.url), "utf8");
   assert.match(vidaas,/`\$\{base\} - assinado\.pdf` : `\$\{base\} \$\{stamp\} - assinado\.pdf`/);
 });
+
+test("Avaliações/exames: situação autorizado/pendente/negado; pendente entra em monitoramento", () => {
+  assert.match(html,/name="blueOutcome" value="autorizado"/);
+  assert.match(html,/name="blueOutcome" value="pendente"/);
+  assert.match(html,/name="blueOutcome" value="negado"/);
+  assert.match(html,/blueOutcome: \$\("module"\)\.value === "blue" \? selectedBlueOutcome\(\) : ""/);
+  assert.match(html,/record\.module === "yellow" \|\| isBluePending\(record\) \|\|/);
+});
