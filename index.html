@@ -4273,8 +4273,8 @@
     </div>
 
     <div class="bed-census-form-grid">
-      <section class="bed-census-form-section">
-        <h4>Infectologia</h4>
+      <section class="bed-census-form-section census-form-infecto">
+        <h4><span><i class="census-dot infecto"></i>Infectologia</span><span class="census-form-badge" id="bedCensusInfectologiaBadge">0 leitos</span></h4>
         <div class="bed-census-form-scroll">
           <table class="bed-census-form-table">
             <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
@@ -4292,8 +4292,8 @@
         </div>
       </section>
 
-      <section class="bed-census-form-section">
-        <h4>Clínica Médica</h4>
+      <section class="bed-census-form-section census-form-clinica">
+        <h4><span><i class="census-dot clinica"></i>Clínica Médica</span><span class="census-form-badge" id="bedCensusClinicaBadge">0 leitos</span></h4>
         <div class="bed-census-form-scroll">
           <table class="bed-census-form-table">
             <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
@@ -4308,8 +4308,8 @@
         </div>
       </section>
 
-      <section class="bed-census-form-section" id="bedPaSection">
-        <h4>Pronto Atendimento</h4>
+      <section class="bed-census-form-section census-form-pa" id="bedPaSection">
+        <h4><span><i class="census-dot pa"></i>Pronto Atendimento <small>fora do total</small></span><span class="census-form-badge" id="bedCensusPaBadge">0 leitos</span></h4>
         <div class="bed-census-form-scroll">
           <table class="bed-census-form-table">
             <thead><tr><th>Setor</th><th>Leitos disponíveis</th><th>Enf/Leito</th></tr></thead>
@@ -4330,7 +4330,7 @@
     </div>
 
     <div class="bed-census-dialog-actions">
-      <div class="bed-census-draft-total">Total geral (internação) <strong id="bedCensusGrandDraftTotal">0</strong></div>
+      <div class="bed-census-draft-total">Total geral (internação) <strong id="bedCensusGrandDraftTotal">0</strong><span class="census-form-pa-note" id="bedCensusPaDraftNote"></span></div>
       <div class="bed-census-dialog-buttons">
         <button class="btn btn-secondary" id="clearBedCensusForm" type="button">Limpar campos</button>
         <button class="btn btn-primary" id="saveBedCensus" type="button">Salvar censo</button>
@@ -6187,7 +6187,39 @@
     renderBedCensusTotal("bedCensusClinicaDraftTotal", totals.clinica);
     renderBedCensusTotal("bedCensusPaDraftTotal", totals.prontoAtendimento);
     renderBedCensusTotal("bedCensusGrandDraftTotal", totals.infectologia + totals.clinica);
+    const leitos = n => `${n} ${n === 1 ? "leito" : "leitos"}`;
+    [["bedCensusInfectologiaBadge", totals.infectologia], ["bedCensusClinicaBadge", totals.clinica], ["bedCensusPaBadge", totals.prontoAtendimento]].forEach(([id, n]) => {
+      const badge = $(id); if(!badge) return;
+      badge.textContent = leitos(n); badge.classList.toggle("has", n > 0);
+    });
+    if($("bedCensusPaDraftNote")) $("bedCensusPaDraftNote").textContent = `+ ${leitos(totals.prontoAtendimento)} no Pronto Atendimento`;
+    // Linha com vaga fica destacada; sem vaga fica apagada.
+    Object.keys(BED_CENSUS_FIELDS).forEach(id => {
+      const input = $(id); const row = input?.closest("tr"); if(!row) return;
+      const v = input.value === "" ? null : Number(input.value);
+      row.classList.toggle("census-row-free", v > 0);
+      row.classList.toggle("census-row-zero", v === 0);
+    });
   }
+  // Botões − e + ao lado de cada quantidade de leitos.
+  document.querySelectorAll("#bedCensusModal .bed-census-form-table input[type=number]").forEach(input => {
+    const wrap = document.createElement("span");
+    wrap.className = "census-stepper";
+    input.replaceWith(wrap);
+    const btn = (label, delta) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "census-step"; b.textContent = label;
+      b.setAttribute("aria-label", `${delta > 0 ? "Aumentar" : "Diminuir"} ${input.closest("tr")?.querySelector("td")?.textContent.trim() || "leitos"}`);
+      b.addEventListener("click", () => {
+        if(input.disabled) return;
+        input.value = String(Math.max(0, (Number(input.value) || 0) + delta));
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+        input.dispatchEvent(new Event("change", {bubbles:true}));
+      });
+      return b;
+    };
+    wrap.append(btn("−", -1), input, btn("+", 1));
+  });
 
   const BED_CENSUS_LABELS = {
     infectologia:[
