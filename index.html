@@ -1024,7 +1024,7 @@
     .patient-profile-option.clinica-medica input:checked+span,.patient-profile-tag.clinica-medica{border-color:#60a5fa;background:#eff6ff;color:#1d4ed8;box-shadow:0 0 0 1px rgba(96,165,250,.14)}
     .patient-profile-option input:checked+span::before{content:"";width:13px;height:13px;margin-right:6px;flex:0 0 auto;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
     .patient-profile-option.denial input:checked+span{border-color:#f87171;background:#fef2f2;color:#991b1b;box-shadow:0 0 0 1px rgba(248,113,113,.12)}
-    .denial-reasons-fieldset .patient-profile-options{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));max-width:520px}
+    .denial-reasons-fieldset .patient-profile-options{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-width:760px}
     .denial-reason-line{margin:0 0 4px;color:inherit;font-weight:400}
     .patient-profile-tag.not-informed{border-color:#cbd5e1;background:#f8fafc;color:#64748b;font-weight:700;box-shadow:none}
 
@@ -3367,7 +3367,7 @@
             </div>
           </div>
           <fieldset class="patient-profile-fieldset denial-reasons-fieldset hidden" id="denialReasonsFieldset">
-            <legend class="patient-profile-title">Motivo da negativa: <small>pode marcar os dois</small></legend>
+            <legend class="patient-profile-title">Motivo da negativa: <small>pode marcar mais de um</small></legend>
             <div class="patient-profile-options" role="group" aria-label="Motivo da negativa">
               <label class="patient-profile-option denial">
                 <input type="checkbox" name="denialReason" value="sem_leito">
@@ -3376,6 +3376,22 @@
               <label class="patient-profile-option denial">
                 <input type="checkbox" name="denialReason" value="fora_carta">
                 <span>Fora da carta de serviços</span>
+              </label>
+              <label class="patient-profile-option denial">
+                <input type="checkbox" name="denialReason" value="especialidade">
+                <span>Necessita especialidade indisponível</span>
+              </label>
+              <label class="patient-profile-option denial">
+                <input type="checkbox" name="denialReason" value="elucidacao">
+                <span>Elucidação diagnóstica pendente</span>
+              </label>
+              <label class="patient-profile-option denial">
+                <input type="checkbox" name="denialReason" value="sem_criterio">
+                <span>Sem critérios de internação</span>
+              </label>
+              <label class="patient-profile-option denial">
+                <input type="checkbox" name="denialReason" value="outra_unidade">
+                <span>Direcionado à unidade de referência</span>
               </label>
             </div>
           </fieldset>
@@ -7152,7 +7168,7 @@
   }
 
   // Motivos da negativa (múltipla escolha).
-  const DENIAL_REASONS = {sem_leito:"Sem leito disponível", fora_carta:"Fora da carta de serviços"};
+  const DENIAL_REASONS = {sem_leito:"Sem leito disponível", fora_carta:"Fora da carta de serviços", especialidade:"Necessita especialidade indisponível", elucidacao:"Elucidação diagnóstica pendente", sem_criterio:"Sem critérios de internação", outra_unidade:"Direcionado à unidade de referência"};
   function denialReasonKeys(record){
     return record?.module === "red" && Array.isArray(record?.denialReasons) ? record.denialReasons.filter(key => DENIAL_REASONS[key]) : [];
   }
@@ -9676,7 +9692,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       ["Plantões analisados", String(shifts.length), shifts.some(item => item.isCurrent) ? "inclui plantão em andamento (parcial)" : ""],
       ["Registros", String(total), shifts.length ? `${statisticsFormatNumber(total / shifts.length,1)} por plantão` : ""],
       ["Taxa de autorização", decisions ? `${statisticsFormatNumber(statisticsPercent(moduleCounts.green,decisions),1)}%` : "—", decisions ? `${moduleCounts.green} autorizações e ${moduleCounts.red} negativas` : "sem decisões no período"],
-      ...(moduleCounts.red ? [["Motivos das negativas", Object.entries(DENIAL_REASONS).map(([key,label]) => `${label}: ${(data.denialCounts || {})[key] || 0}`).join(" · "), "uma negativa pode ter os dois motivos"]] : []),
+      ...(moduleCounts.red ? [["Motivos das negativas", Object.entries(DENIAL_REASONS).map(([key,label]) => `${label}: ${(data.denialCounts || {})[key] || 0}`).join(" · "), "uma negativa pode ter mais de um motivo"]] : []),
       ["Transferências externas", String(moduleCounts.transfer), `${authorizedTransfers} autorizadas · ${waiting} aguardando`],
       ["Pendências", String(moduleCounts.yellow), shifts.length ? `${statisticsFormatNumber(moduleCounts.yellow / shifts.length,1)} por plantão` : ""],
       ["Avaliações e exames", String(moduleCounts.blue), ""],
