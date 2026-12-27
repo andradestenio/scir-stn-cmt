@@ -135,7 +135,7 @@ test("pendências recebidas: campo 'Como foi resolvido' no dashboard aparece no 
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-handoff-note="\$\{escapeHtml\(key\)\}"/);
   assert.match(html, /inheritedNotes: state\.sbar\?\.inheritedNotes \|\| \{\}/);
-  assert.match(html, /class="sbar-handoff-note"><b>\$\{status === "solucionada" \? "Solucionado:" : "\[\+\]"\}<\/b>/);
+  assert.match(html, /class="sbar-handoff-note"><b>\[\+\]<\/b>/);
 });
 
 test("pendência recebida resolvida em Novo registro vira 'Solucionada' com o desfecho copiado", () => {
