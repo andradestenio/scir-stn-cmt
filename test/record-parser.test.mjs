@@ -58,3 +58,18 @@ test("botão Colar e ler; resumo de e-mails também no dashboard", () => {
   assert.match(html, /navigator\.clipboard\.readText\(\)/);
   assert.match(html, /id="dashboardEmailSummary"/);
 });
+
+test("WhatsApp Web ([hora, data]), emojis, rótulo sozinho na linha, numeração e vários rótulos na mesma linha", () => {
+  let r = parse(`[14:32, 27/12/2026] CRUE Plantão: *SOLICITAÇÃO DE LEITO*\n*PACIENTE:* FRANCISCO DAS CHAGAS PEREIRA\n*IDADE:* 58 ANOS\n*UNIDADE SOLICITANTE:* UPA ZONA SUL\n*HD:* SEPSE`);
+  assert.equal(r.patient, "FRANCISCO DAS CHAGAS PEREIRA"); assert.equal(r.time, "14:32"); assert.equal(r.age, "58"); assert.equal(r.origin, "UPA ZONA SUL");
+  r = parse(`👤 Paciente: Maria José dos Santos - 34 anos\n🏥 Origem: Hospital de Base\n🩺 HD: Neurotoxoplasmose`);
+  assert.equal(r.patient, "MARIA JOSÉ DOS SANTOS"); assert.equal(r.age, "34"); assert.equal(r.origin, "HBAP"); assert.equal(r.hd, "Neurotoxoplasmose");
+  r = parse(`NOME:\nJOSEFA ALVES DE LIMA\nIDADE:\n71\nPROCEDÊNCIA:\nAMI`);
+  assert.equal(r.patient, "JOSEFA ALVES DE LIMA"); assert.equal(r.age, "71"); assert.equal(r.origin, "AMI");
+  r = parse(`1. Nome do paciente (completo): Raimundo Nonato Gomes\n4. Diagnóstico principal: Leptospirose\n5. Leito necessário: UTI`);
+  assert.equal(r.patient, "RAIMUNDO NONATO GOMES"); assert.equal(r.hd, "Leptospirose"); assert.equal(r.destination, "UTI");
+  r = parse(`Paciente: Ana Paula Souza | Idade: 28 | HD: Malária grave`);
+  assert.equal(r.patient, "ANA PAULA SOUZA"); assert.equal(r.age, "28"); assert.equal(r.hd, "Malária grave");
+  r = parse(`Solicito vaga de UTI para o paciente JOÃO PEDRO OLIVEIRA DA COSTA, 39 anos, internado no HBAP.`);
+  assert.equal(r.patient, "JOÃO PEDRO OLIVEIRA DA COSTA"); assert.equal(r.age, "39");
+});

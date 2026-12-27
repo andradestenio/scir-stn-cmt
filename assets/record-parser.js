@@ -1,20 +1,29 @@
 // Lê uma mensagem de WhatsApp (pedido de vaga/regulação) e separa os dados do Novo registro.
 // Não salva nada: devolve o que entendeu para o plantonista conferir antes de aplicar.
 (function(root){
-  const norm = text => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const tidy = text => String(text || "").replace(/[*_~`]/g, "").replace(/[​-‏⁠﻿]/g, "").replace(/\s+/g, " ").trim();
+  const norm = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // Tira negrito/itálico do WhatsApp, emojis, caracteres invisíveis e espaços repetidos.
+  const tidy = text => String(text || "")
+    .replace(/[*_~`]/g, "")
+    .replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g, "")
+    .replace(/\p{Extended_Pictographic}|[\uFE0E\uFE0F\u20E3]|[\u{1F1E6}-\u{1F1FF}]|[\u{1F3FB}-\u{1F3FF}]/gu, " ")
+    .replace(/\u00A0/g, " ")
+    .replace(/\s+/g, " ").trim();
 
-  // Rótulos → campo. A ordem importa: o primeiro que casar vence.
+  // Rótulos → campo. Comparados sem acento, sem pontuação e sem o que estiver entre parênteses.
   const LABELS = [
-    ["patient", /^(nome do paciente|nome do pcte|paciente|pcte|pct|pac|nome|usuari[oa])$/],
-    ["age", /^(idade)$/],
-    ["origin", /^(unidade de origem|unidade solicitante|unidade|origem|procedencia|proveniente|local de origem|local|hospital de origem|hospital|instituicao|de)$/],
-    ["hd", /^(hd|hds|hipotese diagnostica|hipoteses diagnosticas|hipotese|hipoteses|diagnostico|diagnosticos|dx|problemas?|quadro|quadro clinico|motivo)$/],
-    ["destination", /^(destino|leito solicitado|vaga solicitada|solicita|solicitacao|necessidade|leito|vaga|setor|para)$/],
-    ["profile", /^(perfil|perfil do paciente|tipo de leito|tipo de vaga)$/],
-    ["source", /^(regulacao|central|via|origem da solicitacao)$/],
-    ["time", /^(hora|horario|horario da solicitacao)$/]
+    ["patient", /^(nome do paciente|nome do pcte|nome do pct|nome completo|nome completo do paciente|nome paciente|paciente|pcte|pct|pac|pte|nome|usuari[oa]|identificacao|identificacao do paciente|dados do paciente)$/],
+    ["age", /^(idade|id)$/],
+    ["birth", /^(dn|data de nascimento|data nascimento|nascimento|dt nasc|dt nascimento|d n)$/],
+    ["origin", /^(unidade de origem|unidade solicitante|unidade de saude|unidade|origem|procedencia|proveniente|local de origem|local|hospital de origem|hospital solicitante|hospital|instituicao|estabelecimento|estabelecimento solicitante|servico de origem|onde esta|internado em|de)$/],
+    ["hd", /^(hd|hds|hipotese diagnostica|hipoteses diagnosticas|hipotese|hipoteses|diagnostico|diagnosticos|diagnostico principal|diagnostico inicial|dx|problemas?|quadro|quadro clinico|motivo|motivo da solicitacao|motivo da transferencia|cid|cid 10)$/],
+    ["destination", /^(destino|leito solicitado|vaga solicitada|leito pretendido|leito necessario|solicita|solicitacao|necessidade|leito|vaga|setor|setor de destino|para|especialidade|especialidade solicitada|tipo de solicitacao)$/],
+    ["profile", /^(perfil|perfil do paciente|perfil do leito|tipo de leito|tipo de leito solicitado|tipo de vaga)$/],
+    ["source", /^(regulacao|central|central de regulacao|via|origem da solicitacao)$/],
+    ["time", /^(hora|horario|horario da solicitacao|hora da solicitacao)$/]
   ];
+  const labelKey = label => norm(label).replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const fieldOf = label => LABELS.find(([, re]) => re.test(labelKey(label)))?.[0] || null;
 
   const ORIGINS = [
     [/\b(hepsjpii|hjpii|hjp ?2|jp ?ii|jp ?2|joao paulo)\b/, "HEPSJPII"],
@@ -44,51 +53,139 @@
     return hit ? hit[1] : tidy(text).replace(/[.;,]+$/, "");
   }
 
-  // Nome de pessoa: 2 a 8 palavras só com letras (aceita "da", "de", "dos"...).
+  const NAME_WORD = /^[A-Za-zÀ-ÖØ-öø-ÿ']+$/;
+  const NOT_NAME = /\b(solicita|solicito|solicitamos|vaga|leito|uti|regula|transfer|hospital|upa|unidade|paciente|bom dia|boa tarde|boa noite|urgente|segue|favor|sexo|masculino|feminino|anos|idade|internado|internada|diagnostico|hipotese|setor|enfermaria|isolamento)\b/;
+
+  // Nome do paciente a partir de um valor: corta idade, sexo, documentos e o que vier depois de vírgula, traço, barra ou parêntese.
+  function cleanName(value){
+    let v = tidy(value)
+      .replace(/^(o|a)?\s*(sr|sra|senhor|senhora|paciente|pcte|pct)\.?\s+/i, "")
+      .split(/\s*(?:[,;|/(\[]|\s[-–—]\s|\d)/)[0]
+      .replace(/\b(idade|sexo|dn|cns|cpf|rg|prontuario|prontuário)\b.*$/i, "")
+      .replace(/[-–—.:]+$/, "").trim();
+    const words = v.split(" ").filter(Boolean);
+    if(!words.length || !words.every(w => NAME_WORD.test(w))) return "";
+    return v.toUpperCase();
+  }
+
+  // Nome de pessoa sozinho na linha: 2 a 8 palavras só com letras (aceita "da", "de", "dos"...).
   function looksLikeName(text){
-    const clean = tidy(text).replace(/[,;(].*$/, "").replace(/\b\d+\s*(anos?|a|m|meses)\b.*$/i, "").trim();
+    const clean = tidy(text).replace(/[,;(].*$/, "").replace(/\s[-–—]\s.*$/, "").replace(/\b\d+\s*(anos?|a|m|meses)\b.*$/i, "").trim();
     const words = clean.split(" ").filter(Boolean);
     if(words.length < 2 || words.length > 8) return "";
-    if(!words.every(w => /^[A-Za-zÀ-ÖØ-öø-ÿ']+$/.test(w))) return "";
-    if(/\b(solicita|vaga|leito|uti|regula|transfer|hospital|upa|unidade|paciente|bom dia|boa tarde|boa noite|urgente|segue|favor)\b/i.test(norm(clean))) return "";
+    if(!words.every(w => NAME_WORD.test(w))) return "";
+    if(NOT_NAME.test(norm(clean))) return "";
     return clean;
+  }
+
+  // Nome no meio do texto: "paciente JOÃO DA SILVA, 45 anos" (nome em maiúsculas depois de paciente/pcte/sr).
+  function nameInText(text){
+    const t = tidy(text);
+    const m = /\b(?:paciente|pcte|pct|pte|usuári[oa]|usuari[oa]|sr\.?|sra\.?)\s*[:\-]?\s+((?:[A-ZÀ-ÖØ-Þ']{2,}|D[AEO]S?|E)(?:\s+(?:[A-ZÀ-ÖØ-Þ']{2,}|D[AEO]S?|E)){1,7})\b/.exec(t);
+    if(!m) return "";
+    const words = [];
+    for(const w of m[1].split(/\s+/)){ if(NOT_NAME.test(norm(w))) break; words.push(w); }
+    const name = words.join(" ").replace(/(\s+(D[AEO]S?|E))+$/, "").trim();
+    return name.split(" ").length >= 2 ? name : "";
+  }
+
+  function ageFromBirth(value, today = new Date()){
+    const m = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(value);
+    if(!m) return "";
+    let year = +m[3]; if(year < 100) year += year > (today.getFullYear() % 100) ? 1900 : 2000;
+    let age = today.getFullYear() - year;
+    if(today.getMonth() + 1 < +m[2] || (today.getMonth() + 1 === +m[2] && today.getDate() < +m[1])) age--;
+    return age >= 0 && age < 130 ? String(age) : "";
+  }
+
+  // Cabeçalho que o WhatsApp põe ao copiar várias mensagens:
+  //   WhatsApp Web/Windows: "[14:32, 15/12/2026] Fulano: texto"
+  //   WhatsApp do Mac/iPhone: "[15/12/26, 14:32:10] Fulano: texto"
+  //   Conversa exportada: "15/12/2026 14:32 - Fulano: texto"
+  function stripHeader(line){
+    let m = /^\s*\[(\d{1,2}:\d{2})(?::\d{2})?,?\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\]\s*([^:]{1,60}):\s?(.*)$/.exec(line);
+    if(m) return {time:m[1], text:m[4]};
+    m = /^\s*\[(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?),?\s*(\d{1,2}:\d{2})(?::\d{2})?\]\s*([^:]{1,60}):\s?(.*)$/.exec(line);
+    if(m) return {time:m[2], text:m[4]};
+    m = /^\s*(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s+(\d{1,2}:\d{2})(?::\d{2})?\s+-\s+([^:]{1,60}):\s?(.*)$/.exec(line);
+    if(m) return {time:m[2], text:m[4]};
+    return null;
+  }
+
+  // Quebra "Paciente: X | Idade: 45 | HD: Y" (ou com ponto e vírgula / vários rótulos na mesma linha) em partes.
+  function splitInlineLabels(line){
+    const parts = [];
+    const re = /(?:^|[|;•]\s*|\s{2,}|,\s+|\s+[-–]\s+)([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ /.º()]{1,40}?)\s*:\s*/g;
+    let m, cuts = [];
+    while((m = re.exec(line))){
+      if(fieldOf(m[1])) cuts.push(m.index + m[0].indexOf(m[1]));
+    }
+    if(cuts.length < 2) return [line];
+    if(cuts[0] > 0) parts.push(line.slice(0, cuts[0]));
+    cuts.forEach((cut, i) => parts.push(line.slice(cut, cuts[i + 1] ?? line.length)));
+    return parts.map(p => p.replace(/[|;,•\s–-]+$/, "").trim()).filter(Boolean);
   }
 
   function parseRecordMessage(text){
     const result = {patient:"", age:"", origin:"", hd:"", destination:"", profile:[], source:"", time:"", notes:[], found:[]};
-    const lines = String(text || "").split(/\r?\n/);
-    for(const rawLine of lines){
+    const lines = [];
+    for(const rawLine of String(text || "").split(/\r?\n/)){
       let line = rawLine;
-      // Cabeçalho do WhatsApp ao copiar: "[15/12, 14:32] Fulano: texto"
-      const header = /^\s*\[(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?),?\s*(\d{1,2}:\d{2})(?::\d{2})?\]\s*([^:]{1,60}):\s*(.*)$/.exec(line);
+      const header = stripHeader(line);
       if(header){
-        if(!result.time) result.time = header[2].padStart(5, "0");
-        line = header[4];
+        if(!result.time) result.time = header.time.padStart(5, "0");
+        line = header.text;
       }
-      const clean = tidy(line).replace(/^[-•▪►>]+\s*/, "");
-      if(!clean) continue;
-      const labeled = /^([A-Za-zÀ-ÿ /.]{2,40}?)\s*[:\-–=]\s*(.+)$/.exec(clean);
-      const field = labeled ? LABELS.find(([, re]) => re.test(norm(labeled[1]).replace(/\./g, "").trim()))?.[0] : null;
+      if(/^\s*(encaminhada|forwarded|<m[ií]dia oculta>|<media omitted>|mensagem apagada)\s*$/i.test(line)) continue;
+      const clean = tidy(line).replace(/^(?:[-•▪►>→✓]+|\d{1,2}\s*[.)-])\s*/, "").trim();
+      if(clean) lines.push(...splitInlineLabels(clean));
+    }
+
+    let pending = null; // rótulo sozinho na linha ("PACIENTE:"): o valor vem na linha de baixo
+    const take = (field, value, raw) => {
+      value = tidy(value).replace(/[.;]+$/, "");
+      if(!value) return false;
+      if(field === "patient"){
+        if(result.patient) return result.notes.push(raw), true;
+        const age = /(?:^|[\s,(\-–])(\d{1,3})\s*(anos?|a)\b/i.exec(value);
+        if(age && !result.age) result.age = age[1];
+        const name = cleanName(value);
+        if(name) result.patient = name; else result.notes.push(raw);
+      }else if(field === "age"){ if(!result.age){ const a = /\d{1,3}/.exec(value); if(a) result.age = a[0]; } }
+      else if(field === "birth"){ if(!result.age) result.age = ageFromBirth(value); result.notes.push(raw); }
+      else if(field === "origin"){ if(!result.origin) result.origin = originName(value); else result.notes.push(raw); }
+      else if(field === "hd") result.hd = result.hd ? `${result.hd} / ${value}` : value;
+      else if(field === "destination"){ if(!result.destination){ result.destination = value; } else result.notes.push(raw); result.profile.push(...profileKeys(value)); }
+      else if(field === "profile") result.profile.push(...profileKeys(value));
+      else if(field === "time"){ if(!result.time){ const t = /(\d{1,2})\s*[:h]\s*(\d{2})/.exec(value); if(t) result.time = `${t[1].padStart(2, "0")}:${t[2]}`; } }
+      else if(field === "source"){
+        if(/\bcrue\b/i.test(value)) result.source = "crue"; else if(/\bcerel\b/i.test(value)) result.source = "cerel";
+        result.notes.push(raw);
+      }
+      return true;
+    };
+
+    for(const clean of lines){
+      if(pending){
+        const field = pending.field; const label = pending.label; pending = null;
+        if(!/^[^:]{2,40}:/.test(clean) || !fieldOf(clean.split(":")[0])){ take(field, clean, `${label}: ${clean}`); continue; }
+      }
+      const labeled = /^([^:=]{1,45}?)\s*[:=]\s*(.*)$/.exec(clean) || /^([A-Za-zÀ-ÿ /.º]{2,30}?)\s+[-–]\s+(.+)$/.exec(clean);
+      const field = labeled ? fieldOf(labeled[1]) : null;
       if(field){
-        const value = tidy(labeled[2]).replace(/[.;]+$/, "");
-        if(field === "patient" && !result.patient){
-          const age = /[,(]?\s*(\d{1,3})\s*(anos?|a)\b\)?/i.exec(value);
-          if(age && !result.age) result.age = age[1];
-          result.patient = value.replace(/[,(]?\s*\d{1,3}\s*(anos?|a)\b\)?.*$/i, "").replace(/[,;]+$/, "").trim().toUpperCase();
-        }else if(field === "age" && !result.age) result.age = (/\d{1,3}/.exec(value) || [value])[0];
-        else if(field === "origin" && !result.origin) result.origin = originName(value);
-        else if(field === "hd") result.hd = result.hd ? `${result.hd} / ${value}` : value;
-        else if(field === "destination" && !result.destination){ result.destination = value; result.profile.push(...profileKeys(value)); }
-        else if(field === "profile") result.profile.push(...profileKeys(value));
-        else if(field === "time" && !result.time){ const t = /(\d{1,2})[:h](\d{2})/.exec(value); if(t) result.time = `${t[1].padStart(2, "0")}:${t[2]}`; }
-        else if(field === "source"){ if(/\bcrue\b/i.test(value)) result.source = "crue"; else if(/\bcerel\b/i.test(value)) result.source = "cerel"; }
-        else result.notes.push(clean);
+        if(!labeled[2].trim()){ pending = {field, label:tidy(labeled[1])}; continue; }
+        take(field, labeled[2], clean);
         continue;
       }
       // Sem rótulo: um nome de pessoa sozinho na linha é o paciente.
       if(!result.patient){
-        const name = looksLikeName(clean);
-        if(name){ result.patient = name.toUpperCase(); continue; }
+        const name = looksLikeName(clean) || nameInText(clean);
+        if(name){
+          result.patient = name.toUpperCase();
+          const age = /(?:^|[\s,(\-–])(\d{1,3})\s*(anos?|a)\b/i.exec(clean);
+          if(age && !result.age) result.age = age[1];
+          if(looksLikeName(clean) && tidy(clean).length - name.length < 12) continue;
+        }
       }
       result.notes.push(clean);
     }
@@ -102,12 +199,12 @@
       if(hit) result.origin = hit[1];
     }
     if(!result.age){
-      const age = /\b(\d{1,3})\s*(anos?|a)\b/i.exec(result.notes.join(" "));
+      const age = /(?:^|[\s,(\-–])(\d{1,3})\s*(anos?|a)\b/i.exec(result.notes.join(" "));
       if(age) result.age = age[1];
     }
     if(!result.profile.length) result.profile = profileKeys(result.notes.join(" ")).filter(key => key !== "clinica_medica");
     result.profile = [...new Set(result.profile)];
-    result.notes = result.notes.filter(line => !/^(bom dia|boa tarde|boa noite|ola|oi)[,!. ]*$/i.test(line));
+    result.notes = result.notes.filter(line => !/^(bom dia|boa tarde|boa noite|ola|olá|oi)[,!. ]*$/i.test(line));
     ["patient","age","origin","hd","destination","source","time"].forEach(key => { if(result[key]) result.found.push(key); });
     if(result.profile.length) result.found.push("profile");
     return result;
