@@ -89,7 +89,7 @@ test("protege o SCIR com login único sem remover as salvaguardas locais", () =>
   assert.doesNotMatch(html, /destination\.removeAttribute\("list"\)/);
   assert.match(html, /function recordDestinationText\(record\)/);
   assert.ok(
-    html.indexOf('<div class="panel data-security-panel">') > html.indexOf('<div class="panel bed-census-panel">'),
+    html.indexOf('<div class="panel data-security-panel data-security-v2">') > html.indexOf('<div class="panel bed-census-panel">'),
     "a área de segurança deve aparecer depois do censo diário"
   );
 });

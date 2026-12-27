@@ -1744,6 +1744,17 @@
   .sync-diagnostic.error{border-color:#fca5a5;background:#fff7f7;color:#991b1b}
   .backup-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
   .backup-note{margin:11px 0 0;color:#64748b;font-size:11px;line-height:1.5}
+  .data-security-v2{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:14px 18px;background:#fff;border-color:#e2e8f0}
+  .data-security-v2 .ds-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .data-security-v2 h3{margin:0;color:var(--navy);font-size:15px}
+  .data-security-v2 .sync-diagnostic{display:inline-flex;align-items:center;gap:6px;margin:0;padding:2px 10px 2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.6}
+  .data-security-v2 .sync-diagnostic::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .data-security-v2 .ds-facts{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:5px;color:#64748b;font-size:12px}
+  .data-security-v2 .ds-facts span{display:inline-flex;align-items:center;gap:5px}
+  .data-security-v2 .ds-facts .ui-icon{width:14px;height:14px;color:#94a3b8}
+  .data-security-v2 .ds-facts b{color:#334155;font-weight:600}
+  .data-security-v2 .backup-actions{margin:0;gap:6px}
+  .data-security-v2 .ds-btn{padding:7px 12px;font-size:12.5px}
   .dashboard-notes{min-height:170px;line-height:1.55}.note-save-meta{align-self:center;color:var(--muted);font-size:12px}
   .standard-message-form{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr);gap:12px;align-items:start}.standard-message-form .message-text-field{grid-row:span 2}.standard-message-form textarea{min-height:112px}
   .standard-messages-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.standard-message-card{display:flex;flex-direction:column;min-width:0;padding:15px;border:1px solid var(--line);border-radius:11px;background:#f8fafc}.standard-message-title{margin:0 0 8px;color:var(--navy);font-size:15px;line-height:1.35}.standard-message-text{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#374151;font-size:13px;line-height:1.55}.standard-message-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0}.standard-message-actions .btn{min-height:38px;padding:8px 11px;font-size:12px}.standard-messages-empty{grid-column:1/-1;padding:24px;border:1px dashed #cbd5e1;border-radius:10px;text-align:center;color:var(--muted);font-size:13px}
@@ -2861,32 +2872,21 @@
 
       <div class="panel dashboard-onduty hidden" id="dashboardOnDuty"></div>
 
-      <div class="panel data-security-panel">
-        <div class="dashboard-panel-header">
-          <div>
-            <h3>Segurança e backup dos dados</h3>
-            <p>Acompanhe a cópia local, teste a nuvem e faça exportação ou restauração manual.</p>
+      <div class="panel data-security-panel data-security-v2">
+        <div class="ds-info">
+          <div class="ds-title"><h3>Segurança e backup</h3><span class="sync-diagnostic" id="syncDiagnostic" role="status">Verificando a conexão com a nuvem…</span></div>
+          <div class="ds-facts">
+            <span title="Cópia automática guardada neste navegador"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>Neste navegador: <b id="localBackupStatus">—</b></span>
+            <span title="Última sincronização confirmada com a nuvem"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Nuvem: <b id="cloudBackupStatus">—</b></span>
           </div>
         </div>
-        <div class="data-security-grid">
-          <div class="data-security-card">
-            <strong>Cópia neste navegador</strong>
-            <span id="localBackupStatus">Proteção local ativa.</span>
-          </div>
-          <div class="data-security-card">
-            <strong>Última sincronização em nuvem</strong>
-            <span id="cloudBackupStatus">Ainda não confirmada.</span>
-          </div>
-        </div>
-        <div class="sync-diagnostic" id="syncDiagnostic" role="status">Verificando a conexão com a nuvem…</div>
         <div class="backup-actions">
-          <button class="btn btn-primary" id="exportBackup" type="button">Exportar backup</button>
-          <button class="btn btn-secondary" id="importBackup" type="button">Importar backup</button>
-          <button class="btn btn-secondary" id="restoreLocalRecovery" type="button">Recuperar cópia local anterior</button>
-          <button class="btn btn-secondary" id="testCloudSync" type="button">Testar sincronização</button>
+          <button class="btn btn-secondary ds-btn" id="testCloudSync" type="button">Testar sincronização</button>
+          <button class="btn btn-secondary ds-btn" id="restoreLocalRecovery" type="button">Recuperar cópia anterior</button>
+          <button class="btn btn-secondary ds-btn" id="importBackup" type="button" title="Antes de importar, o SCIR baixa uma cópia de segurança do estado atual e preserva a versão anterior neste navegador.">Importar</button>
+          <button class="btn btn-primary ds-btn" id="exportBackup" type="button">Exportar backup</button>
           <input id="backupFile" type="file" accept="application/json,.json" class="hidden">
         </div>
-        <p class="backup-note">Antes de importar, o SCIR baixa automaticamente uma cópia de segurança do estado atual e também preserva a versão anterior neste navegador.</p>
       </div>
 
 
@@ -5195,18 +5195,25 @@
     return `${date.toLocaleDateString("pt-BR")} às ${date.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit", second:"2-digit"})}`;
   }
 
+  // "hoje às 16:25" / "26/12 às 08:10"
+  function shortStoredDateTime(value){
+    const date = value ? new Date(value) : null;
+    if(!date || Number.isNaN(date.getTime())) return "—";
+    const time = date.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+    const today = new Date().toDateString() === date.toDateString();
+    return today ? `hoje às ${time}` : `${date.toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit"})} às ${time}`;
+  }
+
   function renderDataSafety(){
     const localStatus = $("localBackupStatus");
     if(localStatus){
       const savedAt = localStorage.getItem(LOCAL_SAVE_TIME_STORAGE_KEY);
-      localStatus.textContent = savedAt
-        ? `Proteção local ativa. Última gravação: ${formatStoredDateTime(savedAt)}`
-        : "Proteção local ativa; aguardando a primeira gravação.";
+      localStatus.textContent = savedAt ? shortStoredDateTime(savedAt) : "aguardando a primeira gravação";
     }
     const cloudStatus = $("cloudBackupStatus");
     if(cloudStatus){
       const syncedAt = localStorage.getItem(LAST_CLOUD_SYNC_STORAGE_KEY);
-      cloudStatus.textContent = syncedAt ? formatStoredDateTime(syncedAt) : "Ainda não confirmada.";
+      cloudStatus.textContent = syncedAt ? shortStoredDateTime(syncedAt) : "ainda não confirmada";
     }
     const diagnostic = $("syncDiagnostic");
     if(diagnostic){
