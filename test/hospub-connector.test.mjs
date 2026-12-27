@@ -77,13 +77,13 @@ test("tabela Hospub exibe totais consolidados no rodapé",() => {
 
 test("censo diário totaliza os leitos disponíveis ao final de cada coluna",() => {
   const html = fs.readFileSync(new URL("index.html",root),"utf8");
-  assert.match(html,/id="bedCensusInfectologiaTotal"/);
-  assert.match(html,/id="bedCensusClinicaTotal"/);
+  assert.match(html,/id="bedCensusInfectologiaResult"/);
+  assert.match(html,/id="bedCensusClinicaResult"/);
   assert.match(html,/function bedCensusSectionTotal\(census, sectionKey\)/);
   assert.match(html,/filter\(value => value !== "" && value !== null && value !== undefined\)/);
   assert.match(html,/const infectologiaTotal = bedCensusSectionTotal\(census,"infectologia"\)/);
   assert.match(html,/const clinicaTotal = bedCensusSectionTotal\(census,"clinica"\)/);
-  assert.match(html,/renderBedCensusTotal\("bedCensusInfectologiaTotal", infectologiaTotal\)/);
+  assert.match(html,/const censusCard = section =>/);
   assert.match(html,/renderBedCensusTotal\("bedCensusClinicaTotal", clinicaTotal\)/);
   assert.match(html,/renderBedCensusTotal\("bedCensusGrandTotal", grandTotal\)/);
   assert.match(html,/\.bed-census-entry-table tfoot td\{height:37px;border-top:3px solid #60758f/);

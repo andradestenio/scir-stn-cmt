@@ -2836,37 +2836,20 @@
           </div>
         </div>
 
-        <div class="census3-top">
+        <div class="census4">
           <div class="census3-total">
             <span class="census3-total-label">Leitos disponíveis</span>
             <strong id="bedCensusGrandTotal">—</strong>
+            <span class="census4-pa-line" id="bedCensusPaLine" title="Fora do total de leitos de internação"></span>
             <div class="census3-split">
               <span><i class="census-dot infecto"></i>Infectologia <b id="bedCensusInfectologiaKpi">—</b></span>
               <span><i class="census-dot clinica"></i>Clínica Médica <b id="bedCensusClinicaKpi">—</b></span>
               <span title="Fora do total de leitos de internação"><i class="census-dot pa"></i>Pronto Atendimento <b id="bedCensusPaKpi">—</b></span>
             </div>
           </div>
-          <figure class="census-v2-chart census3-chart" aria-labelledby="bedCensusChartTitle">
-            <figcaption><strong id="bedCensusChartTitle">Por perfil</strong>
-              <span class="census-v2-legend"><span><i class="census-dot infecto"></i>Infectologia</span><span><i class="census-dot clinica"></i>Clínica Médica</span><span><i class="census-dot pa"></i>Pronto Atendimento</span></span>
-            </figcaption>
-            <div id="bedCensusChart" class="census-v2-bars"></div>
-          </figure>
-        </div>
-
-        <div class="bed-census-overview-grid census3-lists">
-          <section class="census3-list infecto" aria-labelledby="bedCensusInfectologyTitle">
-            <h4 id="bedCensusInfectologyTitle"><span><i class="census-dot infecto"></i>Infectologia</span><span class="census3-count" id="bedCensusInfectologiaTotal">—</span></h4>
-            <div class="census3-rows" id="bedCensusInfectologiaResult"></div>
-          </section>
-          <section class="census3-list clinica" aria-labelledby="bedCensusClinicalTitle">
-            <h4 id="bedCensusClinicalTitle"><span><i class="census-dot clinica"></i>Clínica Médica</span><span class="census3-count" id="bedCensusClinicaTotal">—</span></h4>
-            <div class="census3-rows" id="bedCensusClinicaResult"></div>
-          </section>
-          <section class="census3-list pa" aria-labelledby="bedCensusPaTitle">
-            <h4 id="bedCensusPaTitle"><span><i class="census-dot pa"></i>Pronto Atendimento</span><span class="census3-count" id="bedCensusPaTotal">—</span></h4>
-            <div class="census3-rows" id="bedCensusPaResult"></div>
-          </section>
+          <section class="census4-card infecto" aria-label="Infectologia"><div id="bedCensusInfectologiaResult"></div></section>
+          <section class="census4-card clinica" aria-label="Clínica Médica"><div id="bedCensusClinicaResult"></div></section>
+          <section class="census4-card pa" aria-label="Pronto Atendimento"><div id="bedCensusPaResult"></div></section>
         </div>
 
         <div class="census3-notes" id="bedCensusNotesBox">
@@ -6743,29 +6726,35 @@
     // Lista compacta: só setores com vaga (número + leitos); os sem vaga ficam numa linha ao final.
     // UTIs mantêm o nome completo (UTI - Coletivo, UTI - Isolamento, UTI Clínica/Geral - Coletivo).
     const shortSector = label => /^UTI\b/.test(label) ? String(label) : String(label).replace(/ - Coletivo$/, "").replace(/ - /g, " · ");
-    const censusList = section => {
+    const CARD_NAMES = {infectologia:"Infectologia", clinica:"Clínica Médica", prontoAtendimento:"Pronto Atendimento"};
+    // Cartão com medidor: anel com os leitos livres, as linhas com vaga (e os números dos leitos) e as sem vaga riscadas.
+    const censusCard = section => {
       const rows = [], none = [], unknown = [];
+      let total = null;
       BED_CENSUS_LABELS[section].forEach(([key, label]) => {
         const raw = census[section]?.[key];
         const value = raw === "" || raw === null || raw === undefined ? null : Number(raw);
         if(value === null || Number.isNaN(value)){ unknown.push(shortSector(label)); return; }
+        total = (total || 0) + Math.max(0, value);
         if(value <= 0){ none.push(shortSector(label)); return; }
         const beds = censusAvailableBedsCell(raw, census.availableBeds?.[section]?.[key]).replace(/^<td>|<\/td>$/g, "");
-        rows.push(`<div class="census3-row"><span class="census3-name">${escapeHtml(shortSector(label))}</span><span class="census3-n">${value}</span><span class="census3-beds">${beds}</span></div>`);
+        rows.push(`<div class="census4-free"><b>${value}</b><span class="census4-free-name">${escapeHtml(shortSector(label))}</span><span class="census3-beds">${beds}</span></div>`);
       });
-      if(!rows.length && !none.length) return `<p class="census3-empty">Censo ainda não informado.</p>`;
-      return `${rows.join("") || `<p class="census3-full"><span aria-hidden="true"></span>Ocupação máxima</p>`}
-        ${none.length ? `<p class="census3-none"><span>Sem vaga:</span> ${escapeHtml(none.join(", "))}</p>` : ""}
-        ${unknown.length && rows.length + none.length ? `<p class="census3-none"><span>Não informado:</span> ${escapeHtml(unknown.join(", "))}</p>` : ""}`;
+      const informed = rows.length + none.length;
+      const share = informed ? Math.round(rows.length / (informed + unknown.length) * 100) : 0;
+      const sub = !informed ? (section === "prontoAtendimento" ? "Não preenchido" : "Censo ainda não informado")
+        : rows.length ? `${rows.length} de ${informed + unknown.length} ${informed + unknown.length === 1 ? "tipo" : "tipos"} com vaga` : "Ocupação máxima";
+      return `<div class="census4-head"><div class="census4-ring" style="--p:${share}"><span>${total === null ? "—" : total}</span></div><div><h4>${CARD_NAMES[section]}</h4><p class="${informed && !rows.length ? "full" : ""}">${sub}</p></div></div>
+        ${rows.join("")}
+        ${none.length ? `<div class="census4-none"><span class="census4-none-label">Sem vaga:</span>${none.map(n => `<s>${escapeHtml(n)}</s>`).join("")}</div>` : ""}
+        ${unknown.length && informed ? `<div class="census4-none"><span class="census4-none-label">Não informado:</span>${unknown.map(n => `<span>${escapeHtml(n)}</span>`).join("")}</div>` : ""}`;
     };
-    if(infectologia) infectologia.innerHTML = censusList("infectologia");
-    if(clinica) clinica.innerHTML = censusList("clinica");
-    if($("bedCensusPaResult")) $("bedCensusPaResult").innerHTML = censusList("prontoAtendimento");
+    if(infectologia) infectologia.innerHTML = censusCard("infectologia");
+    if(clinica) clinica.innerHTML = censusCard("clinica");
+    if($("bedCensusPaResult")) $("bedCensusPaResult").innerHTML = censusCard("prontoAtendimento");
     const paTotal = bedCensusSectionTotal(census,"prontoAtendimento");
-    // PA em branco: o bloco fica no Dashboard, vazio (no SBAR ele só aparece quando preenchido).
-    if(paTotal === null && $("bedCensusPaResult")) $("bedCensusPaResult").innerHTML = `<p class="census3-empty">Não preenchido.</p>`;
     if($("bedCensusPaKpi")) $("bedCensusPaKpi").textContent = paTotal === null ? "—" : String(paTotal);
-    if($("bedCensusPaTotal")) $("bedCensusPaTotal").textContent = paTotal === null ? "—" : `${paTotal} ${paTotal === 1 ? "leito" : "leitos"}`;
+    if($("bedCensusPaLine")) $("bedCensusPaLine").textContent = paTotal === null ? "Pronto Atendimento não preenchido" : `+ ${paTotal} no Pronto Atendimento`;
 
     const infectologiaTotal = bedCensusSectionTotal(census,"infectologia");
     const clinicaTotal = bedCensusSectionTotal(census,"clinica");

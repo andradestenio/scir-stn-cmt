@@ -314,3 +314,28 @@
 .bed-pa-ignore{display:inline-flex;align-items:center;gap:6px;color:#e2e8f0;font-size:12.5px;font-weight:600;cursor:pointer}
 .bed-pa-ignore input{width:16px;height:16px;margin:0}
 #bedPaSection.is-ignored .bed-census-form-scroll{opacity:.45}
+
+/* Censo no Dashboard: resumo + cartões com medidor (v4) */
+.census4{display:grid;grid-template-columns:minmax(220px,.8fr) repeat(3,minmax(0,1fr));gap:14px}
+.census4 .census3-total{justify-content:flex-start;padding:18px 20px}
+.census4 .census3-total strong{font-size:52px}
+.census4-pa-line{color:#c9d7ea;font-size:12.5px}
+.census4 .census3-split{flex-direction:column;gap:7px;margin-top:10px}
+.census4-card{--c:#14a38b;min-width:0;display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid #e3e9f1;border-radius:12px;background:#fff}
+.census4-card.clinica{--c:#3b6fd8}.census4-card.pa{--c:#ea580c}
+.census4-card>div{display:flex;flex-direction:column;gap:10px}
+.census4-head{display:flex!important;flex-direction:row!important;align-items:center;gap:14px}
+.census4-ring{--p:0;flex:none;width:72px;height:72px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#edf1f6 0);display:grid;place-items:center}
+.census4-ring span{width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--c);font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.census4-head h4{margin:0;color:#0f2747;font-size:14.5px;font-weight:800}
+.census4-head p{margin:3px 0 0;color:#64748b;font-size:12px}
+.census4-head p.full{color:#b91c1c;font-weight:700}
+.census4-free{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 11px;border-radius:9px;background:color-mix(in srgb,var(--c) 9%,#fff);font-size:13px}
+.census4-free>b{color:var(--c);font-size:15px}
+.census4-free-name{color:#1e293b;font-weight:600}
+.census4-free .census3-beds .bed-chip{border-color:color-mix(in srgb,var(--c) 40%,#fff);background:#fff;color:var(--c)}
+.census4-none{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:#94a3b8;font-size:11.5px}
+.census4-none-label{flex-basis:100%;color:#64748b;font-weight:700;font-size:11.5px}
+.census4-none s,.census4-none span:not(.census4-none-label){padding:1px 7px;border-radius:5px;background:#f1f4f8;color:#94a3b8}
+@media (max-width:1100px){.census4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.census4{grid-template-columns:1fr}}

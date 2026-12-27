@@ -52,7 +52,7 @@ test("dashboard do censo: gráfico por perfil e colar mensagem", () => {
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html,/id="openBedCensusPaste"/);
   assert.match(html,/id="censusPasteText"/);
-  assert.match(html,/id="bedCensusChart"/);
+  assert.match(html,/class="census4-card infecto"/);
   assert.match(html,/const CENSUS_PROFILE_GROUPS = \[/);
   assert.match(html,/<script src="\/assets\/census-parser\.js" defer><\/script>/);
 });
