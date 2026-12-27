@@ -208,3 +208,8 @@ test("Passagem: plantão de quem recebe pela escala e opção sem plantonista (c
   assert.match(html,/const SBAR_COORDINATION = "Coordenação do NIR";/);
   assert.match(html,/Sem plantonista na escala\. Plantão encerrado e passado à Coordenação do NIR, que está ciente da ausência de plantonista\./);
 });
+
+test("Pendências recebidas solucionadas saem riscadas no SBAR (tela e impressão)", () => {
+  const css = html.match(/\.sbar-handoff-row\.is-solucionada \.sbar-handoff-main>strong\{[^}]*line-through/g) || [];
+  assert.equal(css.length, 2);
+});
