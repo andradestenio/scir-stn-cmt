@@ -2793,46 +2793,66 @@
 
       <div class="dashboard-attention" id="dashboardAttention"></div>
 
-      <div class="panel dashboard-email-summary">
-        <div class="dashboard-email-summary-head"><strong>E-mails do plantão</strong><button class="btn btn-secondary" type="button" data-open-inbox>Abrir caixa de entrada</button></div>
-        <div class="email-status-summary" id="dashboardEmailSummary"></div>
+      <div class="dash-channels">
+        <div class="panel dashboard-email-summary dash-channel email">
+          <span class="dash-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+          <div class="dashboard-email-summary-head"><strong>E-mails no plantão</strong><button class="dash-channel-link" type="button" data-open-inbox>Abrir caixa de entrada →</button></div>
+          <div class="email-status-summary" id="dashboardEmailSummary"></div>
+        </div>
+        <div class="panel dashboard-email-summary dash-channel whatsapp" id="dashboardGroupPanel">
+          <span class="dash-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 9.5c0 2.5 2.5 5 5 5l1.2-1.2-1.8-.9-.7.7c-.9-.3-2-1.4-2.3-2.3l.7-.7-.9-1.8Z"/></svg></span>
+          <div class="dashboard-email-summary-head"><strong>WhatsApp no plantão</strong><button class="dash-channel-link" type="button" data-goto-groups="">Abrir demandas →</button></div>
+          <div class="email-status-summary" id="dashboardGroupSummary"></div>
+        </div>
       </div>
 
-      <div class="panel dashboard-email-summary" id="dashboardGroupPanel">
-        <div class="dashboard-email-summary-head"><strong>WhatsApp do plantão</strong><button class="btn btn-secondary" type="button" data-goto-groups="">Abrir demandas</button></div>
-        <div class="email-status-summary" id="dashboardGroupSummary"></div>
-      </div>
-
-      <div class="summary-kpis dashboard-record-stats" id="dashboardRecordStats">
+      <div class="summary-kpis summary-pills dashboard-record-stats" id="dashboardRecordStats">
+        <article class="summary-kpi total">
+          <span class="summary-ring" id="summaryStack" aria-hidden="true"><span id="countTotalRecords">0</span></span>
+          <div class="summary-kpi-body">
+            <span class="summary-kpi-label">Registros no plantão</span>
+            <button class="summary-kpi-link" id="openFullShiftReport" type="button">Ver relatório →</button>
+          </div>
+        </article>
         <article class="summary-kpi" data-kind="yellow">
-          <div class="summary-kpi-head"><span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/> <path d="M5 2h14"/> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span><span class="summary-kpi-label">Pendências</span></div>
-          <div class="summary-kpi-value" id="countYellow">0</div>
-          <div class="summary-kpi-foot"><span class="summary-kpi-track"><i id="barYellow"></i></span><span class="summary-kpi-share" id="shareYellow">—</span></div>
+          <span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/> <path d="M5 2h14"/> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span>
+          <div class="summary-kpi-body">
+            <div class="summary-kpi-top"><div class="summary-kpi-value" id="countYellow">0</div><span class="summary-kpi-share" id="shareYellow">0%</span></div>
+            <span class="summary-kpi-label">Pendências</span>
+            <span class="summary-kpi-track"><i id="barYellow"></i></span>
+          </div>
         </article>
         <article class="summary-kpi" data-kind="transfer">
-          <div class="summary-kpi-head"><span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10H6"/> <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/> <path d="M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14"/> <path d="M8 8v4"/> <path d="M9 18h6"/> <circle cx="17" cy="18" r="2"/> <circle cx="7" cy="18" r="2"/></svg></span><span class="summary-kpi-label">Transferências externas</span></div>
-          <div class="summary-kpi-value" id="countTransfer">0</div>
-          <div class="summary-kpi-foot"><span class="summary-kpi-track"><i id="barTransfer"></i></span><span class="summary-kpi-share" id="shareTransfer">—</span></div>
+          <span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10H6"/> <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/> <path d="M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14"/> <path d="M8 8v4"/> <path d="M9 18h6"/> <circle cx="17" cy="18" r="2"/> <circle cx="7" cy="18" r="2"/></svg></span>
+          <div class="summary-kpi-body">
+            <div class="summary-kpi-top"><div class="summary-kpi-value" id="countTransfer">0</div><span class="summary-kpi-share" id="shareTransfer">0%</span></div>
+            <span class="summary-kpi-label">Transferências externas</span>
+            <span class="summary-kpi-track"><i id="barTransfer"></i></span>
+          </div>
         </article>
         <article class="summary-kpi" data-kind="blue">
-          <div class="summary-kpi-head"><span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><span class="summary-kpi-label">Avaliações / Exames</span></div>
-          <div class="summary-kpi-value" id="countBlue">0</div>
-          <div class="summary-kpi-foot"><span class="summary-kpi-track"><i id="barBlue"></i></span><span class="summary-kpi-share" id="shareBlue">—</span></div>
+          <span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span>
+          <div class="summary-kpi-body">
+            <div class="summary-kpi-top"><div class="summary-kpi-value" id="countBlue">0</div><span class="summary-kpi-share" id="shareBlue">0%</span></div>
+            <span class="summary-kpi-label">Avaliações / Exames</span>
+            <span class="summary-kpi-track"><i id="barBlue"></i></span>
+          </div>
         </article>
         <article class="summary-kpi" data-kind="green">
-          <div class="summary-kpi-head"><span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="m16 9-5.5 5.5L8 12"/></svg></span><span class="summary-kpi-label">Autorizações</span></div>
-          <div class="summary-kpi-value" id="countGreen">0</div>
-          <div class="summary-kpi-foot"><span class="summary-kpi-track"><i id="barGreen"></i></span><span class="summary-kpi-share" id="shareGreen">—</span></div>
+          <span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="m16 9-5.5 5.5L8 12"/></svg></span>
+          <div class="summary-kpi-body">
+            <div class="summary-kpi-top"><div class="summary-kpi-value" id="countGreen">0</div><span class="summary-kpi-share" id="shareGreen">0%</span></div>
+            <span class="summary-kpi-label">Autorizações</span>
+            <span class="summary-kpi-track"><i id="barGreen"></i></span>
+          </div>
         </article>
         <article class="summary-kpi" data-kind="red">
-          <div class="summary-kpi-head"><span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="m15 9-6 6"/> <path d="m9 9 6 6"/></svg></span><span class="summary-kpi-label">Negativas</span></div>
-          <div class="summary-kpi-value" id="countRed">0</div>
-          <div class="summary-kpi-foot"><span class="summary-kpi-track"><i id="barRed"></i></span><span class="summary-kpi-share" id="shareRed">—</span></div>
-        </article>
-        <article class="summary-kpi total">
-          <div class="summary-kpi-head"><span class="summary-kpi-label">Registros no plantão</span></div>
-          <div class="summary-kpi-value" id="countTotalRecords">0</div>
-          <div class="summary-kpi-foot summary-kpi-foot-total"><span class="summary-stack" id="summaryStack" aria-hidden="true"></span><button class="summary-kpi-link" id="openFullShiftReport" type="button">Ver relatório completo</button></div>
+          <span class="summary-kpi-icon"><svg class="module-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="m15 9-6 6"/> <path d="m9 9 6 6"/></svg></span>
+          <div class="summary-kpi-body">
+            <div class="summary-kpi-top"><div class="summary-kpi-value" id="countRed">0</div><span class="summary-kpi-share" id="shareRed">0%</span></div>
+            <span class="summary-kpi-label">Negativas</span>
+            <span class="summary-kpi-track"><i id="barRed"></i></span>
+          </div>
         </article>
       </div>
 
@@ -5636,7 +5656,7 @@
         ${averageHandled !== null ? `<span class="email-summary-tag average" title="Do recebimento até marcar como respondido ou ciente">${uiIcon("timer")} Tempo médio de resposta: <strong>${formatMinutesLabel(averageHandled)}</strong></span>` : ""}`;
     }
 
-    if($("dashboardEmailSummary") && summary) $("dashboardEmailSummary").innerHTML = summary.innerHTML;
+    if($("dashboardEmailSummary") && summary){ $("dashboardEmailSummary").innerHTML = summary.innerHTML; markZeroSummaryTags($("dashboardEmailSummary")); }
 
     const activeTab = $("emailActiveTab");
     const historyTab = $("emailHistoryTab");
@@ -8735,6 +8755,11 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     target.innerHTML = html;
   }
 
+  // Etiquetas zeradas do Dashboard ficam apagadas.
+  function markZeroSummaryTags(box){
+    box?.querySelectorAll(".email-summary-tag").forEach(tag => tag.classList.toggle("is-zero", tag.querySelector("strong")?.textContent.trim() === "0"));
+  }
+
   function renderCounts(){
     const records = Array.isArray(state.records) ? state.records : [];
     const counts = {
@@ -8755,16 +8780,19 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     KINDS.forEach(([key, idn]) => {
       if($(`count${idn}`)) $(`count${idn}`).textContent = counts[key];
       if($(`bar${idn}`)) $(`bar${idn}`).style.width = `${percent(counts[key])}%`;
-      if($(`share${idn}`)) $(`share${idn}`).textContent = total ? `${pctLabel(counts[key])} do plantão` : "—";
+      if($(`share${idn}`)) $(`share${idn}`).textContent = total ? pctLabel(counts[key]) : "0%";
       $(`count${idn}`)?.closest(".summary-kpi")?.classList.toggle("is-zero", !counts[key]);
     });
     if($("countTotalRecords")) $("countTotalRecords").textContent = total;
     if(typeof renderDashboardAttention === "function") setTimeout(renderDashboardAttention, 0);
     const nonZero = KINDS.filter(([key]) => counts[key]);
     const stack = $("summaryStack");
-    if(stack) stack.innerHTML = total
-      ? nonZero.map(([key]) => `<i style="flex:${counts[key]};background:var(--${key})"></i>`).join("")
-      : `<i style="flex:1;background:rgba(255,255,255,.18)"></i>`;
+    // Anel do total: cada tipo ocupa a sua fatia do plantão.
+    if(stack){
+      let acc = 0;
+      const parts = nonZero.map(([key]) => { const from = acc; acc += percent(counts[key]); return `var(--${key}) ${from}% ${acc}%`; });
+      stack.style.background = total ? `conic-gradient(${parts.join(",")})` : "rgba(255,255,255,.18)";
+    }
 
   }
 
@@ -12202,7 +12230,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       + (unreadTotal ? `<button type="button" class="email-summary-tag pending" ${attr}="pendente" title="Mensagens ainda não lidas no WhatsApp"><strong>${unreadTotal}</strong> Não lidas no WhatsApp</button>` : "")
       + (overdue ? `<button type="button" class="email-summary-tag overdue" ${attr}="pendente" title="Pendentes há mais de ${GROUP_OVERDUE_MINUTES} min"><strong>${overdue}</strong> ${uiIcon("alarm")} Sem resposta há +${GROUP_OVERDUE_MINUTES} min</button>` : "");
     $("groupDemandsFilters").innerHTML = summaryTags("data-group-status-filter") + (groupFilter.status || groupExpanded.size ? `<button type="button" class="email-summary-tag clear" data-group-clear>${groupFilter.status ? "Limpar filtro" : "Recolher tudo"}</button>` : "");
-    if($("dashboardGroupSummary")) $("dashboardGroupSummary").innerHTML = summaryTags("data-goto-groups");
+    if($("dashboardGroupSummary")){ $("dashboardGroupSummary").innerHTML = summaryTags("data-goto-groups"); markZeroSummaryTags($("dashboardGroupSummary")); }
     $("dashboardGroupPanel")?.classList.toggle("hidden", !state.shift?.startedAt || !waGroupNames().length);
     const shown = all.filter(m => (!groupFilter.status || groupStatusOf(m) === groupFilter.status) && (!groupFilter.group || key(m.group).startsWith(key(groupFilter.group)) || key(groupFilter.group).startsWith(key(m.group))));
     // Lista geral só quando um filtro de status estiver ativo; no dia a dia as mensagens ficam dentro de cada conversa.
