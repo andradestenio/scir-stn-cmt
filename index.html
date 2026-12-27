@@ -4331,7 +4331,7 @@
     </div>
 
     <div class="bed-census-dialog-actions">
-      <div class="bed-census-draft-total">Total geral (internação) <strong id="bedCensusGrandDraftTotal">0</strong><span class="census-form-pa-note" id="bedCensusPaDraftNote"></span></div>
+      <div class="bed-census-draft-total">Total (internação) <strong id="bedCensusGrandDraftTotal">0</strong><span class="census-form-pa-note" id="bedCensusPaDraftNote"></span></div>
       <div class="bed-census-dialog-buttons">
         <button class="btn btn-secondary" id="clearBedCensusForm" type="button">Limpar campos</button>
         <button class="btn btn-primary" id="saveBedCensus" type="button">Salvar censo</button>
@@ -6209,6 +6209,15 @@
       row.classList.toggle("census-row-zero", v === 0);
     });
   }
+  // Nomes curtos na janela do censo: "Masculina 2 - Coletivo" → "Masculina 2"; "Masculina 2 - PPL" → "Masculina 2 · PPL" (UTIs ficam como estão).
+  document.querySelectorAll("#bedCensusModal .bed-census-form-table tbody td:first-child").forEach(td => {
+    const node = [...td.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
+    if(!node) return;
+    let text = node.textContent.trim();
+    if(/^UTI Clínica\/Geral/.test(text)) text = "UTI Clínica/Geral";
+    else if(!/^UTI\b/.test(text)) text = text.replace(/ - Coletivo$/, "").replace(/ - /g, " · ");
+    node.textContent = text;
+  });
   // Botões − e + ao lado de cada quantidade de leitos.
   document.querySelectorAll("#bedCensusModal .bed-census-form-table input[type=number]").forEach(input => {
     const wrap = document.createElement("span");

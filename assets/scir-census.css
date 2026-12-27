@@ -340,37 +340,39 @@
 @media (max-width:1100px){.census4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.census4{grid-template-columns:1fr}}
 
-/* Modal do censo (v4): Infectologia à esquerda, Clínica Médica e PA empilhados à direita */
-#bedCensusModal .bed-census-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"inf cm" "inf pa";align-items:start;gap:14px}
-#bedCensusModal .census-form-infecto{grid-area:inf;--c:#14a38b}
-#bedCensusModal .census-form-clinica{grid-area:cm;--c:#3b6fd8}
-#bedCensusModal .census-form-pa{grid-area:pa;--c:#ea580c}
-#bedCensusModal .bed-census-form-section{border:1px solid #dfe6ef;border-top:4px solid var(--c);border-radius:12px;box-shadow:none;overflow:hidden}
-#bedCensusModal .bed-census-form-section h4{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#fff;color:#0f2747;font-size:14.5px;font-weight:800;border-bottom:1px solid #eef2f7}
-#bedCensusModal .bed-census-form-section h4>span:first-child{display:inline-flex;align-items:center;gap:8px}
-#bedCensusModal .bed-census-form-section h4 small{color:#94a3b8;font-size:11px;font-weight:600}
-#bedCensusModal .census-form-badge{padding:3px 10px;border-radius:999px;background:#f1f4f8;color:#64748b;font-size:12px;font-weight:800}
-#bedCensusModal .census-form-badge.has{background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
-#bedCensusModal .bed-census-form-table{min-width:0}
-#bedCensusModal .bed-census-form-table thead th{padding:7px 10px;background:#fafbfd;color:#94a3b8;font-size:10px}
-#bedCensusModal .bed-census-form-table th:first-child{width:40%}
-#bedCensusModal .bed-census-form-table th:nth-child(2){width:24%}
-#bedCensusModal .bed-census-form-table th:nth-child(3){width:36%}
-#bedCensusModal .bed-census-form-table td{padding:6px 10px;font-size:12.5px;background:#fff!important;color:#1e293b!important;transition:background .15s}
-#bedCensusModal .bed-census-form-table tr.census-row-free td{background:color-mix(in srgb,var(--c) 7%,#fff)!important}
-#bedCensusModal .bed-census-form-table tr.census-row-free td:first-child{font-weight:700;box-shadow:inset 3px 0 0 var(--c)}
-#bedCensusModal .bed-census-form-table tr.census-row-zero td:first-child{color:#94a3b8!important}
-#bedCensusModal .bed-census-form-table tfoot{display:none}
-#bedCensusModal .census-stepper{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:9px;background:#fff;overflow:hidden}
-#bedCensusModal .census-stepper input{width:44px!important;min-width:0!important;height:32px;border:0!important;border-radius:0;box-shadow:none!important;padding:0;font-size:15px;-moz-appearance:textfield}
+/* Modal do censo (v5): lista limpa em 3 colunas */
+#bedCensusModal .bed-census-form-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:16px 24px 0;padding:0;border:1px solid #e5eaf1;border-radius:12px;overflow:hidden;align-items:stretch}
+#bedCensusModal .census-form-infecto{--c:#14a38b}
+#bedCensusModal .census-form-clinica{--c:#3b6fd8}
+#bedCensusModal .census-form-pa{--c:#ea580c}
+#bedCensusModal .bed-census-form-section{padding:12px 16px 6px;border:0;border-left:1px solid #eef2f7;border-radius:0;box-shadow:none;overflow:visible;background:#fff}
+#bedCensusModal .bed-census-form-section:first-child{border-left:0}
+#bedCensusModal .bed-census-form-section h4{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 2px;padding:0 0 10px;background:none;border-bottom:2px solid var(--c);color:#0f2747;font-size:14px;font-weight:700}
+#bedCensusModal .bed-census-form-section h4>span:first-child{display:inline-flex;align-items:center;gap:7px}
+#bedCensusModal .bed-census-form-section h4 small{color:#94a3b8;font-size:11px;font-weight:500}
+#bedCensusModal .census-form-badge{padding:0;background:none!important;color:var(--c)!important;font-size:12px;font-weight:700;white-space:nowrap}
+#bedCensusModal .bed-census-form-scroll{overflow:visible}
+#bedCensusModal .bed-census-form-table,#bedCensusModal .bed-census-form-table tbody{display:block;width:100%;min-width:0}
+#bedCensusModal .bed-census-form-table thead,#bedCensusModal .bed-census-form-table tfoot{display:none}
+#bedCensusModal .bed-census-form-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 8px;padding:8px 0;border-bottom:1px solid #f1f4f8}
+#bedCensusModal .bed-census-form-table tbody tr:last-child{border-bottom:0}
+#bedCensusModal .bed-census-form-table td{display:block;width:auto!important;padding:0;border:0;background:none!important;box-shadow:none!important;text-align:left}
+#bedCensusModal .bed-census-form-table td:first-child{color:#94a3b8!important;font-size:13px;font-weight:400;white-space:normal}
+#bedCensusModal .bed-census-form-table td:first-child .bed-sector-icon{display:none}
+#bedCensusModal .bed-census-form-table tr.census-row-free td:first-child{color:#0f2747!important;font-weight:600}
+#bedCensusModal .bed-census-form-table td:nth-child(3){grid-column:1/-1;display:none}
+#bedCensusModal .bed-census-form-table tr.census-row-free td:nth-child(3){display:block}
+#bedCensusModal .bed-census-form-table .bed-list-input{width:100%;height:32px;font-size:12.5px;background:#fff}
+#bedCensusModal .census-stepper{display:inline-flex;align-items:center;height:32px;border:1px solid #d5dde8;border-radius:8px;background:#fff;overflow:hidden}
+#bedCensusModal .census-stepper input{width:36px!important;min-width:0!important;height:30px;padding:0;border:0!important;border-radius:0;box-shadow:none!important;background:transparent;color:#0f2747;font-size:15px;font-weight:700;text-align:center;-moz-appearance:textfield}
 #bedCensusModal .census-stepper input::-webkit-outer-spin-button,#bedCensusModal .census-stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #bedCensusModal .census-stepper:focus-within{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
-#bedCensusModal .census-step{width:28px;height:32px;border:0;background:#f5f7fa;color:#475569;font-size:16px;font-weight:700;cursor:pointer}
-#bedCensusModal .census-step:hover{background:#e8edf3;color:#0f2747}
-#bedCensusModal tr.census-row-free .census-stepper{border-color:color-mix(in srgb,var(--c) 55%,#fff)}
+#bedCensusModal .census-step{width:28px;height:30px;border:0;background:transparent;color:#64748b;font-size:16px;font-weight:700;cursor:pointer}
+#bedCensusModal .census-step:hover{background:#f1f4f8;color:#0f2747}
+#bedCensusModal tr.census-row-free .census-stepper{border-color:var(--c)}
 #bedCensusModal tr.census-row-free .census-stepper input{color:var(--c)}
-#bedCensusModal .bed-census-form-table .bed-list-input{height:32px}
-#bedCensusModal tr.census-row-zero .bed-list-input{background:#f8fafc}
-#bedCensusModal .bed-census-draft-total{display:flex;align-items:center;gap:10px}
-#bedCensusModal .census-form-pa-note{color:#64748b;font-size:12.5px}
-@media(max-width:860px){#bedCensusModal .bed-census-form-grid{grid-template-columns:1fr;grid-template-areas:"inf" "cm" "pa"}}
+#bedCensusModal .bed-census-draft-total{display:flex;align-items:baseline;gap:10px;color:#475569;font-size:13px;font-weight:500}
+#bedCensusModal .bed-census-draft-total strong{display:inline;min-width:0;height:auto;padding:0;background:none;color:#0f2747;font-size:22px}
+#bedCensusModal .bed-census-draft-total .hospub-total-number{min-width:0;min-height:0;padding:0;border:0;background:none;color:#0f2747;font-size:22px;font-weight:800}
+#bedCensusModal .census-form-pa-note{color:#94a3b8;font-size:13px}
+@media(max-width:860px){#bedCensusModal .bed-census-form-grid{grid-template-columns:1fr}#bedCensusModal .bed-census-form-section{border-left:0;border-top:1px solid #eef2f7}#bedCensusModal .bed-census-form-section:first-child{border-top:0}}
