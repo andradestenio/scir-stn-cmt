@@ -73,3 +73,16 @@ test("WhatsApp Web ([hora, data]), emojis, rótulo sozinho na linha, numeração
   r = parse(`Solicito vaga de UTI para o paciente JOÃO PEDRO OLIVEIRA DA COSTA, 39 anos, internado no HBAP.`);
   assert.equal(r.patient, "JOÃO PEDRO OLIVEIRA DA COSTA"); assert.equal(r.age, "39");
 });
+
+test("Redesign: menu agrupado, cabeçalho com saudação, linha do plantão e anotações", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  for(const g of ["Plantão","Relatórios","Escalas","Ferramentas"]) assert.match(html, new RegExp(`<span class="nav-group" aria-hidden="true">${g}</span>`));
+  assert.match(html, /class="brand-v2"><img src="favicon\.svg"/);
+  assert.match(html, /id="globalSearch"/);
+  assert.match(html, /data-goto-view="sbar"/);
+  assert.match(html, /id="dashboardTimeline"/);
+  assert.match(html, /id="dashboardSticky"/);
+  assert.match(html, /function renderDashboardTimeline\(\)/);
+  assert.match(html, /state\.stickyNotes/);
+  assert.match(html, /href="\/assets\/scir-redesign\.css"/);
+});

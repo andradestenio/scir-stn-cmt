@@ -50,7 +50,7 @@ TB nenhum`);
 
 test("dashboard do censo: gráfico por perfil e colar mensagem", () => {
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html,/id="openBedCensusPaste"/);
+  assert.doesNotMatch(html,/id="openBedCensusPaste"/);
   assert.match(html,/id="censusPasteText"/);
   assert.match(html,/class="census4-card infecto"/);
   assert.match(html,/const CENSUS_PROFILE_GROUPS = \[/);

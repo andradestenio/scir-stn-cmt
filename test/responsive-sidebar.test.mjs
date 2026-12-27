@@ -10,8 +10,8 @@ test("conteúdo central pode encolher sem ser cortado pela barra lateral",() => 
   assert.match(html,/\.view,\.panel\{min-width:0;max-width:100%\}/);
 });
 
-test("menu lateral possui controle de três barras e modo recolhido persistente",() => {
-  assert.match(html,/id="sidebarToggleButton"[\s\S]*?sidebar-toggle-icon[\s\S]*?<span><\/span><span><\/span><span><\/span>/);
+test("menu lateral possui botão de ocultar/exibir e modo recolhido persistente",() => {
+  assert.match(html,/id="sidebarToggleButton"[\s\S]*?class="sidebar-toggle-svg"/);
   assert.match(html,/body\.sidebar-collapsed \.app\{grid-template-columns:76px minmax\(0,1fr\)\}/);
   assert.match(html,/const SIDEBAR_COLLAPSED_STORAGE_KEY = "scirSidebarCollapsedV1"/);
   assert.match(html,/localStorage\.setItem\(SIDEBAR_COLLAPSED_STORAGE_KEY/);

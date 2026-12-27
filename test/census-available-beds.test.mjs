@@ -17,7 +17,7 @@ test("censo manual segue o padrão operacional do Hospub",() => {
   assert.match(html,/availableBeds:emptyBedCensusAvailableBeds\(\)/);
   assert.match(html,/id="saveBedCensus" type="button">Salvar censo/);
   assert.match(html,/id="bedCensusModal"/);
-  assert.match(html,/id="openBedCensusModal"[^>]*>Preencher ou atualizar censo/);
+  assert.match(html,/id="openBedCensusModal"[^>]*>Atualizar censo/);
   assert.match(html,/id="bedCensusObservationsResult"/);
 });
 

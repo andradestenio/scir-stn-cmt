@@ -2594,18 +2594,15 @@
   <button class="menu-backdrop" id="menuBackdrop" type="button" aria-label="Fechar menu"></button>
 <div class="app">
   <aside id="mainSidebar">
-    <div class="sidebar-control-row">
+    <div class="sidebar-head">
+      <div class="brand-v2"><img src="favicon.svg" alt="" width="40" height="40"><div><strong>SCIR</strong><small>NIR CEMETRON</small></div></div>
       <button class="sidebar-toggle-button" id="sidebarToggleButton" type="button" aria-label="Ocultar menu lateral" aria-controls="mainSidebar" aria-expanded="true" title="Ocultar menu lateral">
-        <span class="sidebar-toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        <svg class="sidebar-toggle-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
         <span class="sidebar-toggle-label" id="sidebarToggleLabel">Ocultar menu</span>
       </button>
     </div>
-    <div class="brand">
-      <div class="brand-logo-box"><img src="assets/logo-cemetron.png" alt="CEMETRON — Centro de Medicina Tropical de Rondônia"></div>
-      <h1>NIR CEMETRON</h1>
-      <p>Controle Interno de Regulações<br>Versão integrada em nuvem</p>
-    </div>
     <nav>
+      <span class="nav-group" aria-hidden="true">Plantão</span>
       <button class="active" data-view="dashboard">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/> <rect width="7" height="5" x="14" y="3" rx="1"/> <rect width="7" height="9" x="14" y="12" rx="1"/> <rect width="7" height="5" x="3" y="16" rx="1"/></svg>
@@ -2622,10 +2619,15 @@
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg>
       </span><span class="nav-label">Demandas WhatsApp</span><span class="nav-badge" id="navGroupBadge" hidden>0</span></button>
+      <span class="nav-group" aria-hidden="true">Relatórios</span>
       <button data-view="relatorioPlantao">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M10 9H8"/> <path d="M16 13H8"/> <path d="M16 17H8"/></svg>
       </span><span class="nav-label">Relatório do plantão</span></button>
+      <button data-view="sbar">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg>
+      </span><span class="nav-label">Relatório SBAR</span></button>
       <button data-view="historicoPlantoes">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/> <path d="M3 3v5h5"/> <path d="M12 7v5l4 2"/></svg>
@@ -2634,6 +2636,7 @@
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/></svg>
       </span><span class="nav-label">Estatísticas</span></button>
+      <span class="nav-group" aria-hidden="true">Escalas</span>
       <button data-view="calendarioPlantoes">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/> <path d="M8 13h.01"/> <path d="M12 13h.01"/> <path d="M16 13h.01"/> <path d="M8 17h.01"/> <path d="M12 17h.01"/> <path d="M16 17h.01"/></svg>
@@ -2642,20 +2645,15 @@
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v3"/> <path d="M21 10.69V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.25"/> <path d="m22 21-1.875-1.875"/> <path d="M3 9h18"/> <path d="M8 2v3"/> <circle cx="18" cy="17" r="3"/></svg>
       </span><span class="nav-label">Consultar escalas</span></button>
+      <span class="nav-group" aria-hidden="true">Ferramentas</span>
       <button data-view="assinatura">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"/> <path d="M3 21h18"/></svg>
       </span><span class="nav-label">Assinatura VIDaaS</span></button>
-      <button data-view="sbar">
-      <span class="nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg>
-      </span><span class="nav-label">Relatório SBAR</span></button>
-
       <button data-view="ocupacaoHospub">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/> <path d="M12 4v6"/> <path d="M2 18h20"/></svg>
       </span><span class="nav-label">Ocupação Hospub</span></button>
-
       <button data-view="mensagensPadrao">
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/> <path d="M7 11h10"/> <path d="M7 15h6"/> <path d="M7 7h8"/></svg>
@@ -2690,10 +2688,15 @@
     <div class="topbar">
       <div class="topbar-title">
         <p class="topbar-trail">NIR CEMETRON <span aria-hidden="true">/</span> <span id="topbarViewName">Dashboard</span></p>
-        <h2>Controle Interno de Regulações</h2>
-        <p class="topbar-subtitle">Registro, acompanhamento e passagem de plantão.</p>
+        <h2 id="topbarHeading">Controle Interno de Regulações</h2>
+        <p class="topbar-subtitle" id="topbarSubtitle">Registro, acompanhamento e passagem de plantão.</p>
       </div>
       <div class="topbar-actions">
+        <div class="topbar-search" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="globalSearch" type="search" placeholder="Buscar paciente, registro…" aria-label="Buscar paciente ou registro" autocomplete="off">
+          <div class="global-search-results hidden" id="globalSearchResults" role="listbox"></div>
+        </div>
         <button class="email-notification-button" type="button" data-email-notifications-toggle aria-label="Abrir notificações de e-mail" aria-controls="emailNotificationPopover" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           <span class="email-notification-badge hidden" id="emailNotificationBadge">0</span>
@@ -2706,6 +2709,8 @@
             <button class="shift-chip-action" id="copyShiftGroupMessage" type="button" title="Copiar mensagem para o grupo do WhatsApp" aria-label="Copiar mensagem para o grupo do WhatsApp"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
           </div>
         </div>
+        <button class="btn btn-secondary topbar-action-btn" type="button" data-goto-view="sbar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Relatório SBAR</button>
+        <button class="btn btn-primary topbar-action-btn" type="button" data-goto-view="registros"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Novo registro</button>
         <div class="shift-popover hidden" id="shiftPopover" role="dialog" aria-label="Plantão">
           <div class="shift-popover-header">
             <h3 id="shiftPopoverTitle">Plantão</h3>
@@ -2793,19 +2798,6 @@
 
       <div class="dashboard-attention" id="dashboardAttention"></div>
 
-      <div class="dash-channels">
-        <div class="panel dashboard-email-summary dash-channel email">
-          <span class="dash-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-          <div class="dashboard-email-summary-head"><strong>E-mails no plantão</strong><button class="dash-channel-link" type="button" data-open-inbox>Abrir caixa de entrada →</button></div>
-          <div class="email-status-summary" id="dashboardEmailSummary"></div>
-        </div>
-        <div class="panel dashboard-email-summary dash-channel whatsapp" id="dashboardGroupPanel">
-          <span class="dash-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 9.5c0 2.5 2.5 5 5 5l1.2-1.2-1.8-.9-.7.7c-.9-.3-2-1.4-2.3-2.3l.7-.7-.9-1.8Z"/></svg></span>
-          <div class="dashboard-email-summary-head"><strong>WhatsApp no plantão</strong><button class="dash-channel-link" type="button" data-goto-groups="">Abrir demandas →</button></div>
-          <div class="email-status-summary" id="dashboardGroupSummary"></div>
-        </div>
-      </div>
-
       <div class="summary-kpis summary-pills dashboard-record-stats" id="dashboardRecordStats">
         <article class="summary-kpi total">
           <span class="summary-ring" id="summaryStack" aria-hidden="true"><span id="countTotalRecords">0</span></span>
@@ -2856,15 +2848,33 @@
         </article>
       </div>
 
+      <div class="dash-channels">
+        <div class="panel dashboard-email-summary dash-channel email">
+          <span class="dash-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+          <div class="dashboard-email-summary-head"><strong>E-mails no plantão</strong><button class="dash-channel-link" type="button" data-open-inbox>Abrir caixa de entrada →</button></div>
+          <div class="email-status-summary" id="dashboardEmailSummary"></div>
+        </div>
+        <div class="panel dashboard-email-summary dash-channel whatsapp" id="dashboardGroupPanel">
+          <span class="dash-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 9.5c0 2.5 2.5 5 5 5l1.2-1.2-1.8-.9-.7.7c-.9-.3-2-1.4-2.3-2.3l.7-.7-.9-1.8Z"/></svg></span>
+          <div class="dashboard-email-summary-head"><strong>WhatsApp no plantão</strong><button class="dash-channel-link" type="button" data-goto-groups="">Abrir demandas →</button></div>
+          <div class="email-status-summary" id="dashboardGroupSummary"></div>
+        </div>
+      </div>
+
+      <div class="dash-row">
+        <div class="panel dash-timeline" id="dashboardTimeline"></div>
+        <div class="panel dashboard-onduty hidden" id="dashboardOnDuty"></div>
+        <div class="dash-notes" id="dashboardSticky"></div>
+      </div>
+
       <div class="panel bed-census-panel">
         <div class="bed-census-header census-v2-header">
           <div>
-            <h3>Censo de leitos</h3>
+            <h3><svg class="ui-icon census-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/></svg>Censo de leitos</h3>
             <p class="census-v2-meta" id="bedCensusMetaLine"><span class="bed-census-meta census-v2-meta-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="M12 6v6l4 2"/></svg><span id="bedCensusLastUpdate">Nenhum censo registrado.</span><span id="bedCensusPerformedBy"></span></span></p>
           </div>
           <div class="census-v2-actions">
-            <button class="btn btn-secondary" id="openBedCensusPaste" type="button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 0 1 2 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg> Colar mensagem</button>
-            <button class="btn btn-primary" id="openBedCensusModal" type="button">Preencher ou atualizar censo</button>
+            <button class="btn btn-primary" id="openBedCensusModal" type="button">Atualizar censo</button>
           </div>
         </div>
 
@@ -2889,8 +2899,6 @@
           <div id="bedCensusObservationsResult" class="bed-census-observations-result">Nenhuma observação registrada.</div>
         </div>
       </div>
-
-      <div class="panel dashboard-onduty hidden" id="dashboardOnDuty"></div>
 
       <div class="panel data-security-panel data-security-v2">
         <div class="ds-info">
@@ -4412,6 +4420,7 @@
 <link rel="stylesheet" href="/assets/scir-header.css">
 <link rel="stylesheet" href="/assets/scir-census.css">
 <link rel="stylesheet" href="/assets/scir-summary.css">
+<link rel="stylesheet" href="/assets/scir-redesign.css">
 <script src="/assets/vendor/scir-mail-vendor.js" defer></script>
 <script src="/assets/email-reader.js" defer></script>
 <script src="/assets/email-inbox.js" defer></script>
@@ -10557,6 +10566,165 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!document.hidden && statisticsViewVisible()) refreshStatisticsFromCloud();
   });
 
+
+  // ===== Redesign: cabeçalho, busca, linha do plantão e anotações =====
+  function currentViewId(){ return document.querySelector("nav button.active[data-view]")?.dataset.view || "dashboard"; }
+  function userFirstName(){
+    let raw = (typeof userProfile === "function" && userProfile().name) || (state.shift && typeof regulatorInfoFor === "function" ? regulatorInfoFor({shift:state.shift}).name : "") || "";
+    raw = String(raw).replace(/^(Dra?\.?|Dr\.?)\s+/i, "").trim();
+    const first = raw.split(/\s+/)[0] || "";
+    if(!first) return "";
+    return first === first.toUpperCase() ? first.charAt(0) + first.slice(1).toLowerCase() : first;
+  }
+  function greetingWord(){ const h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; }
+  function updateTopbarHeading(){
+    const heading = $("topbarHeading"), sub = $("topbarSubtitle");
+    if(!heading) return;
+    const view = currentViewId();
+    document.body.classList.toggle("view-dashboard", view === "dashboard");
+    if(view === "dashboard"){
+      const name = userFirstName();
+      heading.textContent = name ? `${greetingWord()}, ${name}` : greetingWord();
+      const from = String(state.sbar?.receivedFrom || "").trim();
+      const open = typeof sbarOpenItems === "function" ? sbarOpenItems(state).length : 0;
+      const parts = [];
+      if(state.shift?.startedAt && !isShiftClosed()) parts.push(from ? `Plantão recebido de ${from}` : "Plantão em andamento");
+      if(open) parts.push(`${open} ${open === 1 ? "caso em aberto" : "casos em aberto"}`);
+      sub.textContent = parts.join(" · ") || "Registro, acompanhamento e passagem de plantão.";
+    }else{
+      heading.textContent = document.querySelector("nav button.active .nav-label")?.textContent.trim() || "Controle Interno de Regulações";
+      sub.textContent = "NIR CEMETRON · Controle Interno de Regulações";
+    }
+  }
+  document.addEventListener("click", event => {
+    const go = event.target.closest("[data-goto-view]");
+    if(go){ document.querySelector(`nav button[data-view="${go.dataset.gotoView}"]`)?.click(); return; }
+    if(event.target.closest("nav button[data-view]")) setTimeout(updateTopbarHeading, 0);
+  });
+  setInterval(() => { if(!document.hidden) updateTopbarHeading(); }, 60000);
+
+  // Busca de paciente: plantão atual e histórico.
+  function globalSearchResults(term){
+    const q = term.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const hits = [];
+    (state.records || []).forEach(record => { if(norm(record.patient).includes(q) || norm(record.hd).includes(q) || norm(record.origin).includes(q)) hits.push({record, current:true, when:record.requestTime || ""}); });
+    (state.history || []).slice().reverse().forEach(entry => (entry.records || []).forEach(record => {
+      if(hits.length < 40 && (norm(record.patient).includes(q) || norm(record.hd).includes(q))) hits.push({record, current:false, when:`${entry.shift?.date ? entry.shift.date.split("-").reverse().join("/") : ""} ${record.requestTime || ""}`.trim()});
+    }));
+    return hits.slice(0, 8);
+  }
+  (function setupGlobalSearch(){
+    const input = $("globalSearch"), box = $("globalSearchResults");
+    if(!input || !box) return;
+    let current = [];
+    const close = () => box.classList.add("hidden");
+    input.addEventListener("input", () => {
+      const term = input.value.trim();
+      if(term.length < 2){ close(); return; }
+      current = globalSearchResults(term);
+      box.innerHTML = current.length ? current.map((hit, i) => `<button type="button" class="gs-item" data-gs="${i}">${moduleIconHtml(hit.record.module, 22)}<span class="gs-text"><b>${escapeHtml(hit.record.patient || "Paciente não informado")}</b><small>${({yellow:"Pendência",transfer:"Transferência externa",blue:"Avaliação / Exame",green:"Autorização",red:"Negativa"})[hit.record.module] || "Registro"}${hit.record.hd ? ` · ${escapeHtml(hit.record.hd)}` : ""}</small></span><span class="gs-when">${hit.current ? "Plantão atual" : escapeHtml(hit.when)}</span></button>`).join("") : `<div class="gs-empty">Nada encontrado para “${escapeHtml(term)}”.</div>`;
+      box.classList.remove("hidden");
+    });
+    input.addEventListener("keydown", event => { if(event.key === "Escape"){ input.value = ""; close(); input.blur(); } if(event.key === "Enter"){ box.querySelector(".gs-item")?.click(); } });
+    box.addEventListener("click", event => {
+      const item = event.target.closest("[data-gs]"); if(!item) return;
+      const hit = current[Number(item.dataset.gs)]; close(); input.value = "";
+      if(hit.current && !isShiftClosed() && typeof editRecord === "function"){ document.querySelector('nav button[data-view="registros"]')?.click(); editRecord(hit.record.id); }
+      else document.querySelector(`nav button[data-view="${hit.current ? "relatorioPlantao" : "historicoPlantoes"}"]`)?.click();
+    });
+    document.addEventListener("click", event => { if(!event.target.closest(".topbar-search")) close(); });
+  })();
+
+  // Linha do plantão: tudo o que aconteceu, do mais recente ao início do plantão.
+  let timelineFilter = "all";
+  const TIMELINE_FILTERS = [["all","Tudo"],["yellow","Pendências"],["green","Autorizações"],["red","Negativas"],["blue","Avaliações"],["transfer","Transferências"]];
+  function timelineTag(record){
+    if(record.module === "red") return {text:denialReasonKeys(record).map(k => ({sem_leito:"Sem leito", fora_carta:"Fora da carta", especialidade:"Especialidade", elucidacao:"Elucidação diagnóstica", sem_criterio:"Sem critérios", outra_unidade:"Unidade de referência"}[k])).filter(Boolean).join(" · ") || "Negado"};
+    if(record.module === "green") return {text:recordDestinationText(record) || "Autorizado"};
+    if(record.module === "yellow") return {text:"Monitorar"};
+    if(record.module === "blue") return {text:BLUE_OUTCOMES[blueOutcomeOf(record)] || (isExamRecord(record) ? "Exame" : "Avaliação")};
+    if(record.module === "transfer") return {text:record.externalTransferStatus === "autorizada" ? "Autorizada" : "Aguardando resposta"};
+    return {text:""};
+  }
+  function renderDashboardTimeline(){
+    const box = $("dashboardTimeline");
+    if(!box) return;
+    const records = Array.isArray(state.records) ? state.records : [];
+    const refMs = Date.now();
+    const items = records.map(record => ({record, at:(typeof sbarRequestTimestamp === "function" ? sbarRequestTimestamp(record, state, refMs) : null)}))
+      .sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+    const present = new Set(records.map(r => r.module));
+    const filters = TIMELINE_FILTERS.filter(([key]) => key === "all" || ["yellow","green","red"].includes(key) || present.has(key));
+    if(!filters.some(([k]) => k === timelineFilter)) timelineFilter = "all";
+    const shown = items.filter(item => timelineFilter === "all" || item.record.module === timelineFilter);
+    const label = {yellow:"Pendência", transfer:"Transferência externa", blue:"Avaliação / Exame", green:"Autorização", red:"Negativa"};
+    const rows = shown.slice(0, 12).map(({record}) => {
+      const tag = timelineTag(record);
+      const detail = [requestSourceLabel(record.requestSource) !== "N/A" ? requestSourceLabel(record.requestSource) : "", record.origin, record.hd].map(v => String(v || "").trim()).filter(Boolean).join(" · ");
+      return `<button type="button" class="tl-item ${record.module}" data-tl-record="${escapeHtml(record.id)}"><span class="tl-dot"></span><span class="tl-body"><span class="tl-head"><b>${escapeHtml(record.patient || "Paciente não informado")}</b><span class="tl-kind">${label[record.module] || "Registro"}</span><time>${escapeHtml(record.requestTime || "")}</time></span>${detail ? `<span class="tl-detail">${escapeHtml(detail)}</span>` : ""}${tag.text ? `<span class="tl-tag">${escapeHtml(tag.text)}</span>` : ""}</span></button>`;
+    }).join("");
+    const started = state.shift?.startedAt ? new Date(state.shift.startedAt) : null;
+    const from = String(state.sbar?.receivedFrom || "").trim();
+    const start = started && timelineFilter === "all" ? `<div class="tl-item start"><span class="tl-dot"></span><span class="tl-body"><span class="tl-head"><b>Plantão iniciado</b><time>${String(started.getHours()).padStart(2,"0")}:${String(started.getMinutes()).padStart(2,"0")}</time></span>${from ? `<span class="tl-detail">Recebido de ${escapeHtml(from)}</span>` : ""}</span></div>` : "";
+    const more = shown.length > 12 ? `<button type="button" class="tl-more" data-goto-view="relatorioPlantao">Ver todos os ${shown.length} registros</button>` : "";
+    box.innerHTML = `<div class="dash-card-head"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><strong>Linha do plantão</strong><span class="tl-filters">${filters.map(([key, text]) => `<button type="button" data-tl-filter="${key}" class="${timelineFilter === key ? "on" : ""}">${text}</button>`).join("")}</span></div>
+      <div class="tl-list">${rows || start ? rows + start : `<p class="tl-empty">${state.shift?.startedAt ? "Nenhum registro neste plantão ainda." : "Inicie o plantão para acompanhar a linha do tempo."}</p>`}${!rows && start ? "" : ""}</div>${more}`;
+  }
+  document.addEventListener("click", event => {
+    const f = event.target.closest("[data-tl-filter]");
+    if(f){ timelineFilter = f.dataset.tlFilter; renderDashboardTimeline(); return; }
+    const item = event.target.closest("[data-tl-record]");
+    if(item){
+      if(!isShiftClosed() && typeof editRecord === "function"){ document.querySelector('nav button[data-view="registros"]')?.click(); editRecord(item.dataset.tlRecord); }
+      else document.querySelector('nav button[data-view="relatorioPlantao"]')?.click();
+    }
+  });
+
+  // Anotações (sticker): ficam com os dados do usuário e não somem ao trocar de plantão.
+  function renderDashboardNotes(){
+    const box = $("dashboardSticky");
+    if(!box) return;
+    // Primeira vez: o texto do bloco de notas antigo vira anotações.
+    if(!Array.isArray(state.stickyNotes)){
+      const old = String(state.dashboardNotes || "").split(/\n+/).map(t => t.trim()).filter(Boolean);
+      state.stickyNotes = old.map((text, i) => ({id:`old-${i}-${Date.now()}`, text, done:false, createdAt:new Date().toISOString()}));
+    }
+    const notes = state.stickyNotes;
+    box.innerHTML = `<span class="note-tape" aria-hidden="true"></span><div class="note-head"><strong>Anotações</strong><button type="button" class="note-add" data-note-add>+ Nova</button></div>
+      <div class="note-list">${notes.map(note => `<div class="note-item${note.done ? " done" : ""}" data-note="${escapeHtml(note.id)}"><button type="button" class="note-check" data-note-toggle aria-label="${note.done ? "Desmarcar" : "Marcar como feita"}">${note.done ? "✓" : ""}</button><span class="note-text" contenteditable="true" spellcheck="true" data-note-text>${escapeHtml(note.text)}</span><button type="button" class="note-del" data-note-del aria-label="Apagar anotação" title="Apagar">×</button></div>`).join("") || `<p class="note-empty">Escreva aqui lembretes do plantão.</p>`}</div>
+      <div class="note-foot">Só você vê · salva automaticamente</div>`;
+  }
+  function saveNotes(){ saveState(); }
+  document.addEventListener("click", event => {
+    if(event.target.closest("[data-note-add]")){
+      state.stickyNotes = Array.isArray(state.stickyNotes) ? state.stickyNotes : [];
+      const id = crypto.randomUUID ? crypto.randomUUID() : `note-${Date.now()}`;
+      state.stickyNotes.push({id, text:"", done:false, createdAt:new Date().toISOString()});
+      renderDashboardNotes();
+      const el = document.querySelector(`[data-note="${id}"] [data-note-text]`); el?.focus();
+      return;
+    }
+    const item = event.target.closest("[data-note]");
+    if(!item) return;
+    const note = (state.stickyNotes || []).find(n => n.id === item.dataset.note);
+    if(!note) return;
+    if(event.target.closest("[data-note-toggle]")){ note.done = !note.done; saveNotes(); renderDashboardNotes(); }
+    if(event.target.closest("[data-note-del]")){ state.stickyNotes = state.stickyNotes.filter(n => n.id !== note.id); saveNotes(); renderDashboardNotes(); }
+  });
+  document.addEventListener("focusout", event => {
+    const text = event.target.closest?.("[data-note-text]"); if(!text) return;
+    const item = text.closest("[data-note]");
+    const note = (state.stickyNotes || []).find(n => n.id === item?.dataset.note); if(!note) return;
+    const value = text.innerText.trim();
+    if(!value){ state.stickyNotes = state.stickyNotes.filter(n => n.id !== note.id); saveNotes(); renderDashboardNotes(); return; }
+    if(value !== note.text){ note.text = value; saveNotes(); }
+  });
+  document.addEventListener("keydown", event => {
+    const text = event.target.closest?.("[data-note-text]");
+    if(text && event.key === "Enter" && !event.shiftKey){ event.preventDefault(); text.blur(); }
+  });
+
   function renderAll(){
     renderShift();
     renderCounts();
@@ -10578,6 +10746,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     applyScaleSuggestions();
     renderDashboardHandoff();
     renderDataSafety();
+    renderDashboardTimeline();
+    renderDashboardNotes();
+    updateTopbarHeading();
 
     initAllRichEditors();
     const statusEditor = $("statusEditor");
