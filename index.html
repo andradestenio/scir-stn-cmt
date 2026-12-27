@@ -11679,7 +11679,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const split = /\s+(?:—|>|-)\s+/.exec(body);
     const title = split ? body.slice(0, split.index) : body;
     const detail = split ? body.slice(split.index + split[0].length) : "";
-    return `<div class="sbar-handoff-row${status ? ` is-${status}` : ""}"><span class="sbar-handoff-dot"></span><span class="sbar-handoff-main"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}${note ? `<small class="sbar-handoff-note"><b>${status === "solucionada" ? "Solucionado" : "Conduta"}:</b> ${escapeHtml(note)}</small>` : ""}</span><span class="sbar-handoff-side">${since ? `<span class="sbar-handoff-since">desde ${escapeHtml(since[1])}</span>` : ""}${status ? `<span class="sbar-handoff-tag ${status}">${INHERITED_STATUS[status]}</span>` : ""}</span></div>`;
+    return `<div class="sbar-handoff-row${status ? ` is-${status}` : ""}"><span class="sbar-handoff-dot"></span><span class="sbar-handoff-main"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}${note ? `<small class="sbar-handoff-note"><b>${status === "solucionada" ? "Solucionado:" : "[+]"}</b> ${escapeHtml(note)}</small>` : ""}</span><span class="sbar-handoff-side">${since ? `<span class="sbar-handoff-since">desde ${escapeHtml(since[1])}</span>` : ""}${status ? `<span class="sbar-handoff-tag ${status}">${INHERITED_STATUS[status]}</span>` : ""}</span></div>`;
   }
 
   // Resumo das pendências recebidas, alinhado no canto direito (o status de cada uma fica na tag da linha).
@@ -12591,8 +12591,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         const text = rowText(r, colX, 500);
         const tag = rowText(r, 500).toLowerCase();
         if(!text) return;
-        const note = /^(Solucionado|Conduta):\s*(.*)$/i.exec(text);
-        if(note && lines.length){ notes[lines[lines.length - 1]] = note[2]; return; }
+        const note = /^(?:(?:Solucionado|Conduta):|\[\+\])\s*(.*)$/i.exec(text);
+        if(note && lines.length){ notes[lines[lines.length - 1]] = note[1]; return; }
         lines.push(text);
         if(STATUS[tag]) status[text] = STATUS[tag];
       });
