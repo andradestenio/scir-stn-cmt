@@ -6218,25 +6218,6 @@
     else if(!/^UTI\b/.test(text)) text = text.replace(/ - Coletivo$/, "").replace(/ - /g, " · ");
     node.textContent = text;
   });
-  // Botões − e + ao lado de cada quantidade de leitos.
-  document.querySelectorAll("#bedCensusModal .bed-census-form-table input[type=number]").forEach(input => {
-    const wrap = document.createElement("span");
-    wrap.className = "census-stepper";
-    input.replaceWith(wrap);
-    const btn = (label, delta) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "census-step"; b.textContent = label;
-      b.setAttribute("aria-label", `${delta > 0 ? "Aumentar" : "Diminuir"} ${input.closest("tr")?.querySelector("td")?.textContent.trim() || "leitos"}`);
-      b.addEventListener("click", () => {
-        if(input.disabled) return;
-        input.value = String(Math.max(0, (Number(input.value) || 0) + delta));
-        input.dispatchEvent(new Event("input", {bubbles:true}));
-        input.dispatchEvent(new Event("change", {bubbles:true}));
-      });
-      return b;
-    };
-    wrap.append(btn("−", -1), input, btn("+", 1));
-  });
 
   const BED_CENSUS_LABELS = {
     infectologia:[
