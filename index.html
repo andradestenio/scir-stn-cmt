@@ -10794,7 +10794,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         }).join("")}</div>`;
       }
     }catch(error){ attention = ""; }
-    box.innerHTML = `<div class="dash-card-head"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><strong>Linha do plantão</strong><span class="tl-filters">${filters.map(([key, text]) => `<button type="button" data-tl-filter="${key}" class="${timelineFilter === key ? "on" : ""}">${text}</button>`).join("")}</span></div>
+    box.innerHTML = `<div class="dash-card-head"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><strong>Linha do plantão</strong><span class="tl-filters">${filters.map(([key, text]) => { const n = key === "all" ? records.length : records.filter(r => r.module === key).length; return `<button type="button" data-tl-filter="${key}" class="tl-f-${key}${timelineFilter === key ? " on" : ""}">${text}<span class="tl-count">${n}</span></button>`; }).join("")}</span></div>
       ${attention}<div class="tl-list">${rows || start ? rows + start : `<p class="tl-empty">${state.shift?.startedAt ? "Nenhum registro neste plantão ainda." : "Inicie o plantão para acompanhar a linha do tempo."}</p>`}${!rows && start ? "" : ""}</div>${more}`;
   }
   document.addEventListener("click", event => {
