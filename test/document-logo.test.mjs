@@ -14,14 +14,14 @@ test("a logo oficial do CEMETRON está disponível em alta resolução",() => {
 
 test("os documentos finais usam o cabeçalho padronizado com logo",() => {
   assert.match(html,/const DOCUMENT_LOGO_SRC = new URL\("assets\/logo-cemetron\.png", document\.baseURI\)\.href/);
-  assert.match(html,/function documentHeaderHtml\(title, accent="#4f8edc"\)/);
+  assert.match(html,/function documentHeaderHtml\(title, accent="#0f2747", subtitle="NIR CEMETRON"\)/);
   assert.match(html,/class="document-logo"/);
   assert.match(html,/function printDocumentWindow\(printWindow, errorMessage\)/);
   assert.match(html,/querySelectorAll\("\.document-logo,\.sbar-report-logo,\.sbar-detail-logo"\)/);
   assert.match(html,/logo\.addEventListener\("load", logoReady, \{once:true\}\)/);
-  assert.match(html,/documentHeaderHtml\("INFORME PARA AVALIAÇÃO", "#4f8edc"\)/);
-  assert.match(html,/documentHeaderHtml\("INFORME PARA EXAME", "#4f8edc"\)/);
-  assert.match(html,/documentHeaderHtml\("INFORME DE TRANSFERÊNCIA EXTERNA", "#7c3aed"\)/);
-  assert.match(html,/documentHeaderHtml\("PARECER DO REGULADOR", "#4caf72"\)/);
-  assert.match(html,/documentHeaderHtml\("PARECER DO REGULADOR", "#d9534f"\)/);
+  assert.match(html,/documentHeaderHtml\("INFORME PARA AVALIAÇÃO", "#0f2747", "Solicitação de avaliação especializada"\)/);
+  assert.match(html,/documentHeaderHtml\("INFORME PARA EXAME", "#0f2747", "Solicitação de exame"\)/);
+  assert.match(html,/documentHeaderHtml\("INFORME DE TRANSFERÊNCIA EXTERNA", "#0f2747", "Transferência para outra unidade"\)/);
+  assert.match(html,/documentHeaderHtml\("PARECER DO REGULADOR", "#0f2747", "Autorização de transferência\/internação"\)/);
+  assert.match(html,/documentHeaderHtml\("PARECER DO REGULADOR", "#0f2747", "Negativa de vaga"\)/);
 });

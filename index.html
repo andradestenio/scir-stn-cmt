@@ -1098,8 +1098,8 @@
     .record-status-rich{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:4;line-height:1.45}
     .record-status-rich p{margin:0}.record-status-rich ul,.record-status-rich ol{margin:4px 0 4px 18px;padding:0}
     .sbar-report{color:#111827;background:#fff}
-    .sbar-report-header{text-align:center;padding:22px 20px;border-bottom:1px solid #dbe3ec}
-    .sbar-report-logo,.sbar-detail-logo{display:block;width:250px;max-width:58%;height:auto;margin:0 auto 14px}
+    .sbar-report-header{display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;padding:20px 22px 14px;margin:0 20px;border-bottom:3px solid #0f2747}.sbar-report-title{text-align:right}
+    .sbar-report-logo,.sbar-detail-logo{display:block;width:180px;max-width:42%;height:auto;margin:0}.sbar-detail-logo{margin:0 auto 14px}
     .sbar-report-header h2{margin:0;color:#0f2747;font-size:22px;letter-spacing:.02em}
     .sbar-report-header p{margin:6px 0 0;color:#64748b;font-size:14px;font-weight:600}
     .sbar-report-body{padding:20px}
@@ -8027,22 +8027,24 @@
 
   const DOCUMENT_LOGO_SRC = new URL("assets/logo-cemetron.png", document.baseURI).href;
 
-  function documentHeaderHtml(title, accent="#4f8edc"){
+  function documentHeaderHtml(title, accent="#0f2747", subtitle="NIR CEMETRON"){
     return `<header class="document-brand-header">
       <img class="document-logo" src="${escapeHtml(DOCUMENT_LOGO_SRC)}" alt="CEMETRON — Centro de Medicina Tropical de Rondônia">
-      <h1>${escapeHtml(title)}</h1>
-      <div class="subtitle">NIR CEMETRON</div>
-      <div class="document-accent" style="background:${escapeHtml(accent)}"></div>
+      <div class="document-title-block">
+        <h1>${escapeHtml(title)}</h1>
+        <div class="subtitle">${escapeHtml(subtitle)}</div>
+      </div>
     </header>`;
   }
 
+  // Cabeçalho dos documentos: logo do CEMETRON à esquerda, título e subtítulo à direita e linha azul-marinho embaixo.
   function documentHeaderCss(){
-    return `.document-brand-header{text-align:center;margin:0 0 24px}
-    .document-logo{display:block;width:270px;max-width:72%;height:auto;margin:0 auto 18px}
-    .document-brand-header h1{margin:0 0 6px;text-align:center;color:#0f2747;font-size:20px;letter-spacing:.01em}
-    .document-brand-header .subtitle{text-align:center;color:#64748b;font-size:12px;margin:0}
-    .document-accent{height:4px;margin-top:18px;border-radius:999px}
-    @media(max-width:600px){.document-logo{width:230px;max-width:82%}}
+    return `.document-brand-header{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 22px;padding:0 0 14px;border-bottom:3px solid #0f2747;text-align:left}
+    .document-logo{display:block;width:180px;max-width:42%;height:auto;margin:0;flex:none}
+    .document-title-block{text-align:right;min-width:0}
+    .document-brand-header h1{margin:0;color:#0f2747;font-size:20px;line-height:1.15;letter-spacing:.01em;text-transform:uppercase;text-align:right}
+    .document-brand-header .subtitle{margin:3px 0 0;color:#64748b;font-size:12.5px;text-align:right}
+    @media(max-width:600px){.document-brand-header{gap:14px}.document-logo{width:130px}.document-brand-header h1{font-size:16px}}
     @media print{.document-brand-header{page-break-inside:avoid;break-inside:avoid}}`;
   }
 
@@ -8475,7 +8477,7 @@
     <button id="printBtn" type="button">Gerar PDF / Imprimir</button>
     <button class="secondary" id="copyBtn" type="button">Copiar</button>
   </div>
-  ${documentHeaderHtml("INFORME PARA AVALIAÇÃO", "#4f8edc")}
+  ${documentHeaderHtml("INFORME PARA AVALIAÇÃO", "#0f2747", "Solicitação de avaliação especializada")}
   <div class="patient">
     <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br>
     <strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br>
@@ -8638,7 +8640,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
   .document-issued{text-align:right;color:#64748b;white-space:nowrap}.screen-actions{display:${showActions ? "flex" : "none"};justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 20px}button{padding:10px 14px;border:0;border-radius:8px;background:#0f2747;color:#fff;font-weight:700;cursor:pointer}button.secondary{background:#e5e7eb;color:#111827}${documentHeaderCss()}@media print{.screen-actions{display:none!important}.sheet{max-width:none;padding:0}}
 </style></head><body><div class="sheet">
 <div class="screen-actions"><button id="examPrintBtn" type="button">Gerar PDF / Imprimir</button><button class="secondary" id="examCopyBtn" type="button">Copiar</button></div>
-${documentHeaderHtml("INFORME PARA EXAME", "#4f8edc")}
+${documentHeaderHtml("INFORME PARA EXAME", "#0f2747", "Solicitação de exame")}
 <div class="patient"><strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br><strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br><strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br><strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br><strong>Hipóteses diagnósticas / Problemas:</strong> ${escapeHtml(record.hd || "")}</div>
 <p class="intro">Informamos que foi programado exame para o paciente acima identificado, conforme informações abaixo:</p>
 <div class="details-card"><div class="detail-row"><div class="detail-label">Exame</div><div class="detail-value">${escapeHtml(record.examName || "")}</div></div><div class="detail-row"><div class="detail-label">Local do exame</div><div class="detail-value">${escapeHtml(record.destination || record.examLocation || "")}</div></div><div class="detail-row"><div class="detail-label">Data</div><div class="detail-value">${escapeHtml(formatEvaluationDate(record.examDate))}</div></div><div class="detail-row"><div class="detail-label">Horário</div><div class="detail-value">${escapeHtml(record.examTime || "")}</div></div></div>
@@ -8728,7 +8730,7 @@ ${documentHeaderCss()}
 ${recordStatusDocumentCss()}
 </style></head><body><div class="sheet">
 <div class="screen-actions"><button id="externalTransferPrintBtn" type="button">Gerar PDF / Imprimir</button><button class="secondary" id="externalTransferCopyBtn" type="button">Copiar</button></div>
-${documentHeaderHtml("INFORME DE TRANSFERÊNCIA EXTERNA", "#7c3aed")}
+${documentHeaderHtml("INFORME DE TRANSFERÊNCIA EXTERNA", "#0f2747", "Transferência para outra unidade")}
 <div class="patient"><strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br><strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br><strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br><strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br><strong>Hipóteses diagnósticas / Problemas:</strong> ${escapeHtml(record.hd || "")}</div>
 <div class="details-card"><div class="detail-row"><div class="detail-label">Situação</div><div class="detail-value"><span class="status-tag ${statusClass}">${escapeHtml(externalTransferStatusLabel(record.externalTransferStatus))}</span></div></div><div class="detail-row"><div class="detail-label">Destino</div><div class="detail-value">${escapeHtml(record.destination || "")}</div></div>${waiting ? `<div class="detail-row"><div class="detail-label">Meio da solicitação</div><div class="detail-value">${escapeHtml(externalTransferChannelLabel(record.externalTransferRequestChannel))}</div></div>` : ""}${waiting && record.externalTransferRequestChannel === "regularo" ? `<div class="detail-row"><div class="detail-label">Protocolo RegulaRO</div><div class="detail-value">${escapeHtml(record.externalTransferProtocol || "")}</div></div>` : ""}${record.externalTransferStatus === "autorizada" && record.externalTransferWardBed ? `<div class="detail-row"><div class="detail-label">Enfermaria/Leito</div><div class="detail-value">${escapeHtml(record.externalTransferWardBed)}</div></div>` : ""}</div>
 <div class="orientation-title">Informações / Orientações</div><div class="orientation">${recordStatusDocumentText(record) ? recordStatusDocumentHtml(record) : "Sem informações adicionais registradas."}</div>
@@ -8985,7 +8987,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     <button id="authorizationPrintBtn" type="button">Gerar PDF / Imprimir</button>
     <button class="secondary" id="authorizationCopyBtn" type="button">Copiar</button>
   </div>
-  ${documentHeaderHtml("PARECER DO REGULADOR", "#4caf72")}
+  ${documentHeaderHtml("PARECER DO REGULADOR", "#0f2747", "Autorização de transferência/internação")}
   <div class="patient">
     <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br>
     <strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br>
@@ -9089,7 +9091,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     <button class="secondary" id="negativeCopyBtn" type="button">Copiar</button>
   </div>
 
-  ${documentHeaderHtml("PARECER DO REGULADOR", "#d9534f")}
+  ${documentHeaderHtml("PARECER DO REGULADOR", "#0f2747", "Negativa de vaga")}
 
   <div class="patient">
     <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br>
@@ -9822,7 +9824,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       @media print{.screen-actions{display:none!important}.sheet{max-width:none;padding:0}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
     </style></head><body><div class="sheet">
       <div class="screen-actions"><button type="button" onclick="window.print()">Imprimir / salvar PDF</button></div>
-      ${documentHeaderHtml("Relatório gerencial do NIR", "#0f2747")}
+      ${documentHeaderHtml("Relatório gerencial do NIR", "#0f2747", "NIR CEMETRON")}
       <div class="meta"><div><span>Período</span><strong>${escapeHtml(periodLabel)}</strong></div><div><span>Dados</span><strong>${escapeHtml(scopeLabel)}</strong></div><div><span>Emitido em</span><strong>${escapeHtml(issued.date)} às ${escapeHtml(issued.time)}</strong></div></div>
       <p class="headline">${headline || "Sem registros no período e filtros escolhidos."}</p>
       <section><h2>Indicadores do período</h2><table class="kpi"><tbody>${kpis.map(([label,value,note]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td><td>${escapeHtml(note)}</td></tr>`).join("")}</tbody></table></section>
@@ -13927,8 +13929,8 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
       <div class="sbar-report" data-copy-text="${escapeHtml(reportText)}">
         <div class="sbar-report-header">
           <img class="sbar-report-logo" src="${escapeHtml(DOCUMENT_LOGO_SRC)}" alt="CEMETRON — Centro de Medicina Tropical de Rondônia">
-          <h2>RELATÓRIO SBAR</h2>
-          <p>NIR CEMETRON • PASSAGEM DE PLANTÃO</p>
+          <div class="sbar-report-title"><h2>RELATÓRIO SBAR</h2>
+          <p>Passagem de plantão · NIR CEMETRON</p></div>
         </div>
         <div class="sbar-report-body">
           <div class="sbar-meta sbar-meta-v2">
@@ -14106,8 +14108,8 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
   *{box-sizing:border-box}
   body{font-family:Arial,sans-serif;color:#111827;margin:0;background:#fff;font-size:11px;padding-bottom:12mm}
   .sbar-report{color:#111827;background:#fff}
-  .sbar-report-header{text-align:center;padding:13px 12px;border-bottom:1px solid #dbe3ec}
-  .sbar-report-logo,.sbar-detail-logo{display:block;width:44mm;max-width:52%;height:auto;margin:0 auto 7px}
+  .sbar-report-header{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;padding:10px 0 8px;margin:0 12px;border-bottom:2.5px solid #0f2747}.sbar-report-title{text-align:right}
+  .sbar-report-logo,.sbar-detail-logo{display:block;width:40mm;max-width:42%;height:auto;margin:0}.sbar-detail-logo{margin:0 auto 7px}
   .sbar-report-header h2{margin:0;color:#0f2747;font-size:18px;letter-spacing:.02em}
   .sbar-report-header p{margin:4px 0 0;color:#64748b;font-size:11px;font-weight:600}
   .sbar-report-body{padding:10px 0}
