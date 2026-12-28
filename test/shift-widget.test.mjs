@@ -86,7 +86,9 @@ test("o resto da rota continua exigindo login", async () => {
 test("censo soma os leitos livres e a escala mostra só quantos e até que horas", () => {
   const r = shiftWidgetSummary(state, now);
   assert.deepEqual(r.census, {at:Date.parse("2026-12-27T18:40:00-04:00"), sections:[
-    {key:"infectologia", ward:3, uti:1}, {key:"clinica", ward:0, uti:null}, {key:"prontoAtendimento", ward:null, uti:null}]});
+    {key:"infectologia", ward:3, uti:1, beds:{masc2:2, masc2Ppl:0, masc3:null, fem:1, tb:null, utiColetivo:1, utiIsolamento:0}},
+    {key:"clinica", ward:0, uti:null, beds:{masc1:0, masc1Isolamento:null, fem:null, utiGeral:null}},
+    {key:"prontoAtendimento", ward:null, uti:null, beds:{masc:null, fem:null, isolamento:null}}]});
   assert.deepEqual(r.onDuty, [{sector:"Infectologia", count:1, until:Date.parse("2026-12-28T07:00:00-04:00")}]);
 });
 
@@ -101,7 +103,7 @@ test("espera mais antiga, e-mails sem resposta e próximo plantão do NIR", () =
 test("texto do Apple Watch traz o mesmo resumo, sem dado identificável", async () => {
   const text = shiftWidgetText(shiftWidgetSummary(state, now), now);
   assert.equal(text, ["3 pendências", "Mais antiga: 4h40", "E-mails sem resposta: 2", "", "Início 19:04", "Decorrido 5h16", "",
-    "VAGAS 27/12 18:40", "Infecto: 3 enf., 1 UTI", "Clínica: 0 enf.", "", "NO PLANTÃO", "Infectologia: 1, até 07:00"].join("\n"));
+    "VAGAS 27/12 18:40", "Infecto: Masc 2 2, Fem 1, UTI coletivo 1", "Clínica: sem vaga", "", "NO PLANTÃO", "Infectologia: 1, até 07:00"].join("\n"));
   assert.equal(shiftWidgetText(shiftWidgetSummary(null, now), now), "Sem plantão aberto");
   const res = await call(handlerFor(async () => ({state})), "GET", "/api/state?widget=texto");
   assert.equal(res.statusCode, 200);
