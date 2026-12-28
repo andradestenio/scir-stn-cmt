@@ -5,6 +5,7 @@ import {allUsernames} from "../lib/users.js";
 import {backupStorageKey as backupKey} from "../lib/supabase.js";
 import {findPreviousHandoff} from "../lib/handoff.js";
 import {fetchDrivePdf} from "../lib/drive.js";
+import {shiftWidgetSummary} from "../lib/shift-widget.js";
 
 function databaseErrorCode(error){
   if(error?.code) return error.code;
@@ -61,6 +62,17 @@ export function backupStamp(now=new Date()){
 
 export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=() => allUsernames(), keyFor=userStorageKey, drivePdf=fetchDrivePdf}={}){
   return async function handler(req, res){
+  // Widget do iPhone: resumo público e somente leitura do plantão do login principal.
+  // Sai antes do login porque o widget não guarda senha; não contém dado de paciente.
+  if(req.method === "GET" && new URL(req.url || "/", "https://scir.local").searchParams.get("widget") === "1"){
+    try{
+      const row = await read("");
+      return json(res, 200, shiftWidgetSummary(row?.state));
+    }catch(error){
+      console.error("Resumo do widget:", error?.message || error);
+      return json(res, 503, {error:"Resumo indisponível."});
+    }
+  }
   try{
     const session = authorize(req,res);
     if(!session) return;
