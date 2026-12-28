@@ -90,17 +90,17 @@ test("censo soma os leitos livres e a escala mostra só quantos e até que horas
   assert.deepEqual(r.onDuty, [{sector:"Infectologia", count:1, until:Date.parse("2026-12-28T07:00:00-04:00")}]);
 });
 
-test("espera mais antiga, e-mails sem resposta, reavaliações e próximo plantão do NIR", () => {
+test("espera mais antiga, e-mails sem resposta e próximo plantão do NIR", () => {
   const r = shiftWidgetSummary(state, now);
   assert.equal(r.oldestAt, Date.parse("2026-12-27T19:40:00-04:00"));
   assert.equal(r.emails, 2);
-  assert.deepEqual(r.reviews, {count:1, nextAt:Date.parse("2026-12-28T02:00:00-04:00")});
+  assert.equal("reviews" in r, false);
   assert.deepEqual(r.nextShift, {at:Date.parse("2027-01-02T19:00:00-04:00"), turn:"Noite"});
 });
 
 test("texto do Apple Watch traz o mesmo resumo, sem dado identificável", async () => {
   const text = shiftWidgetText(shiftWidgetSummary(state, now), now);
-  assert.equal(text, ["3 pendências", "Mais antiga: 4h40", "E-mails sem resposta: 2", "Reavaliar às 02:00", "", "Início 19:04", "Decorrido 5h16", "",
+  assert.equal(text, ["3 pendências", "Mais antiga: 4h40", "E-mails sem resposta: 2", "", "Início 19:04", "Decorrido 5h16", "",
     "VAGAS 27/12 18:40", "Infecto: 3 enf., 1 UTI", "Clínica: 0 enf.", "", "NO PLANTÃO", "Infectologia: 1, até 07:00"].join("\n"));
   assert.equal(shiftWidgetText(shiftWidgetSummary(null, now), now), "Sem plantão aberto");
   const res = await call(handlerFor(async () => ({state})), "GET", "/api/state?widget=texto");
