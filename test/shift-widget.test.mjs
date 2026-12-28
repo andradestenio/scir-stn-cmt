@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {shiftWidgetSummary} from "../lib/shift-widget.js";
+import {shiftWidgetSummary, shiftWidgetText} from "../lib/shift-widget.js";
 import {createStateHandler} from "../api/state.js";
 
 const now = Date.parse("2026-12-28T00:20:00-04:00");
@@ -96,4 +96,15 @@ test("espera mais antiga, e-mails sem resposta, reavaliações e próximo plant�
   assert.equal(r.emails, 2);
   assert.deepEqual(r.reviews, {count:1, nextAt:Date.parse("2026-12-28T02:00:00-04:00")});
   assert.deepEqual(r.nextShift, {at:Date.parse("2027-01-02T19:00:00-04:00"), turn:"Noite"});
+});
+
+test("texto do Apple Watch traz o mesmo resumo, sem dado identificável", async () => {
+  const text = shiftWidgetText(shiftWidgetSummary(state, now), now);
+  assert.equal(text, ["3 pendências", "Mais antiga: 4h40", "E-mails sem resposta: 2", "Reavaliar às 02:00", "", "Início 19:04", "Decorrido 5h16", "",
+    "VAGAS 27/12 18:40", "Infecto: 3 enf., 1 UTI", "Clínica: 0 enf.", "", "NO PLANTÃO", "Infectologia: 1, até 07:00"].join("\n"));
+  assert.equal(shiftWidgetText(shiftWidgetSummary(null, now), now), "Sem plantão aberto");
+  const res = await call(handlerFor(async () => ({state})), "GET", "/api/state?widget=texto");
+  assert.equal(res.statusCode, 200);
+  assert.match(res.headers["Content-Type"], /^text\/plain/);
+  assert.doesNotMatch(res.body, /SECRET/i);
 });

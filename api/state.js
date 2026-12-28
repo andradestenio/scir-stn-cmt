@@ -5,7 +5,7 @@ import {allUsernames} from "../lib/users.js";
 import {backupStorageKey as backupKey} from "../lib/supabase.js";
 import {findPreviousHandoff} from "../lib/handoff.js";
 import {fetchDrivePdf} from "../lib/drive.js";
-import {shiftWidgetSummary} from "../lib/shift-widget.js";
+import {shiftWidgetSummary, shiftWidgetText} from "../lib/shift-widget.js";
 
 function databaseErrorCode(error){
   if(error?.code) return error.code;
@@ -62,12 +62,18 @@ export function backupStamp(now=new Date()){
 
 export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=() => allUsernames(), keyFor=userStorageKey, drivePdf=fetchDrivePdf}={}){
   return async function handler(req, res){
-  // Widget do iPhone: resumo público e somente leitura do plantão do login principal.
+  // Widget do iPhone (1) e Atalho do Apple Watch (texto): resumo público e somente leitura do plantão do login principal.
   // Sai antes do login porque o widget não guarda senha; não contém dado de paciente.
-  if(req.method === "GET" && new URL(req.url || "/", "https://scir.local").searchParams.get("widget") === "1"){
+  const widget = req.method === "GET" ? new URL(req.url || "/", "https://scir.local").searchParams.get("widget") : null;
+  if(widget === "1" || widget === "texto"){
     try{
       const row = await read("");
-      return json(res, 200, shiftWidgetSummary(row?.state));
+      const summary = shiftWidgetSummary(row?.state);
+      if(widget === "1") return json(res, 200, summary);
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      return res.end(shiftWidgetText(summary));
     }catch(error){
       console.error("Resumo do widget:", error?.message || error);
       return json(res, 503, {error:"Resumo indisponível."});
