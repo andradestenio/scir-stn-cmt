@@ -244,3 +244,44 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
   body.shift-details-open .topbar .shift-chip{display:block!important;flex:1 1 100%!important;order:-1!important;width:100%}
   .topbar-heading-row{gap:8px}
 }
+
+/* Login v3 — versão clara com cartão de vidro (aprovada em 27/12/2026) */
+.login-screen.login-v3{display:block;padding:0;overflow:hidden auto;background:radial-gradient(800px 560px at 85% 15%,rgba(74,222,128,.20),transparent 60%),radial-gradient(900px 640px at 8% 92%,rgba(59,111,216,.16),transparent 60%),linear-gradient(160deg,#f7f9fc,#eaf0f7);color:#0f2747}
+.login-screen.login-v3.hidden{display:none}
+.login-v3 .login-watermark{position:fixed;left:-220px;top:50%;width:900px;max-width:none;transform:translateY(-50%) rotate(-8deg);opacity:.07;pointer-events:none;z-index:0}
+.login-v3 .login-layout{position:relative;z-index:1;min-height:100%;width:min(1120px,100%);margin:0 auto;padding:48px 32px 70px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:90px;align-items:center;min-height:100vh;min-height:100dvh}
+.login-v3 .login-brand-mark strong{color:#0f2747!important}
+.login-v3 .login-brand-mark small{color:#64748b!important}
+.login-v3 .login-brand-mark img{filter:drop-shadow(0 6px 12px rgba(15,39,71,.2))!important}
+.login-v3 .login-intro h1{margin:26px 0 14px;font-size:50px;line-height:1.08;letter-spacing:-.015em;color:#0f2747}
+.login-v3 .login-intro h1 span{color:#16a34a}
+.login-v3 .login-intro p{max-width:500px;margin:0;color:#4b6282;font-size:16px;line-height:1.6}
+.login-v3 .login-highlights{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px}
+.login-v3 .login-highlights li{background:rgba(255,255,255,.7);border:1px solid #dbe4ef;border-radius:14px;padding:12px 16px;font-size:12px;color:#64748b;box-shadow:0 6px 18px rgba(15,39,71,.05)}
+.login-v3 .login-highlights strong{display:block;font-size:17px;color:#0f2747}
+.login-v3 .login-card{width:auto;display:block;padding:34px 34px 26px;border-radius:20px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 70px rgba(15,39,71,.14),inset 0 1px 0 #fff;color:#0f2747}
+.login-v3 .login-form-heading{margin-bottom:22px}
+.login-v3 .login-card h2{margin:0;font-size:24px;color:#0f2747;letter-spacing:-.01em}
+.login-v3 .login-card h2::after{content:"";display:block;width:36px;height:3px;border-radius:3px;background:#22c55e;margin-top:10px}
+.login-v3 .login-form-heading p{margin:8px 0 0;color:#64748b;font-size:13.5px}
+.login-v3 .login-card label{color:#475569;font-size:12px;font-weight:700}
+.login-v3 .login-card input{min-height:46px;border-radius:11px;border:1px solid #d5dde8;background:rgba(255,255,255,.85)}
+.login-v3 .login-card input:focus{border-color:#22c55e;background:#fff;box-shadow:0 0 0 3px rgba(34,197,94,.15)}
+.login-v3 .password-toggle{color:#16a34a;font-weight:700}
+.login-v3 .login-submit{min-height:48px;border-radius:11px;border:0;background:#22c55e;color:#062b14;font-weight:700;box-shadow:0 10px 26px rgba(34,197,94,.35)}
+.login-v3 .login-submit:hover{background:#16a34a;color:#fff}
+.login-v3 .login-checking-dot{background:#22c55e}
+.login-v3 .login-security-note{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:0;border-top:0;color:#64748b;font-size:11.5px}
+.login-v3 .login-security-note .ui-icon{width:16px;height:16px;flex:none}
+.login-v3 .login-credit{position:absolute;bottom:18px;left:0;right:0;z-index:1;text-align:center;font-size:11.5px;color:#8a9bb3;padding:0 16px}
+@media (max-width:900px){
+  .login-v3 .login-layout{display:block;padding:calc(28px + env(safe-area-inset-top)) 20px 64px;min-height:0}
+  .login-v3 .login-watermark{position:absolute;width:380px;left:auto;right:-130px;top:-40px;transform:rotate(-8deg)}
+  .login-v3 .login-intro h1{font-size:30px;margin:18px 0 8px}
+  .login-v3 .login-intro p{font-size:14px}
+  .login-v3 .login-highlights{gap:6px;margin:14px 0 18px}
+  .login-v3 .login-highlights li{padding:8px 9px;font-size:10px;border-radius:10px}
+  .login-v3 .login-highlights strong{font-size:12.5px}
+  .login-v3 .login-card{padding:24px 22px 20px}
+  .login-v3 .login-credit{position:static;padding:0 16px calc(16px + env(safe-area-inset-bottom));font-size:10px}
+}

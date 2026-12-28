@@ -2534,28 +2534,21 @@
 </style>
 </head>
 <body class="auth-pending">
-  <section class="login-screen" id="loginScreen" aria-labelledby="loginTitle">
-    <div class="login-shell">
-      <div class="login-brand-panel">
-        <div class="login-logo-surface login-brand-mark">
-          <img src="favicon.svg" alt="" width="52" height="52"><span><strong>Meu NIR</strong><small>NIR CEMETRON</small></span>
+  <section class="login-screen login-v3" id="loginScreen" aria-labelledby="loginTitle">
+    <img class="login-watermark" src="favicon.svg" alt="" aria-hidden="true">
+    <div class="login-layout">
+      <div class="login-intro">
+        <div class="login-brand-mark">
+          <img src="favicon.svg" alt="" width="52" height="52"><span><strong>Meu NIR</strong><small>Controle Interno de Regulações</small></span>
         </div>
-        <div class="login-brand-copy">
-          <span class="login-eyebrow">Acesso institucional</span>
-          <h1>Controle Interno de Regulações</h1>
-          <p>Ambiente protegido do NIR CEMETRON para acompanhamento dos plantões, registros e disponibilidade de leitos.</p>
-          <ul class="login-features">
-            <li><span class="login-feature-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Sincronização protegida com a base integrada</li>
-            <li><span class="login-feature-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Dados locais preservados durante o acesso</li>
-            <li><span class="login-feature-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Sessão exclusiva para o usuário autorizado</li>
-          </ul>
-        </div>
+        <h1>O plantão do NIR,<br><span>na palma da mão.</span></h1>
+        <p>Registros, censo, e-mails, WhatsApp, documentos assinados e escalas do seu NIR em um só lugar.</p>
+        <ul class="login-highlights"><li><strong>Linha</strong><span>do plantão</span></li><li><strong>Censo</strong><span>de leitos</span></li><li><strong>SBAR</strong><span>pronto</span></li><li><strong>Autorizações</strong><span>e negativas</span></li><li><strong>Documentos</strong><span>com assinatura digital</span></li><li><strong>Escalas</strong><span>gestão de plantões</span></li></ul>
       </div>
       <form class="login-card" id="loginForm" autocomplete="on" novalidate>
         <div class="login-form-heading">
-          <span class="login-access-label">Acesso restrito</span>
           <h2 id="loginTitle">Entrar no Meu NIR</h2>
-          <p>Informe as credenciais do único usuário autorizado.</p>
+          <p>Use o usuário e a senha do seu acesso.</p>
         </div>
         <div class="login-checking" id="loginChecking" role="status">
           <span class="login-checking-dot" aria-hidden="true"></span>
@@ -2572,14 +2565,15 @@
             <button class="password-toggle" id="toggleLoginPassword" type="button" aria-controls="loginPassword" aria-pressed="false">Mostrar</button>
           </div>
         </div>
-        <button class="btn btn-primary login-submit" id="loginSubmit" type="submit">Entrar com segurança</button>
+        <button class="btn btn-primary login-submit" id="loginSubmit" type="submit">Entrar</button>
         <div class="login-error" id="loginError" role="alert" aria-live="polite"></div>
         <div class="login-security-note">
-          <span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/> <path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-          <span>A sessão é protegida e os dados do plantão não são removidos ao sair do sistema.</span>
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+          <span>Sessão protegida · os dados do plantão ficam salvos ao sair</span>
         </div>
       </form>
     </div>
+    <div class="login-credit">Desenvolvido por Stênio Andrade · © 2026 · Todos os direitos reservados</div>
   </section>
   <div class="cloud-bar" id="cloudStatus">Conectando à base…</div>
   <header class="mobile-header">
@@ -4807,7 +4801,7 @@
     ["loginUsername","loginPassword","toggleLoginPassword","loginSubmit"].forEach(id => {
       if($(id)) $(id).disabled = Boolean(busy);
     });
-    if($("loginSubmit")) $("loginSubmit").textContent = checking ? "Verificando acesso…" : (busy ? "Entrando…" : "Entrar com segurança");
+    if($("loginSubmit")) $("loginSubmit").textContent = checking ? "Verificando acesso…" : (busy ? "Entrando…" : "Entrar");
     $("loginChecking")?.classList.toggle("hidden",!checking);
   }
 
