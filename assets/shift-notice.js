@@ -108,9 +108,9 @@
     const T = (text, x, yy, f, color, align="left") => { if(!draw) return; ctx.font = f; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic"; ctx.fillText(text, x, yy); };
 
     // Cabeçalho: logo, título, data, horário e turno.
-    let y = 6 + 26;
+    let y = 26;
     const logoW = 150, logoH = logoImg ? logoW * logoImg.height / logoImg.width : 42;
-    const headTop = 6;
+    const headTop = 0;
     let headH = 26 + logoH + 22 + 16 + 54 + 22;
     if(!data.shift.start) headH -= 40;
     if(draw){
@@ -165,7 +165,7 @@
         T(sectionTitle(col.sec, n), x + 14, y + 24, font(700, 12.5), fg);
         T(col.sec.total === null ? "—" : String(col.sec.total), x + colW - 14, y + 26, font(700, 16), fg, "right");
         let cy = y + 48;
-        if(!col.items.length) T(col.sec.total === null ? "Não informado" : "Sem vaga", x + 14, cy + 4, font(400, 12.5), MUTED);
+        if(!col.items.length) T(col.sec.total === null ? "Não informado" : "Ocupação máxima", x + 14, cy + 4, font(600, 12.5), "#b91c1c");
         col.items.forEach(item => {
           item.title.forEach(line => { T(line, x + 14, cy, font(400, 13), NAVY); cy += 17; });
           item.beds.forEach(line => { T(line, x + 14, cy - 1, font(400, 12), MUTED); cy += 16; });
@@ -197,7 +197,6 @@
     // fundo branco com a faixa verde no topo
     rr(ctx, 0, 0, W, H, 26); ctx.save(); ctx.clip();
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#22c55e"; ctx.fillRect(0, 0, W, 6);
     paint(ctx, data, census, true);
     ctx.restore();
     return canvas;
@@ -207,7 +206,7 @@
     const c = censusData(); if(!c.has) return "";
     const lines = ["", `🛏️ *Censo de leitos* — ${c.grand === null ? "—" : c.grand} disponíveis`];
     c.sections.forEach(s => {
-      lines.push(`*${s.key === "prontoAtendimento" ? "Pronto Atendimento (fora do total)" : s.name}:* ${s.total === null ? "não informado" : s.total}`);
+      lines.push(`*${s.key === "prontoAtendimento" ? "Pronto Atendimento (fora do total)" : s.name}:* ${s.total === null ? "não informado" : s.total === 0 ? "ocupação máxima" : s.total}`);
       s.rows.forEach(r => lines.push(`• ${r.label}: ${r.value}${r.beds.length ? ` (${r.beds.join(", ")})` : ""}`));
     });
     if(c.footer) lines.push(`_${c.footer}_`);
