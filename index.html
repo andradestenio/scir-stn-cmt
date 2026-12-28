@@ -10759,7 +10759,9 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         const worst = alerts.some(a => level(a) === "crit") ? "crit" : "warn";
         attention = `<div class="tl-attention ${worst}"><div class="tl-attention-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Atenção imediata (${alerts.length})</div>${alerts.map(a => {
           const attr = a.recordId ? `data-goto-record="${escapeHtml(a.recordId)}"` : a.kind === "email" ? 'data-inbox-filter="overdue"' : a.kind === "group" ? 'data-goto-groups="pendente"' : "";
-          return `<button type="button" class="tl-attention-row ${level(a)}" ${attr}><span class="tl-attention-name"><b>${escapeHtml(a.title)}</b><small>${escapeHtml(a.detail || "")}</small></span><span class="tl-attention-badge">${escapeHtml(a.badge || "")}</span></button>`;
+          const rec = a.recordId ? (state.records || []).find(r => r.id === a.recordId) : null;
+          const tag = rec ? timelineTag(rec).text : "";
+          return `<button type="button" class="tl-attention-row ${level(a)}" ${attr}><span class="tl-attention-name"><b>${escapeHtml(a.title)}</b><small>${escapeHtml(a.detail || "")}</small>${tag ? `<span class="tl-tag tl-attention-tag">${escapeHtml(tag)}</span>` : ""}</span><span class="tl-attention-badge">${escapeHtml(a.badge || "")}</span></button>`;
         }).join("")}</div>`;
       }
     }catch(error){ attention = ""; }
