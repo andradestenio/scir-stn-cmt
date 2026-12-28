@@ -6,7 +6,7 @@ const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 test("SBAR traz quadro de atenção imediata com alerta a partir de 1 hora", () => {
   assert.match(html,/const SBAR_ALERT_MINUTES = 60;/);
-  assert.match(html,/\$\{sbarAttentionMarkup\(attention\)\}\s*<div class="sbar-sections">/);
+  assert.match(html,/\$\{sbarAttentionMarkup\(attention, reportState\)\}\s*<div class="sbar-sections">/);
   assert.match(html,/title:`\$\{overdue\} e-mail\$\{overdue > 1 \? "s" : ""\} sem ciência nem resposta`/);
 });
 
@@ -39,7 +39,7 @@ test("resumo do plantão passa para a página de detalhes", () => {
 });
 
 test("topo do SBAR mostra de quem o plantão foi recebido e se havia pendências", () => {
-  assert.match(html,/\$\{sbarReceivedFromMarkup\(reportState\)\}\s*<\/div>\s*\$\{sbarAttentionMarkup\(attention\)\}/);
+  assert.match(html,/\$\{sbarReceivedFromMarkup\(reportState\)\}\s*<\/div>\s*\$\{sbarAttentionMarkup\(attention, reportState\)\}/);
   assert.match(html,/id="sbarReceivedFrom"/);
   assert.match(html,/id="sbarInheritedPendings"/);
   assert.match(html,/sbar-handoff-badge ok">Sem pendências</);

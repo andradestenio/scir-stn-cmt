@@ -1315,6 +1315,11 @@
     .sbar-attention-main strong{color:#111827;font-size:13px}
     .sbar-attention-main small{color:#6b7280;font-size:11.5px;overflow-wrap:anywhere}
     .sbar-attention-badge{padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #fca5a5;color:#b91c1c;font-size:11.5px;font-weight:800;white-space:nowrap}
+    .sbar-attention-row.warn{background:#ffedd5;box-shadow:inset 4px 0 0 #f97316;border-top-color:#fed7aa}
+    .sbar-attention-row.crit{background:#fee2e2;box-shadow:inset 4px 0 0 #dc2626;border-top-color:#fecaca}
+    .sbar-attention-row.warn .sbar-attention-badge{border-color:#fdba74;color:#c2410c}
+    .sbar-attention-tag{align-self:flex-start;margin-top:3px;padding:1px 8px;border-radius:999px;background:#fff;border:1px solid #fdba74;color:#c2410c;font-size:10.5px;font-weight:700}
+    .sbar-attention-row.crit .sbar-attention-tag{border-color:#f1a3a3;color:#b91c1c}
     .sbar-situation-chips{margin:6px 0 10px}
     .sbar-badge.sbar-chip-yellow{background:#fffaf0;border-color:#fde68a}.sbar-badge.sbar-chip-transfer{background:#f7f2ff;border-color:#ddd6fe}.sbar-badge.sbar-chip-blue{background:#f2f7ff;border-color:#bfdbfe}
     .sbar-recommend-list{margin:8px 0 12px;padding-left:22px;font-size:13px;line-height:1.5}
@@ -12251,18 +12256,23 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
     return `<div class="sbar-badges sbar-situation-chips">${chips.join("")}</div>`;
   }
 
-  function sbarAttentionMarkup(alerts){
+  function sbarAttentionMarkup(alerts, reportState=state){
     if(!alerts.length){
       return `<div class="sbar-attention-box calm"><div class="sbar-attention-title">${sbarIcon("check","sm")}<span>Atenção imediata</span></div>
         <div class="sbar-attention-empty">Nada crítico: nenhuma pendência ou transferência parada há mais de 1 h e nenhum e-mail sem resposta.</div></div>`;
     }
     const iconFor = kind => kind === "email" || kind === "group" ? "mail" : kind === "transfer" ? "transfer" : "hourglass";
     return `<div class="sbar-attention-box"><div class="sbar-attention-title">${sbarIcon("warning","sm")}<span>Atenção imediata (${alerts.length})</span></div>
-      <div class="sbar-attention-rows">${alerts.map(alert => `<div class="sbar-attention-row ${alert.kind}">
+      <div class="sbar-attention-rows">${alerts.map(alert => {
+        // Mesma tag da linha do plantão e cor pelo tempo: laranja a partir de 1h, vermelho a partir de 4h.
+        const rec = alert.recordId ? (reportState?.records || []).find(r => r.id === alert.recordId) : null;
+        const tag = rec && typeof timelineTag === "function" ? timelineTag(rec).text : "";
+        const level = (alert.waitMinutes ?? 0) >= 240 ? "crit" : "warn";
+        return `<div class="sbar-attention-row ${alert.kind} ${level}">
         <span class="sbar-attention-icon">${sbarIcon(iconFor(alert.kind),"sm")}</span>
-        <span class="sbar-attention-main"><strong>${escapeHtml(alert.title || alert.text)}</strong>${alert.detail ? `<small>${escapeHtml(alert.detail)}</small>` : ""}</span>
+        <span class="sbar-attention-main"><strong>${escapeHtml(alert.title || alert.text)}</strong>${alert.detail ? `<small>${escapeHtml(alert.detail)}</small>` : ""}${tag ? `<span class="sbar-attention-tag">${escapeHtml(tag)}</span>` : ""}</span>
         ${alert.badge ? `<span class="sbar-attention-badge">${escapeHtml(alert.badge)}</span>` : ""}
-      </div>`).join("")}</div></div>`;
+      </div>`; }).join("")}</div></div>`;
   }
 
   // ───── Administração de usuários e acessos (só login principal) ─────
@@ -13846,7 +13856,11 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
       ""
     ];
     lines.push(alerts.length ? "*⚠️ Atenção imediata:*" : "*Atenção imediata:* nada crítico.");
-    alerts.forEach(alert => lines.push(`• ${alert.text}`));
+    alerts.forEach(alert => {
+      const rec = alert.recordId ? (reportState.records || []).find(r => r.id === alert.recordId) : null;
+      const tag = rec ? timelineTag(rec).text : "";
+      lines.push(`• ${alert.text}${tag ? ` · _${tag}_` : ""}`);
+    });
     lines.push("");
     const pending = openItems.filter(item => item.kind !== "blue");
     lines.push(`*Em aberto (${pending.length}):*`);
@@ -13998,7 +14012,7 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
             ${sbarReceivedFromMarkup(reportState)}
           </div>
 
-          ${sbarAttentionMarkup(attention)}
+          ${sbarAttentionMarkup(attention, reportState)}
 
           <div class="sbar-sections">
             <div class="sbar-section">
@@ -14317,6 +14331,12 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
   .sbar-attention-main strong{color:#111827;font-size:9.6px}
   .sbar-attention-main small{color:#6b7280;font-size:8.6px;overflow-wrap:anywhere}
   .sbar-attention-badge{padding:1px 6px;border-radius:999px;background:#fff;border:1px solid #fca5a5;color:#b91c1c;font-size:8.6px;font-weight:800;white-space:nowrap}
+  .sbar-attention-row{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sbar-attention-row.warn{background:#ffedd5;box-shadow:inset 3px 0 0 #f97316;border-top-color:#fed7aa}
+  .sbar-attention-row.crit{background:#fee2e2;box-shadow:inset 3px 0 0 #dc2626;border-top-color:#fecaca}
+  .sbar-attention-row.warn .sbar-attention-badge{border-color:#fdba74;color:#c2410c}
+  .sbar-attention-tag{align-self:flex-start;margin-top:2px;padding:0 6px;border-radius:999px;background:#fff;border:1px solid #fdba74;color:#c2410c;font-size:8px;font-weight:700}
+  .sbar-attention-row.crit .sbar-attention-tag{border-color:#f1a3a3;color:#b91c1c}
   .sbar-situation-chips{margin:2px 0 3px}
   .sbar-r-section .sbar-summary-box{break-inside:avoid;page-break-inside:avoid}
   .sbar-subheading{break-after:avoid;page-break-after:avoid}
