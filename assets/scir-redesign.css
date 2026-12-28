@@ -341,3 +341,4 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
 .tl-f-blue .tl-count{background:#e0f2fe;color:#075985}
 .tl-f-transfer .tl-count{background:#ede9fe;color:#5b21b6}
 .tl-filters button.on .tl-count{background:rgba(255,255,255,.18);color:#fff}
+.group-demand-status .ui-icon{width:12px;height:12px;margin-right:3px;vertical-align:-2px}
