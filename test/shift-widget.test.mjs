@@ -41,15 +41,14 @@ const call = async (handler, method="GET", url="/api/state?widget=1") => {
   return res;
 };
 
-test("conta as pendências, ordena a linha do plantão e calcula o fim previsto", () => {
+test("conta as pendências e os tipos e calcula o fim previsto", () => {
   const r = shiftWidgetSummary(state, now);
   assert.equal(r.active, true);
   assert.equal(r.type, "Noite");
   assert.equal(r.pending, 3);
   assert.equal(r.endsAt, Date.parse("2026-12-28T07:00:00-04:00"));
-  assert.deepEqual(r.events.map(e => e.kind), ["green","exam","transfer","red","transfer","yellow"]);
-  assert.equal(r.events[0].at, Date.parse("2026-12-28T00:05:00-04:00"));
-  assert.equal(r.events.at(-1).status, "Em fila");
+  assert.deepEqual(r.counts, {yellow:1, green:1, red:1, blue:1, transfer:2});
+  assert.equal("events" in r, false);
 });
 
 test("fim previsto com início adiantado, plantão após a meia-noite e 24 horas", () => {
