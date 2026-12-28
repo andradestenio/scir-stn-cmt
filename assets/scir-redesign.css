@@ -342,3 +342,50 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
 .tl-f-transfer .tl-count{background:#ede9fe;color:#5b21b6}
 .tl-filters button.on .tl-count{background:rgba(255,255,255,.18);color:#fff}
 .group-demand-status .ui-icon{width:12px;height:12px;margin-right:3px;vertical-align:-2px}
+
+/* Vaga compatível, lembrete da passagem e tempo até a decisão (linha do plantão) */
+.tl-vacancy{margin:2px 0 12px;border:1px solid #bbf7d0;border-radius:12px;background:#fff;overflow:hidden}
+.tl-vacancy-title,.tl-handoff-title{display:flex;align-items:center;gap:7px;padding:8px 12px;font-size:12.5px;font-weight:800}
+.tl-vacancy-title{background:#f0fdf4;color:#166534}
+.tl-vacancy-title .ui-icon,.tl-handoff-title .ui-icon{width:15px;height:15px}
+.tl-vacancy-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-top:1px solid #dcfce7;background:#f7fef9;text-align:left;font:inherit;cursor:pointer;box-shadow:inset 4px 0 0 #22c55e}
+.tl-vacancy-row:hover{background:#dcfce7}
+.tl-vacancy-row small{color:#166534!important;white-space:normal!important}
+.tl-vacancy-badge{flex:none;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#fff;border:1px solid #86efac;color:#15803d}
+.tl-handoff{margin:2px 0 12px;border:1px solid #bfdbfe;border-radius:12px;background:#f8fbff;overflow:hidden}
+.tl-handoff-title{background:#eff6ff;color:#1e40af}
+.tl-handoff-btn{margin-left:auto;padding:3px 10px;border:1px solid #93c5fd;border-radius:999px;background:#fff;color:#1d4ed8;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.tl-handoff ul{margin:0;padding:8px 14px 10px 30px;font-size:12px;color:#1e3a8a;line-height:1.5}
+.tl-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+.tl-tags .tl-tag{margin-top:0}
+.tl-decision{font-size:11px;color:#64748b;font-weight:600}
+
+/* Histórico do paciente no formulário */
+.patient-history-note{margin-top:6px;padding:8px 11px;border:1px solid #fde68a;border-radius:10px;background:#fffbeb;color:#78350f;font-size:12.5px;line-height:1.45}
+.patient-history-note.hidden{display:none}
+.patient-history-note ul{margin:4px 0 0;padding-left:18px}
+.patient-history-note li span,.patient-history-note small{color:#92400e;opacity:.8}
+
+/* Reavaliar negativa */
+.denial-reevaluate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.denial-reevaluate label{margin:0;font-size:12.5px;font-weight:700;color:#475569}
+.denial-reevaluate select{width:auto;min-width:150px}
+.denial-reevaluate small{color:#64748b;font-size:12px}
+
+/* Registro de ponto */
+.ponto-portal{display:block;margin:14px auto 0}
+.ponto-checks{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.ponto-check{padding:1px 7px;border-radius:999px;background:#dcfce7;color:#166534;font-size:10.5px;font-weight:700}
+
+/* Botão do modo noturno */
+.topbar-theme-btn{flex:none;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--rd-line);border-radius:10px;background:#fff;color:var(--rd-muted);cursor:pointer}
+.topbar-theme-btn .ui-icon{width:18px;height:18px}
+.topbar-theme-btn .theme-sun{display:none}
+html.theme-dark .topbar-theme-btn .theme-sun{display:block}
+html.theme-dark .topbar-theme-btn .theme-moon{display:none}
+
+/* Modo noturno: inverte as cores da tela (mantendo os tons) e devolve imagens à cor original */
+@media screen{
+  html.theme-dark{filter:invert(1) hue-rotate(180deg) brightness(.96) contrast(.92);background:#fff}
+  html.theme-dark img,html.theme-dark video,html.theme-dark canvas,html.theme-dark .shift-notice-preview img{filter:invert(1) hue-rotate(180deg)}
+}
