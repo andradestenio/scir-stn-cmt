@@ -5697,9 +5697,9 @@
     const summary = $("emailStatusSummary");
     if(summary){
       summary.innerHTML = `
-        <button type="button" class="email-summary-tag pending" data-inbox-filter="pending" title="Mostrar os pendentes"><strong>${pendingNotifications.length}</strong> Pendentes</button>
-        <button type="button" class="email-summary-tag read" data-inbox-filter="read" title="Mostrar os lidos"><strong>${readNotifications.length}</strong> Lidos</button>
-        <button type="button" class="email-summary-tag responded" data-inbox-filter="responded" title="Mostrar os respondidos"><strong>${respondedNotifications.length}</strong> Respondidos</button>
+        <button type="button" class="email-summary-tag pending" data-inbox-filter="pending" title="Mostrar os pendentes"><strong>${pendingNotifications.length}</strong> Pendentes ${uiIcon("hourglass")}</button>
+        <button type="button" class="email-summary-tag read" data-inbox-filter="read" title="Mostrar os lidos"><strong>${readNotifications.length}</strong> Lidos ${uiIcon("eye")}</button>
+        <button type="button" class="email-summary-tag responded" data-inbox-filter="responded" title="Mostrar os respondidos"><strong>${respondedNotifications.length}</strong> Respondidos ${uiIcon("send")}</button>
         <button type="button" class="email-summary-tag acknowledged" data-inbox-filter="acknowledged" title="Mostrar os cientes"><strong>${acknowledgedNotifications.length}</strong> Cientes ${uiIcon("thumbs-up")}</button>
         ${overdueCount ? `<button type="button" class="email-summary-tag overdue" data-inbox-filter="overdue" title="Mostrar os e-mails sem resposta"><strong>${overdueCount}</strong> ${uiIcon("alarm")} Sem resposta há +${EMAIL_OVERDUE_MINUTES} min</button>` : ""}
         ${averageHandled !== null ? `<span class="email-summary-tag average" title="Do recebimento até marcar como respondido ou ciente">${uiIcon("timer")} Tempo médio de resposta: <strong>${formatMinutesLabel(averageHandled)}</strong></span>` : ""}`;
@@ -12432,6 +12432,8 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
   // ───── Demandas dos grupos de trabalho (WhatsApp Web, via conector) ─────
   const DEFAULT_WA_GROUPS = ["NIR CEMETRON", "Nir Médicos", "VISITADORES INFECTO E NIR", "Plantonistas P.A/Gerência", "REGULAÇÃO HB 🔄 CMT/JBS", "UTI Infecto + Gerência Medica", "Regulação JP/CEMETRON"];
   const GROUP_STATUS = {pendente:"Pendente", ciente:"Ciente", respondida:"Respondida", resolvida:"Resolvida"};
+  // O filtro "Respondidas" inclui as resolvidas (são a mesma coisa no resumo).
+  function groupStatusMatches(m, filter){ if(!filter) return true; const st = groupStatusOf(m); return filter === "respondida" ? st === "respondida" || st === "resolvida" : st === filter; }
   let groupReplyOpen = "";
   let groupData = {messages:[], groups:[], lastSeenAt:null, whatsappOpen:false, ok:false, error:""};
   let groupFilter = {status:"", group:""};
@@ -12524,7 +12526,7 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
       const last = mine[0];
       return {name, real, info, mine, pending, unread, st, last};
     }).sort((a, b) => (b.st === "pendente") - (a.st === "pendente") || b.unread - a.unread || (b.last ? messageTime(b.last) : 0) - (a.last ? messageTime(a.last) : 0));
-    $("groupDemandsGroups").innerHTML = `<div class="wa-list">${rows.map(r => { const open = groupExpanded.has(r.name); const msgs = r.mine.filter(m => !groupFilter.status || groupStatusOf(m) === groupFilter.status); return `<div class="wa-item${open ? " open" : ""}"><div class="wa-row ${r.st || "none"}${open ? " active" : ""}" data-wa-conv="${escapeHtml(r.name)}">
+    $("groupDemandsGroups").innerHTML = `<div class="wa-list">${rows.map(r => { const open = groupExpanded.has(r.name); const msgs = r.mine.filter(m => groupStatusMatches(m, groupFilter.status)); return `<div class="wa-item${open ? " open" : ""}"><div class="wa-row ${r.st || "none"}${open ? " active" : ""}" data-wa-conv="${escapeHtml(r.name)}">
         <span class="wa-dot" aria-hidden="true"></span>
         <button type="button" class="wa-row-main" data-group-filter="${escapeHtml(r.name)}" aria-expanded="${open}" title="${open ? "Recolher as mensagens" : "Ver as mensagens desta conversa"}">
           <strong><span class="wa-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>${escapeHtml(r.name)}</strong>
@@ -12538,13 +12540,16 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
     const overdue = all.filter(m => !m.outgoing && groupStatusOf(m) === "pendente" && Date.now() - messageTime(m) >= GROUP_OVERDUE_MINUTES * 60000).length;
     const tagClass = {pendente:"pending", ciente:"acknowledged", respondida:"responded", resolvida:"read"};
     const tagLabel = {pendente:"Pendentes", ciente:"Cientes", respondida:"Respondidas", resolvida:"Resolvidas"};
-    const summaryTags = attr => Object.keys(GROUP_STATUS).map(value => `<button type="button" class="email-summary-tag ${tagClass[value]}${groupFilter.status === value && attr === "data-group-status-filter" ? " active" : ""}" ${attr}="${value}" title="Mostrar as ${tagLabel[value].toLowerCase()}"><strong>${counts[value]}</strong> ${tagLabel[value]}${value === "ciente" ? ` ${uiIcon("thumbs-up")}` : ""}</button>`).join("")
+    // Respondida e resolvida significam a mesma coisa no resumo: um só botão "Respondidas" com as duas.
+    const tagIcon = {pendente:"hourglass", ciente:"thumbs-up", respondida:"send"};
+    const summaryCount = value => value === "respondida" ? counts.respondida + counts.resolvida : counts[value];
+    const summaryTags = attr => ["pendente","ciente","respondida"].map(value => `<button type="button" class="email-summary-tag ${tagClass[value]}${groupFilter.status === value && attr === "data-group-status-filter" ? " active" : ""}" ${attr}="${value}" title="Mostrar as ${tagLabel[value].toLowerCase()}"><strong>${summaryCount(value)}</strong> ${tagLabel[value]} ${uiIcon(tagIcon[value])}</button>`).join("")
       + (unreadTotal ? `<button type="button" class="email-summary-tag pending" ${attr}="pendente" title="Mensagens ainda não lidas no WhatsApp"><strong>${unreadTotal}</strong> Não lidas no WhatsApp</button>` : "")
       + (overdue ? `<button type="button" class="email-summary-tag overdue" ${attr}="pendente" title="Pendentes há mais de ${GROUP_OVERDUE_MINUTES} min"><strong>${overdue}</strong> ${uiIcon("alarm")} Sem resposta há +${GROUP_OVERDUE_MINUTES} min</button>` : "");
     $("groupDemandsFilters").innerHTML = summaryTags("data-group-status-filter") + (groupFilter.status || groupExpanded.size ? `<button type="button" class="email-summary-tag clear" data-group-clear>${groupFilter.status ? "Limpar filtro" : "Recolher tudo"}</button>` : "");
     if($("dashboardGroupSummary")){ $("dashboardGroupSummary").innerHTML = summaryTags("data-goto-groups"); markZeroSummaryTags($("dashboardGroupSummary")); }
     $("dashboardGroupPanel")?.classList.toggle("hidden", !state.shift?.startedAt || !waGroupNames().length);
-    const shown = all.filter(m => (!groupFilter.status || groupStatusOf(m) === groupFilter.status) && (!groupFilter.group || key(m.group).startsWith(key(groupFilter.group)) || key(groupFilter.group).startsWith(key(m.group))));
+    const shown = all.filter(m => groupStatusMatches(m, groupFilter.status) && (!groupFilter.group || key(m.group).startsWith(key(groupFilter.group)) || key(groupFilter.group).startsWith(key(m.group))));
     // Lista geral só quando um filtro de status estiver ativo; no dia a dia as mensagens ficam dentro de cada conversa.
     list.hidden = !groupFilter.status;
     list.innerHTML = !groupFilter.status ? "" : shown.length ? shown.map(groupMessageCard).join("") : `<p class="note group-demands-empty">${all.length ? "Nenhuma mensagem com esse filtro." : "Nenhuma mensagem dos grupos e contatos neste plantão ainda. Abra um deles no WhatsApp Web deste Chrome."}</p>`;
