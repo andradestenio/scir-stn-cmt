@@ -195,3 +195,35 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
 .app-footer{margin:24px 0 0;padding:16px 0 4px;border-top:1px solid #e6ebf2;color:#94a3b8;font-size:11.5px;text-align:center}
 @media(max-width:1280px){.dash-main{grid-template-columns:1fr}}
 @media(max-width:860px){.dash-side .census4,.dash-sub{grid-template-columns:1fr}.dash-side .census4 .census3-split{margin:0!important}}
+
+/* Simetria do Dashboard (como na proposta aprovada) */
+.dash-main{align-items:stretch}
+.dash-main>.dash-timeline{display:flex;flex-direction:column;height:100%}
+.dash-side .bed-census-panel{padding:16px 18px!important;border-radius:16px!important}
+.dash-side .census4{gap:10px}
+.dash-side .census4 .census3-total{flex-wrap:nowrap;gap:18px;min-height:0}
+.dash-side .census4 .census3-total .census3-total-label{white-space:nowrap}
+.dash-side .census4 .census3-split{flex-wrap:nowrap!important;white-space:nowrap}
+.dash-side .census4-card{padding:12px;gap:8px}
+.dash-side .census4-card>div{gap:8px}
+.dash-side .census4-head{gap:10px}
+.dash-side .census4-ring{width:52px;height:52px}
+.dash-side .census4-ring span{width:40px;height:40px;font-size:19px}
+.dash-side .census4-head h4{font-size:13.5px;line-height:1.2}
+.dash-side .census4-head p{font-size:11.5px;line-height:1.3}
+.dash-side .census4-free{flex-wrap:wrap;gap:4px 6px;padding:6px 9px;font-size:12.5px}
+.dash-side .census4-free .census3-beds{display:inline-flex;flex-wrap:wrap;gap:4px}
+.dash-side .census4-none{font-size:11px}
+.dash-side .census4-none s,.dash-side .census4-none span:not(.census4-none-label){font-size:10.5px;padding:1px 6px}
+.dash-side .census3-notes{margin-top:10px}
+.dash-sub{align-items:stretch}
+.dash-sub>.panel,.dash-sub>.dash-notes{height:100%}
+.dash-notes{transform:rotate(-.6deg)}
+.dash-side .census4 .census3-total{gap:14px;padding:10px 16px!important}
+.dash-side .census4 .census3-total .census3-total-label,.dash-side .census4 .census4-pa-line,.dash-side .census4 .census3-split{font-size:12px}
+.dash-side .census4 .census3-split{gap:6px 12px!important}
+@media(max-width:1180px){.dash-side .census4 .census3-total{flex-wrap:wrap}.dash-side .census4 .census3-split{flex-wrap:wrap!important;margin:0!important}}
+.dash-side .census4 .census4-pa-line{white-space:nowrap}
+.dash-side .census4 .census4-pa-line{display:none}
+.dash-side .census4 .census3-split span[title]{opacity:.85}
+.dash-side .census4 .census3-split span[title]::after{content:" (fora do total)";font-size:11px;color:#9fb3cc}
