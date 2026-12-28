@@ -2664,6 +2664,10 @@
       <span class="nav-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/> <circle cx="12" cy="12" r="3"/></svg>
       </span><span class="nav-label">Configurações</span></button>
+      <button data-view="tutorial">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+      </span><span class="nav-label">Tutorial</span></button>
     </nav>
 
     <div class="sidebar-footer-actions">
@@ -3396,6 +3400,7 @@
                 <span>Em fila</span>
               </label>
             </div>
+            <div class="denial-reevaluate"><label for="denialReevaluate">Reavaliar a pendência</label><select id="denialReevaluate"><option value="">Não</option><option value="1">Em 1 hora</option><option value="2">Em 2 horas</option><option value="4">Em 4 horas</option><option value="6">Em 6 horas</option><option value="12">Em 12 horas</option></select><small id="denialReevaluateNote"></small></div>
           </fieldset>
           <fieldset class="patient-profile-fieldset denial-reasons-fieldset hidden" id="denialReasonsFieldset">
             <legend class="patient-profile-title">Motivo da negativa: <small>pode marcar mais de um</small></legend>
@@ -3425,7 +3430,6 @@
                 <span>Direcionado à unidade de referência</span>
               </label>
             </div>
-            <div class="denial-reevaluate"><label for="denialReevaluate">Reavaliar a negativa</label><select id="denialReevaluate"><option value="">Não</option><option value="2">Em 2 horas</option><option value="4">Em 4 horas</option><option value="6">Em 6 horas</option><option value="12">Em 12 horas</option></select><small id="denialReevaluateNote"></small></div>
           </fieldset>
           <div style="grid-column:1/-1">
             <label for="status">Status</label>
@@ -4001,6 +4005,26 @@
       <p id="vidaasLoginWaiting" class="vidaas-waiting" hidden>Abra o app VIDaaS no celular e aprove o pedido do Meu NIR. Esta janela fecha sozinha quando aprovar.</p>
       <p class="vidaas-note bad" id="vidaasLoginNote"></p>
     </dialog>
+
+    <section id="tutorial" class="view hidden">
+      <div class="panel tutorial-panel">
+        <h3>Tutorial do Meu NIR</h3>
+        <p class="note">Um passo a passo de cada parte do sistema, na ordem do plantão. Use “Ir para esta tela” para abrir o lugar certo.</p>
+        <div class="tutorial-grid">
+          <article class="tutorial-card"><div class="tutorial-num">1</div><div><h4>Iniciar o plantão e registrar o ponto</h4><ul><li>No topo, clique na tag do plantão e depois em <b>Iniciar plantão</b>. Confira data, turno e plantonista (vêm da sua escala) e salve.</li><li>Ao iniciar, o Meu NIR abre o <b>Portal do Servidor</b> em outra janela e pergunta se você registrou o <b>ponto de entrada</b>. Confirmando, aparece o selo <b>✓ Entrada</b> no seu plantão em <i>Meus plantões</i>.</li><li>Ao encerrar o plantão acontece o mesmo com o <b>ponto de saída</b> (✓ Saída). Se o navegador bloquear a janela, use <b>Abrir o Portal do Servidor de novo</b>.</li></ul><button type="button" class="tutorial-go" data-goto-view="dashboard">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">2</div><div><h4>Aviso do plantão para o grupo</h4><ul><li>Na tag do plantão, use o botão de copiar ao lado de <b>Editar plantão</b>.</li><li>O Meu NIR pergunta se o censo de leitos entra no aviso. Com o censo, a imagem mostra os leitos livres por setor, com os números dos leitos; setor sem vaga aparece como <b>Ocupação máxima</b>. Se o Pronto Atendimento não foi preenchido, ele sai do aviso.</li><li>Escolha <b>Copiar imagem</b> (cole direto no WhatsApp), <b>Copiar texto</b> ou <b>Baixar imagem</b>.</li></ul><button type="button" class="tutorial-go" data-goto-view="dashboard">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">3</div><div><h4>Novo registro</h4><ul><li>Cole a mensagem do pedido em <b>Colar mensagem do WhatsApp</b>: paciente, origem, HD, perfil e horário são preenchidos sozinhos. Confira antes de salvar.</li><li>Ao digitar o nome do paciente, o Meu NIR avisa se ele <b>já passou pelo NIR</b> em plantões anteriores (ex.: negado antes).</li><li><b>Pendências</b>: marque <b>Monitorar</b> e/ou <b>Em fila</b>. A tag aparece na linha do plantão, na Atenção imediata e no SBAR. Use <b>Reavaliar a pendência</b> (1 a 12 horas) para ela voltar como lembrete na Atenção imediata no horário.</li><li><b>Negativas</b>: marque o motivo (pode ser mais de um); o texto do status complementa o motivo.</li></ul><button type="button" class="tutorial-go" data-goto-view="registros">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">4</div><div><h4>Linha do plantão</h4><ul><li>Mostra tudo do plantão, do mais recente ao início. Os filtros têm a <b>contagem</b> de cada tipo.</li><li><b>Atenção imediata</b>: pendências e transferências paradas ficam <b>laranja a partir de 1h</b> e <b>vermelhas a partir de 4h</b>, com a mesma tag do registro. Pendências com reavaliação marcada também aparecem aqui quando chega a hora.</li><li><b>Vaga compatível no censo</b> (verde): quando abre um leito que serve para uma pendência em aberto (pelo perfil do paciente), o Meu NIR avisa e mostra o leito.</li><li><b>Passagem do plantão</b> (azul): 30 min antes do fim, lista pendências sem atualização há +3h e se o censo está antigo, com atalho para o SBAR.</li><li>Em autorizações e negativas aparece <b>decisão em …</b>: o tempo da solicitação até a decisão.</li></ul><button type="button" class="tutorial-go" data-goto-view="dashboard">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">5</div><div><h4>Censo de leitos</h4><ul><li>Clique em <b>Atualizar censo</b>. Na janela, cole a mensagem do censo do grupo ou preencha só os números; o campo dos leitos aparece quando há vaga.</li><li>O total soma Infectologia e Clínica Médica; o Pronto Atendimento fica <b>fora do total</b>.</li><li>Setor com zero vagas aparece como <b>Ocupação máxima</b>.</li></ul><button type="button" class="tutorial-go" data-goto-view="dashboard">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">6</div><div><h4>E-mails e WhatsApp no plantão</h4><ul><li>No Dashboard, cada canal mostra Pendentes, Lidos/Cientes e Respondidos; clique numa tag para abrir já filtrado.</li><li>Marque <b>Ciente</b> (👍) quando só tomou conhecimento, e <b>Respondida</b> quando respondeu ou resolveu.</li><li>Itens sem resposta há +30 min entram na Atenção imediata.</li></ul><button type="button" class="tutorial-go" data-goto-view="caixaEntrada">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">7</div><div><h4>Relatório SBAR e passagem</h4><ul><li>Em <b>Relatório SBAR</b>, confira as pendências em aberto, a Atenção imediata (com tags e cores) e os finalizados do plantão.</li><li>Informe para quem o plantão foi passado (ou <b>Sem plantonista</b>, que avisa a Coordenação do NIR).</li><li>Copie o resumo para o WhatsApp ou gere o PDF; pendências solucionadas aparecem riscadas.</li></ul><button type="button" class="tutorial-go" data-goto-view="sbar">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">8</div><div><h4>Documentos e assinatura digital</h4><ul><li>Pareceres (autorização e negativa), informes de avaliação, exame e transferência saem com o cabeçalho do CEMETRON e o número do documento no rodapé.</li><li>Em <b>Assinatura VIDaaS</b>, autorize uma vez no plantão; depois os documentos saem assinados digitalmente (ICP-Brasil).</li></ul><button type="button" class="tutorial-go" data-goto-view="assinatura">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">9</div><div><h4>Escalas e Meus plantões</h4><ul><li>Em <b>Meus plantões</b> ficam os seus plantões do mês, com os selos <b>✓ Entrada</b> e <b>✓ Saída</b> do ponto confirmado.</li><li>Em <b>Consultar escalas</b> você vê quem está de plantão em cada setor; o <b>No plantão agora</b> do Dashboard usa essas escalas.</li></ul><button type="button" class="tutorial-go" data-goto-view="calendarioPlantoes">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">10</div><div><h4>Estatísticas</h4><ul><li>Filtre por período, turno ou plantonista para ver registros, taxa de autorização, ocupação, horário de pico e o <b>tempo médio até a decisão</b>.</li><li>O plantão em andamento entra com dados parciais e passa ao histórico ao encerrar.</li></ul><button type="button" class="tutorial-go" data-goto-view="estatisticas">Ir para esta tela →</button></div></article>
+          <article class="tutorial-card"><div class="tutorial-num">11</div><div><h4>Atalhos do dia a dia</h4><ul><li><b>Busca</b> no topo: encontre um paciente do plantão ou do histórico.</li><li><b>Anotações</b>: bloquinho só seu, salvo automaticamente; marque como feito quando resolver.</li><li><b>Modo noturno</b>: botão da lua no topo, para os plantões da madrugada. O botão do sol volta ao modo claro.</li></ul><button type="button" class="tutorial-go" data-goto-view="dashboard">Ir para esta tela →</button></div></article>
+        </div>
+      </div>
+    </section>
 
     <section id="configuracoes" class="view hidden">
       <div class="panel profile-panel">
@@ -5086,7 +5110,7 @@
   }
 
   // Seções (abas) liberadas para este login pelo administrador. Dashboard e Configurações ficam sempre.
-  const ALWAYS_SECTIONS = new Set(["dashboard", "configuracoes"]);
+  const ALWAYS_SECTIONS = new Set(["dashboard", "configuracoes", "tutorial"]);
   function applySectionPermissions(sections){
     const allowed = Array.isArray(sections) ? new Set(sections) : null;
     document.querySelectorAll("nav button[data-view]").forEach(button => {
@@ -11257,7 +11281,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       statusHtml: getRichEditorHtml("status"),
       denialReasons: $("module").value === "red" ? selectedDenialReasons() : [],
       pendingStatus: $("module").value === "yellow" ? selectedPendingStatus() : [],
-      reevaluateHours: $("module").value === "red" ? ($("denialReevaluate")?.value || "") : "",
+      reevaluateHours: $("module").value === "yellow" ? ($("denialReevaluate")?.value || "") : "",
       blueRecordType: $("module").value === "blue" ? $("blueRecordType").value : "",
       blueOutcome: $("module").value === "blue" ? selectedBlueOutcome() : "",
       evaluationSpecialty: $("module").value === "blue" && $("blueRecordType").value === "avaliacao" ? $("evaluationSpecialty").value.trim() : "",
@@ -11283,8 +11307,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     // Hora da decisão (autorização/negativa): guardada quando o registro vira decisão.
     if(["green","red"].includes(record.module)) record.decidedAt = previousRecord && previousRecord.module === record.module && previousRecord.decidedAt ? previousRecord.decidedAt : (previousRecord && previousRecord.module === record.module ? previousRecord.createdAt || new Date().toISOString() : new Date().toISOString());
     else record.decidedAt = null;
-    // Reavaliação da negativa: mantém o horário se não mudou; recalcula se o plantonista escolheu outro prazo.
-    if(record.module === "red" && record.reevaluateHours){
+    // Reavaliação da pendência: mantém o horário se não mudou; recalcula se o plantonista escolheu outro prazo.
+    if(record.module === "yellow" && record.reevaluateHours){
       record.reevaluateAt = previousRecord && previousRecord.reevaluateHours === record.reevaluateHours && previousRecord.reevaluateAt ? previousRecord.reevaluateAt : new Date(Date.now() + Number(record.reevaluateHours) * 3600000).toISOString();
     }else record.reevaluateAt = null;
 
@@ -12213,11 +12237,14 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
       badge:`há ${formatMinutesLabel(item.waitMinutes)}`,
       text:`${item.patient} — ${item.kind === "transfer" ? "transferência sem resposta" : "pendência"} há ${formatMinutesLabel(item.waitMinutes)}`
     }));
-    // Negativas com reavaliação marcada cujo horário chegou (só no plantão atual).
+    // Pendências com reavaliação marcada cujo horário chegou (só no plantão atual).
     if(reportState === state){
-      (reportState.records || []).filter(r => r.module === "red" && r.reevaluateAt && new Date(r.reevaluateAt).getTime() <= Date.now()).forEach(r => {
+      (reportState.records || []).filter(r => r.module === "yellow" && r.reevaluateAt && new Date(r.reevaluateAt).getTime() <= Date.now()).forEach(r => {
         const late = Math.max(0, Math.round((Date.now() - new Date(r.reevaluateAt).getTime()) / 60000));
-        alerts.push({kind:"yellow", recordId:r.id, waitMinutes:60 + late, title:r.patient || "Paciente não informado", detail:"Negativa — reavaliar", badge:late ? `reavaliar · há ${formatMinutesLabel(late)}` : "reavaliar agora", text:`${r.patient || "Paciente"} — reavaliar negativa${late ? ` (há ${formatMinutesLabel(late)})` : ""}`});
+        const label = late ? `reavaliar · há ${formatMinutesLabel(late)}` : "reavaliar agora";
+        const existing = alerts.find(a => a.recordId === r.id);
+        if(existing){ existing.detail = "Pendência — reavaliar"; existing.badge = `${existing.badge} · reavaliar`; existing.text += " · reavaliar"; return; }
+        alerts.push({kind:"yellow", recordId:r.id, waitMinutes:60 + late, title:r.patient || "Paciente não informado", detail:"Pendência — reavaliar", badge:label, text:`${r.patient || "Paciente"} — reavaliar pendência${late ? ` (há ${formatMinutesLabel(late)})` : ""}`});
       });
     }
     // E-mails sem ciência nem resposta há mais de 30 min (mesma conta do resumo da Caixa de entrada).

@@ -389,3 +389,14 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
   html.theme-dark{filter:invert(1) hue-rotate(180deg) brightness(.96) contrast(.92);background:#fff}
   html.theme-dark img,html.theme-dark video,html.theme-dark canvas,html.theme-dark .shift-notice-preview img{filter:invert(1) hue-rotate(180deg)}
 }
+
+/* Tutorial */
+.tutorial-panel h3{margin:0 0 4px}
+.tutorial-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px;margin-top:16px}
+.tutorial-card{display:flex;gap:14px;padding:16px 18px;border:1px solid var(--rd-line);border-radius:14px;background:#fff}
+.tutorial-num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#0f2747;color:#fff;font-weight:700;font-size:13px}
+.tutorial-card h4{margin:4px 0 8px;font-size:15px;color:#0f2747}
+.tutorial-card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#334155}
+.tutorial-card li{margin-bottom:5px}
+.tutorial-go{margin-top:6px;padding:0;border:0;background:none;color:#16a34a;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+@media(max-width:600px){.tutorial-grid{grid-template-columns:1fr}}
