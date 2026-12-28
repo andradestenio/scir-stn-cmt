@@ -3378,14 +3378,14 @@
             </div>
           </div>
           <fieldset class="patient-profile-fieldset pending-status-fieldset hidden" id="pendingStatusFieldset">
-            <legend class="patient-profile-title">Situação da pendência: <small>clique de novo para desmarcar</small></legend>
+            <legend class="patient-profile-title">Situação da pendência: <small>pode marcar as duas</small></legend>
             <div class="patient-profile-options" role="group" aria-label="Situação da pendência">
               <label class="patient-profile-option pending">
-                <input type="radio" name="pendingStatus" value="monitorar">
+                <input type="checkbox" name="pendingStatus" value="monitorar">
                 <span>Monitorar</span>
               </label>
               <label class="patient-profile-option pending">
-                <input type="radio" name="pendingStatus" value="em_fila">
+                <input type="checkbox" name="pendingStatus" value="em_fila">
                 <span>Em fila</span>
               </label>
             </div>
@@ -7228,20 +7228,20 @@
     return `<div class="rich-output">${escapeHtml(plainValue || "").replace(/\n/g,"<br>")}</div>`;
   }
 
-  // Situação da pendência (Monitorar / Em fila), escolhida nas tags do formulário.
+  // Situação da pendência (Monitorar / Em fila), escolhida nas tags do formulário — pode marcar as duas.
   const PENDING_STATUS = {monitorar:"Monitorar", em_fila:"Em fila"};
-  function pendingStatusOf(record){ return record?.module === "yellow" && PENDING_STATUS[record?.pendingStatus] ? record.pendingStatus : ""; }
-  function pendingStatusLabel(record){ return PENDING_STATUS[pendingStatusOf(record)] || "Monitorar"; }
-  function selectedPendingStatus(){ return document.querySelector('input[name="pendingStatus"]:checked')?.value || ""; }
-  function setSelectedPendingStatus(key){ document.querySelectorAll('input[name="pendingStatus"]').forEach(input => { input.checked = input.value === key; }); }
-  document.addEventListener("pointerdown", event => {
-    const input = event.target.closest('label.patient-profile-option.pending')?.querySelector('input[name="pendingStatus"]');
-    if(input) input.dataset.wasChecked = input.checked ? "1" : "";
-  });
-  document.addEventListener("click", event => {
-    const input = event.target.closest?.('input[name="pendingStatus"]');
-    if(input && input.dataset.wasChecked === "1"){ input.checked = false; input.dataset.wasChecked = ""; }
-  });
+  function pendingStatusKeys(record){
+    if(record?.module !== "yellow") return [];
+    const raw = Array.isArray(record?.pendingStatus) ? record.pendingStatus : (record?.pendingStatus ? [record.pendingStatus] : []);
+    return Object.keys(PENDING_STATUS).filter(key => raw.includes(key));
+  }
+  function pendingStatusText(record){ return pendingStatusKeys(record).map(key => PENDING_STATUS[key]).join(" · "); }
+  function pendingStatusLabel(record){ return pendingStatusText(record) || "Monitorar"; }
+  function selectedPendingStatus(){ return [...document.querySelectorAll('input[name="pendingStatus"]:checked')].map(input => input.value); }
+  function setSelectedPendingStatus(keys){
+    const set = new Set(Array.isArray(keys) ? keys : (keys ? [keys] : []));
+    document.querySelectorAll('input[name="pendingStatus"]').forEach(input => { input.checked = set.has(input.value); });
+  }
 
   // Motivos da negativa (múltipla escolha).
   const DENIAL_REASONS = {sem_leito:"Sem leito disponível", fora_carta:"Fora da carta de serviços", especialidade:"Necessita especialidade indisponível", elucidacao:"Elucidação diagnóstica pendente", sem_criterio:"Sem critérios de internação", outra_unidade:"Direcionado à unidade de referência"};
@@ -7256,10 +7256,20 @@
   }
 
   // Negativa com motivo: "Negado. Sem leito disponível." (Negado em vermelho e negrito).
+  // Pendência com situação: "Monitorar · Em fila." (em âmbar e negrito) antes do texto do status.
   function deniedStatusText(record){ return `Negado. ${denialReasonText(record)}.`; }
+  function statusPrefixText(record){
+    if(denialReasonKeys(record).length) return deniedStatusText(record);
+    if(pendingStatusKeys(record).length) return `${pendingStatusText(record)}.`;
+    return "";
+  }
+  function statusPrefixHtml(record){
+    if(denialReasonKeys(record).length) return `<div class="denial-reason-line"><strong style="color:#b42318">Negado</strong>. ${escapeHtml(denialReasonText(record))}.</div>`;
+    if(pendingStatusKeys(record).length) return `<div class="denial-reason-line"><strong style="color:#b45309">${escapeHtml(pendingStatusText(record))}</strong>.</div>`;
+    return "";
+  }
   function recordStatusDocumentHtml(record, {withReasons=true}={}){
-    const reasons = withReasons ? denialReasonText(record) : "";
-    const reasonLine = reasons ? `<div class="denial-reason-line"><strong style="color:#b42318">Negado</strong>. ${escapeHtml(reasons)}.</div>` : "";
+    const reasonLine = withReasons ? statusPrefixHtml(record) : "";
     const safe = sanitizeRichHtml(record?.statusHtml || "");
     if(denialReasonStatusIsAuto(record)) return reasonLine || `<div class="record-status-rich"></div>`;
     if(richPlainText(safe)){
@@ -7269,16 +7279,19 @@
   }
 
   function recordStatusDocumentText(record, {withReasons=true}={}){
-    const reasons = withReasons && denialReasonText(record) ? deniedStatusText(record) : "";
+    const reasons = withReasons ? statusPrefixText(record) : "";
     const status = denialReasonStatusIsAuto(record) ? "" : (richPlainText(record?.statusHtml || "") || String(record?.status || ""));
     return [reasons, status].filter(Boolean).join("\n");
   }
-  // Quando o plantonista só marca o motivo, o status salvo é "Negado. <motivo>." (não repetir).
+  // Status extra sem a parte automática (motivo da negativa / situação da pendência).
+  function recordStatusExtraText(record){ return recordStatusDocumentText(record, {withReasons:false}); }
+  // Quando o plantonista só marca as tags, o status salvo é o próprio texto delas (não repetir).
   function denialReasonStatusIsAuto(record){
-    if(!denialReasonKeys(record).length) return false;
     const status = String(record?.status || "").trim();
     const rich = richPlainText(record?.statusHtml || "").trim();
-    return [denialReasonText(record), deniedStatusText(record)].includes(status) && (!rich || rich === status);
+    if(denialReasonKeys(record).length) return [denialReasonText(record), deniedStatusText(record)].includes(status) && (!rich || rich === status);
+    if(pendingStatusKeys(record).length) return [pendingStatusText(record), `${pendingStatusText(record)}.`].includes(status) && (!rich || rich === status);
+    return false;
   }
 
   function recordStatusDocumentCss(){
@@ -10880,7 +10893,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     $("status").value = record.status || "";
     initRichEditor("status");
     setSelectedDenialReasons(record.denialReasons);
-    setSelectedPendingStatus(record.pendingStatus || "");
+    setSelectedPendingStatus(record.pendingStatus || []);
     if(denialReasonStatusIsAuto(record)){ $("status").value = ""; setRichEditorValue("status", "", ""); }
     else setRichEditorValue("status", record.statusHtml || "", record.status || "");
     $("blueRecordType").value = record.blueRecordType || "";
@@ -11173,7 +11186,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       status: $("status").value.trim(),
       statusHtml: getRichEditorHtml("status"),
       denialReasons: $("module").value === "red" ? selectedDenialReasons() : [],
-      pendingStatus: $("module").value === "yellow" ? selectedPendingStatus() : "",
+      pendingStatus: $("module").value === "yellow" ? selectedPendingStatus() : [],
       blueRecordType: $("module").value === "blue" ? $("blueRecordType").value : "",
       blueOutcome: $("module").value === "blue" ? selectedBlueOutcome() : "",
       evaluationSpecialty: $("module").value === "blue" && $("blueRecordType").value === "avaliacao" ? $("evaluationSpecialty").value.trim() : "",
@@ -11211,8 +11224,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       record.statusHtml = "";
     }
     // Pendência só com a tag marcada: o status passa a ser a própria situação.
-    if(record.module === "yellow" && record.pendingStatus && !record.status){
-      record.status = `${PENDING_STATUS[record.pendingStatus]}.`;
+    if(record.module === "yellow" && pendingStatusKeys(record).length && !record.status){
+      record.status = `${pendingStatusText(record)}.`;
       record.statusHtml = "";
     }
     if(!record.patient || !record.origin || !record.hd || !record.destination || !record.status){
@@ -11513,7 +11526,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
     return `<div class="sbar-record-full">${rows.map(([label,value]) => {
       const content = label === "Status"
-        ? (denialReasonKeys(record).length ? `<div class="rich-output">${recordStatusDocumentHtml(record)}</div>` : richHtmlForOutput(record.statusHtml, value))
+        ? (statusPrefixText(record) ? `<div class="rich-output">${recordStatusDocumentHtml(record)}</div>` : richHtmlForOutput(record.statusHtml, value))
         : `<span>${escapeHtml(value)}</span>`;
       return `<div class="sbar-record-line"><strong>${escapeHtml(label)}:</strong>${content}</div>`;
     }).join("")}</div>`;
@@ -11538,7 +11551,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       ["Unidade de origem", record.origin || ""],
       ["HD/Problemas", record.hd || ""],
       ["Destino", recordDestinationText(record)],
-      ["Status", denialReasonKeys(record).length ? recordStatusDocumentText(record) : (record.status || "")]
+      ["Status", statusPrefixText(record) ? recordStatusDocumentText(record) : (record.status || "")]
     ];
     appendExternalTransferRows(lines, record);
     if(record.module === "blue" && record.blueRecordType){
@@ -13791,7 +13804,8 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
     if(item.kind !== "yellow") return `${item.label}${item.detail ? ` — ${item.detail}` : ""}`;
     const source = normalizeRequestSource(item.record?.requestSource);
     const central = source === "crue" ? "da CRUE" : source === "cerel" ? "da CEREL" : source === "interna" ? "da regulação interna" : "da central de regulação";
-    return `Pendência em aberto — monitorar conforme resposta ${central}.`;
+    const tags = pendingStatusText(item.record);
+    return tags ? `Pendência em aberto (${tags}) — acompanhar conforme resposta ${central}.` : `Pendência em aberto — monitorar conforme resposta ${central}.`;
   }
   function sbarRecommendationsMarkup(openItems){
     if(!openItems.length) return `<div class="sbar-recommend-empty">Nenhum item em aberto para o próximo plantão.</div>`;
@@ -13846,7 +13860,7 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
         ["Unidade de origem", r.origin || ""],
         ["HD/Problemas", r.hd || ""],
         ["Destino", item.kind === "transfer" ? (r.destination || "") : recordDestinationText(r)],
-        ["Status", r.status || ""]
+        ["Status", [statusPrefixText(r), recordStatusExtraText(r)].filter(Boolean).join(" ") || r.status || ""]
       ];
       appendExternalTransferRows(rows, r);
       if(isEvaluationRecord(r)) rows.push(["Especialidade", r.evaluationSpecialty || ""], ["Data", r.evaluationDate ? `${formatEvaluationDate(r.evaluationDate)}${r.evaluationTime ? ` ${r.evaluationTime}` : ""}` : ""]);
@@ -13860,7 +13874,7 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
     const short = (text, n=60) => sbarShortText(String(text || "").replace(/\s+/g, " ").trim(), n);
     const groups = [
       ["Autorizações", records.filter(r => r.module === "green"), r => short(r.authorizationWardBed || r.destination)],
-      ["Negativas", records.filter(r => r.module === "red"), r => short(denialReasonText(r) || r.status)],
+      ["Negativas", records.filter(r => r.module === "red"), r => short([denialReasonText(r), recordStatusExtraText(r)].filter(Boolean).join(". ") || r.status, 90)],
       ["Transferências externas", records.filter(r => r.module === "transfer" && !openIds.has(r.id)), r => short([r.destination, externalTransferStatusLabel(r.externalTransferStatus)].filter(Boolean).join(" · "))],
       ["Avaliações e exames", records.filter(r => r.module === "blue" && !isBluePending(r)), r => (blueOutcomeOf(r) ? `${BLUE_OUTCOMES[r.blueOutcome]} · ` : "") + short([r.evaluationSpecialty, r.evaluationDate ? `${formatDate(r.evaluationDate)}${r.evaluationTime ? ` ${r.evaluationTime}` : ""}` : ""].filter(Boolean).join(" · ") || r.status)]
     ].filter(([, list]) => list.length);
