@@ -7,8 +7,24 @@ const now = Date.parse("2026-12-28T00:20:00-04:00");
 const secret = {patient:"FULANO SECRETO", hd:"HD SECRETO", origin:"ORIGEM SECRETA", destination:"DESTINO SECRETO", status:"NOTA SECRETA", id:"ID-SECRETO"};
 const state = {
   shift:{id:"SHIFT-SECRETO", professional:"MEDICO SECRETO", type:"Noite — 19h00 às 07h00", status:"EM ANDAMENTO", startedAt:"2026-12-27T19:04:00-04:00"},
+  bedCensus:{censusDate:"2026-12-27", censusTime:"18:40", performedBy:"FULANA SECRETA", observations:"OBS SECRETA",
+    infectologia:{masc2:"2", masc2Ppl:"0", fem:"1", utiColetivo:"1", utiIsolamento:"0"}, clinica:{masc1:"0", utiGeral:""}, prontoAtendimento:{masc:""},
+    availableBeds:{infectologia:{masc2:"LEITO SECRETO"}}},
+  sectorScales:[
+    {sector:"Infectologia", month:12, year:2026, people:[
+      {shortName:"COLEGA SECRETO", phone:"FONE SECRETO", shifts:[{day:27, start:"19:00", end:"07:00"}]},
+      {shortName:"OUTRO SECRETO", shifts:[{day:27, start:"07:00", end:"19:00"}, {day:27, code:"LM", absence:"Licença SECRETA"}]}]},
+    {sector:"UTI", month:12, year:2026, people:[{shortName:"SECRETO", shifts:[{day:28, start:"07:00", end:"13:00"}]}]}
+  ],
+  calendarShifts:[
+    {date:"2027-01-02", start:"19:00", turn:"Noite", sector:"NIR"}, {date:"2026-12-30", start:"07:00", turn:"Dia", sector:"SETOR SECRETO"},
+    {date:"2026-12-20", start:"07:00", turn:"Dia", sector:"NIR"}],
+  inboxMail:{shiftId:"SHIFT-SECRETO", items:{
+    a:{subject:"ASSUNTO SECRETO", receivedAt:"2026-12-27T20:00:00-04:00"}, b:{receivedAt:"2026-12-27T21:00:00-04:00", readAt:"x"},
+    c:{receivedAt:"2026-12-27T21:00:00-04:00", respondedAt:"x"}, d:{receivedAt:"2026-12-27T21:00:00-04:00", acknowledgedAt:"x"},
+    e:{receivedAt:"2026-12-27T10:00:00-04:00"}, f:{receivedAt:"2026-12-27T21:00:00-04:00", excludedAt:"x"}}},
   records:[
-    {...secret, module:"yellow", requestTime:"19:40", pendingStatus:["em_fila"]},
+    {...secret, module:"yellow", requestTime:"19:40", pendingStatus:["em_fila"], reevaluateAt:"2026-12-28T02:00:00-04:00"},
     {...secret, module:"green", requestTime:"00:05"},
     {...secret, module:"red", requestTime:"21:15", denialReasons:["sem_leito"]},
     {...secret, module:"transfer", requestTime:"22:10", externalTransferStatus:"solicitada"},
@@ -50,7 +66,7 @@ test("nenhum dado de paciente, plantonista ou identificador sai no resumo públi
 });
 
 test("sem plantão, encerrado e erro do banco", async () => {
-  assert.deepEqual(shiftWidgetSummary(null, now), {hasShift:false});
+  assert.deepEqual(shiftWidgetSummary(null, now), {hasShift:false, census:null, onDuty:[], nextShift:null});
   const closed = shiftWidgetSummary({...state, shift:{...state.shift, status:"ENCERRADO", endedAt:"2026-12-28T07:02:00-04:00"}}, now);
   assert.equal(closed.active, false);
   assert.equal(closed.endedAt, Date.parse("2026-12-28T07:02:00-04:00"));
@@ -66,4 +82,19 @@ test("o resto da rota continua exigindo login", async () => {
     assert.equal((await call(handler, method, url)).statusCode, 401);
   }
   assert.equal(reads, 0);
+});
+
+test("censo soma os leitos livres e a escala mostra só quantos e até que horas", () => {
+  const r = shiftWidgetSummary(state, now);
+  assert.deepEqual(r.census, {at:Date.parse("2026-12-27T18:40:00-04:00"), sections:[
+    {key:"infectologia", ward:3, uti:1}, {key:"clinica", ward:0, uti:null}, {key:"prontoAtendimento", ward:null, uti:null}]});
+  assert.deepEqual(r.onDuty, [{sector:"Infectologia", count:1, until:Date.parse("2026-12-28T07:00:00-04:00")}]);
+});
+
+test("espera mais antiga, e-mails sem resposta, reavaliações e próximo plantão do NIR", () => {
+  const r = shiftWidgetSummary(state, now);
+  assert.equal(r.oldestAt, Date.parse("2026-12-27T19:40:00-04:00"));
+  assert.equal(r.emails, 2);
+  assert.deepEqual(r.reviews, {count:1, nextAt:Date.parse("2026-12-28T02:00:00-04:00")});
+  assert.deepEqual(r.nextShift, {at:Date.parse("2027-01-02T19:00:00-04:00"), turn:"Noite"});
 });
