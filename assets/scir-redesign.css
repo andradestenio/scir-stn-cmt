@@ -316,3 +316,18 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
 .tl-attention-row.crit .tl-attention-badge{border-color:#f1a3a3!important;color:#b91c1c!important}
 .tl-attention-tag{margin-top:4px;--c:#c2410c;background:#fff!important;color:#c2410c!important;border:1px solid #fdba74}
 .tl-attention-row.crit .tl-attention-tag{--c:#b91c1c;color:#b91c1c!important;border-color:#f1a3a3}
+
+/* Aviso do plantão (imagem/texto para o grupo) */
+.shift-notice-dialog{position:fixed;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:20px;padding:24px;box-shadow:0 30px 80px rgba(15,39,71,.28);color:#0f2747}
+.shift-notice-dialog::backdrop{background:rgba(15,39,71,.45)}
+.shift-notice-dialog h3{margin:0 32px 6px 0;font-size:19px}
+.shift-notice-info{margin:0 0 18px;color:#64748b;font-size:13.5px;line-height:1.5}
+.shift-notice-actions{display:flex;gap:10px}.shift-notice-actions .btn{flex:1;min-height:44px;border-radius:11px;font-weight:700}
+.shift-notice-actions.three{flex-wrap:wrap}.shift-notice-actions.three .btn:first-child{flex-basis:100%}
+.shift-notice-yes{background:#22c55e!important;color:#062b14!important;border:0!important}
+.shift-notice-yes:disabled{opacity:.45;cursor:not-allowed}
+.shift-notice-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border:0;border-radius:50%;background:#f1f5f9;color:#475569;font-size:20px;line-height:1;cursor:pointer}
+.shift-notice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-right:36px}
+.shift-notice-link{border:0;background:none;color:#16a34a;font-weight:700;font-size:13px;cursor:pointer}
+.shift-notice-preview{margin:12px 0 16px;border-radius:16px;background:#e9eef5;padding:10px;display:grid;place-items:center}
+.shift-notice-preview img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px 26px rgba(15,39,71,.14)}
