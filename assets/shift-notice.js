@@ -50,6 +50,7 @@
 
   // Censo: setores com vaga (nome, quantidade e números dos leitos) por área.
   const SECTION_NAMES = {infectologia:"Infectologia", clinica:"Clínica Médica", prontoAtendimento:"Pronto Atend."};
+  const sectionTitle = (sec, count) => sec.key === "prontoAtendimento" && count > 2 ? "Pronto Atend." : sec.key === "prontoAtendimento" ? "Pronto Atendimento" : sec.name;
   const SECTION_COLORS = {infectologia:["#0f766e","#e6f7f3","#14b8a6"], clinica:["#1d4ed8","#eaf1fd","#3b82f6"], prontoAtendimento:["#c2410c","#fff1e6","#f97316"]};
   const shortLabel = label => /^UTI\b/.test(label) ? String(label).replace(/ - /g, " ") : String(label).replace(/ - Coletivo$/, "").replace(/ - /g, " · ");
   function bedList(text){
@@ -66,8 +67,8 @@
         rows.push({label:shortLabel(label), value, beds:bedList(census.availableBeds?.[key]?.[field])});
       });
       return {key, name:SECTION_NAMES[key], total:bedCensusSectionTotal(census, key), rows};
-    });
-    const inf = sections[0].total, cli = sections[1].total;
+    }).filter(sec => !(sec.key === "prontoAtendimento" && sec.total === null)); // PA não preenchido: sai do aviso e as colunas se redistribuem
+    const inf = sections.find(x => x.key === "infectologia")?.total ?? null, cli = sections.find(x => x.key === "clinica")?.total ?? null;
     const has = sections.some(s => s.total !== null);
     const when = census.censusTime ? `Censo atualizado às ${String(census.censusTime).replace(":", "h")}` : census.updatedAt ? `Censo atualizado em ${formatDateTime(census.updatedAt)}` : "";
     return {has, sections, grand:inf === null && cli === null ? null : (inf || 0) + (cli || 0), footer:[when, census.performedBy ? `por ${census.performedBy}` : ""].filter(Boolean).join(" · ")};
@@ -145,7 +146,7 @@
 
     // Censo detalhado.
     if(census){
-      y += 10; const top = y; const colW = inner / 3; const headH = 62;
+      y += 10; const top = y; const colW = inner / census.sections.length; const headH = 62;
       // altura de cada coluna
       const colLayout = census.sections.map(sec => {
         let h = 36; const items = [];
@@ -173,7 +174,7 @@
         ctx.font = font(400, 11.5);
         const parts = census.sections.map(s => [s.key === "infectologia" ? "Infecto" : s.key === "clinica" ? "Clínica" : "PA", s.total === null ? "—" : String(s.total), SECTION_COLORS[s.key][2]]);
         let rx = W - PAD - 16; const ry = top + 36;
-        const paNote = "(fora do total)"; ctx.font = font(400, 10.5); rx -= ctx.measureText(paNote).width; T(paNote, rx, ry, font(400, 10.5), "#9fb3cc"); rx -= 6;
+        if(census.sections.some(x => x.key === "prontoAtendimento")){ const paNote = "(fora do total)"; ctx.font = font(400, 10.5); rx -= ctx.measureText(paNote).width; T(paNote, rx, ry, font(400, 10.5), "#9fb3cc"); rx -= 6; }
         [...parts].reverse().forEach(([label, value, color]) => {
           ctx.font = font(700, 12.5); const vw = ctx.measureText(value).width; rx -= vw; T(value, rx, ry, font(700, 12.5), "#ffffff"); rx -= 5;
           ctx.font = font(400, 11.5); const lw = ctx.measureText(label).width; rx -= lw; T(label, rx, ry, font(400, 11.5), "#cbd8ea"); rx -= 12;
@@ -183,7 +184,7 @@
         colLayout.forEach((col, i) => {
           const x = PAD + i * colW; let cy = top + headH + 22; const [fg, bg] = SECTION_COLORS[col.sec.key];
           if(i){ ctx.fillStyle = "#e8eef5"; ctx.fillRect(x, top + headH, 1, bodyH); }
-          T(col.sec.name, x + 13, cy, font(700, 12.5), NAVY);
+          T(sectionTitle(col.sec, census.sections.length), x + 13, cy, font(700, 12.5), NAVY);
           T(col.sec.total === null ? "—" : String(col.sec.total), x + colW - 13, cy + 1, font(700, 17), fg, "right");
           cy += 14;
           if(!col.items.length){ T(col.sec.total === null ? "Não informado" : "Sem vaga", x + 13, cy + 14, font(400, 11.5), MUTED); }
