@@ -125,22 +125,31 @@
       y += 26 + 20;
     }
 
-    // Médico plantonista.
-    if(draw){ card(ctx, PAD, y, inner, 80, 18);
-      ctx.beginPath(); ctx.arc(PAD + 41, y + 40, 29, 0, Math.PI * 2); ctx.fillStyle = "rgba(34,197,94,.25)"; ctx.fill();
-      ctx.beginPath(); ctx.arc(PAD + 41, y + 40, 25, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
-      T(data.initials, PAD + 41, y + 46, font(700, 17), "#ffffff", "center");
-      T("Médico plantonista", PAD + 82, y + 33, font(400, 11.5), MUTED);
-      ctx.font = font(700, 19); T(wrap(ctx, data.doctor, inner - 100)[0], PAD + 82, y + 56, font(700, 19), NAVY); }
-    y += 80;
+    // Médico plantonista e contato no mesmo cartão; a troca (se houver) vem logo abaixo.
+    const cardH = data.contact ? 98 : 80;
+    if(draw){ card(ctx, PAD, y, inner, cardH, 18);
+      const cy0 = y + cardH / 2;
+      ctx.beginPath(); ctx.arc(PAD + 41, cy0, 29, 0, Math.PI * 2); ctx.fillStyle = "rgba(34,197,94,.25)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(PAD + 41, cy0, 25, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
+      T(data.initials, PAD + 41, cy0 + 6, font(700, 17), "#ffffff", "center");
+      const top = data.contact ? y + 30 : y + 33;
+      T("Médico plantonista", PAD + 82, top, font(400, 11.5), MUTED);
+      ctx.font = font(700, 19); T(wrap(ctx, data.doctor, inner - 100)[0], PAD + 82, top + 23, font(700, 19), NAVY);
+      if(data.contact){
+        const px = PAD + 82, py = top + 34;
+        ctx.save(); ctx.translate(px, py); ctx.scale(14 / 24, 14 / 24);
+        ctx.strokeStyle = GREEN; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.stroke(new Path2D("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"));
+        ctx.restore();
+        T(data.contact, px + 21, py + 12, font(600, 14.5), "#1e3a5f");
+      }
+    }
+    y += cardH;
 
-    // Contato e troca.
-    const cells = [["Contato", data.contact], ["Troca de plantão com", data.swap]].filter(([, v]) => v);
-    if(cells.length){
-      y += 10; const cw = cells.length === 2 ? (inner - 10) / 2 : inner;
-      cells.forEach(([label, value], i) => { const x = PAD + i * (cw + 10);
-        if(draw){ card(ctx, x, y, cw, 56, 16, "rgba(255,255,255,.68)", "#dbe4ef", false); T(label, x + 15, y + 23, font(400, 11.5), MUTED);
-          ctx.font = font(700, 14.5); T(wrap(ctx, value, cw - 30)[0], x + 15, y + 43, font(700, 14.5), NAVY); } });
+    if(data.swap){
+      y += 10;
+      if(draw){ card(ctx, PAD, y, inner, 56, 16, "rgba(255,255,255,.68)", "#dbe4ef", false); T("Troca de plantão com", PAD + 15, y + 23, font(400, 11.5), MUTED);
+        ctx.font = font(700, 14.5); T(wrap(ctx, data.swap, inner - 30)[0], PAD + 15, y + 43, font(700, 14.5), NAVY); }
       y += 56;
     }
 
