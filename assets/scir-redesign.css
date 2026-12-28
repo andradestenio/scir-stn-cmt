@@ -400,3 +400,7 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .tutorial-card li{margin-bottom:5px}
 .tutorial-go{margin-top:6px;padding:0;border:0;background:none;color:#16a34a;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 @media(max-width:600px){.tutorial-grid{grid-template-columns:1fr}}
+.tutorial-card>div:not(.tutorial-num){min-width:0;flex:1}
+.tutorial-shot{display:block;margin:10px 0 4px;border:1px solid var(--rd-line);border-radius:12px;overflow:hidden;background:#f4f6fa;max-height:340px}
+.tutorial-shot img{display:block;width:100%;height:auto;object-fit:cover;object-position:top}
+.tutorial-shot:hover{border-color:#86efac}
