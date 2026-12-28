@@ -1,7 +1,7 @@
-SCIR Conector para Safari (iPad e iPhone)
+Meu NIR Conector para Safari (iPad e iPhone)
 =========================================
 
-Esta pasta tem a extensão do SCIR (a mesma do Chrome, versão 1.8.6) pronta para virar
+Esta pasta tem a extensão do Meu NIR (a mesma do Chrome, versão 1.8.7) pronta para virar
 um app de iPad. O Safari do iPad só aceita extensões que vêm dentro de um app, montado no Xcode.
 
 1) Preparar o Xcode (uma vez)
@@ -12,12 +12,12 @@ um app de iPad. O Safari do iPad só aceita extensões que vêm dentro de um app
 2) Criar o projeto
    - Clique duas vezes em "Criar projeto Xcode.command".
      (Se o macOS bloquear: botão direito > Abrir > Abrir.)
-   - Ele cria a pasta "projeto-xcode" e abre o projeto "SCIR Conector" no Xcode.
+   - Ele cria a pasta "projeto-xcode" e abre o projeto "Meu NIR Conector" no Xcode.
 
 3) Assinar
-   - No Xcode, clique no projeto "SCIR Conector" (barra da esquerda, no topo).
-   - Em TARGETS, escolha "SCIR Conector" > aba "Signing & Capabilities" > Team: o seu nome (Personal Team).
-   - Repita para o target "SCIR Conector Extension".
+   - No Xcode, clique no projeto "Meu NIR Conector" (barra da esquerda, no topo).
+   - Em TARGETS, escolha "Meu NIR Conector" > aba "Signing & Capabilities" > Team: o seu nome (Personal Team).
+   - Repita para o target "Meu NIR Conector Extension".
    - Se reclamar do Bundle Identifier, troque "br.scir.conector" por algo só seu,
      ex.: br.stenioandrade.scirconector (a extensão fica .../scirconector.Extension).
 
@@ -29,7 +29,7 @@ um app de iPad. O Safari do iPad só aceita extensões que vêm dentro de um app
      confie no seu Apple ID.
 
 5) Ativar no Safari do iPad
-   - Ajustes > Apps > Safari > Extensões > SCIR Conector > ativar.
+   - Ajustes > Apps > Safari > Extensões > Meu NIR Conector > ativar.
    - Em "Permissões", deixe "Permitir" para: scir-stn-cmt.vercel.app, cemetron-hospub.sesau.ro.gov.br,
      webmail.sesau.ro.gov.br e web.whatsapp.com.
    - No Safari, abra o SCIR e as abas do Hospub / webmail / WhatsApp Web e recarregue.

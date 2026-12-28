@@ -1,16 +1,16 @@
-SCIR — CONECTOR HOSPUB E E-MAIL
+Meu NIR — CONECTOR HOSPUB E E-MAIL
 Versão 1.6.0
 
 NOVO NA 1.6.0: os anexos dos e-mails também chegam no Telegram (até ~3 MB por
-e-mail; acima disso chega um aviso para abrir no SCIR).
+e-mail; acima disso chega um aviso para abrir no Meu NIR).
 
 NOVO NA 1.5.0: anexa o PDF da autorização (assinado com VIDaaS, se quiser) ao
-responder um e-mail pelo SCIR.
+responder um e-mail pelo Meu NIR.
 
 NOVO NA 1.4.1: corrige o erro "no valid authtoken present" ao enviar respostas.
 
 NOVO NA 1.4.0: responder, responder a todos e encaminhar e-mails direto pelo
-SCIR. Ao abrir um e-mail no SCIR, use os botões "Responder", "Responder a
+Meu NIR. Ao abrir um e-mail no Meu NIR, use os botões "Responder", "Responder a
 todos" ou "Encaminhar", escreva e clique em "Enviar". O conector envia pelo
 webmail aberto neste Chrome (conta nr.cemetron) e o e-mail fica em "Enviados"
 do Zimbra. Nada é enviado sem o clique em "Enviar". Ao atualizar, o Chrome
@@ -21,28 +21,28 @@ destinatário, assunto, prévia do texto e nomes dos anexos). Os arquivos
 anexos não saem deste computador.
 
 DESDE A 1.2.0: aviso no WhatsApp. Com o Chrome aberto e logado no webmail, o
-conector confere a caixa do NIR a cada minuto e avisa o SCIR dos e-mails novos
-(resumo de cada e-mail). O SCIR envia o WhatsApp durante o plantão do login
-principal. Ativação: abra o SCIR no login principal neste Chrome. Um "!" vermelho
+conector confere a caixa do NIR a cada minuto e avisa o Meu NIR dos e-mails novos
+(resumo de cada e-mail). O Meu NIR envia o WhatsApp durante o plantão do login
+principal. Ativação: abra o Meu NIR no login principal neste Chrome. Um "!" vermelho
 no ícone do conector indica que é preciso entrar no webmail.
 
 NOVO NA 1.1.0: leitura dos e-mails do NIR pelo webmail aberto neste Chrome
 (somente leitura). Entre em https://webmail.sesau.ro.gov.br numa aba e use a
-“Caixa de entrada” do SCIR. Ao recarregar, aceite a permissão para o webmail.
+“Caixa de entrada” do Meu NIR. Ao recarregar, aceite a permissão para o webmail.
 
 INSTALAÇÃO NO GOOGLE CHROME
 
-1. Extraia o pacote completo do SCIR em uma pasta do computador.
+1. Extraia o pacote completo do Meu NIR em uma pasta do computador.
 2. No Chrome, abra o endereço: chrome://extensions
 3. Ative o botão “Modo do desenvolvedor”, no canto superior direito.
 4. Clique em “Carregar sem compactação”.
 5. Selecione a pasta “conector-hospub” deste pacote.
 6. Abra ou atualize estas duas páginas no mesmo Chrome:
    - Visual Hospub: https://cemetron-hospub.sesau.ro.gov.br/
-   - SCIR: https://scir-stn-cmt.vercel.app/
+   - Meu NIR: https://scir-stn-cmt.vercel.app/
 7. Entre normalmente nos dois sistemas.
 8. No Hospub, abra Internação → Consulta por Clínica.
-9. No SCIR, inicie o plantão e abra o módulo “Ocupação Hospub”.
+9. No Meu NIR, inicie o plantão e abra o módulo “Ocupação Hospub”.
 10. Clique em “Configurar leitos operacionais” e informe uma única vez o total de leitos de cada setor.
 11. Clique em “Atualizar do Hospub” para realizar a primeira conferência.
 
@@ -50,10 +50,10 @@ ATUALIZAÇÃO DA VERSÃO ANTERIOR
 
 1. Substitua os arquivos pelo conteúdo do novo pacote.
 2. Abra chrome://extensions
-3. No cartão do conector (“SCIR — Conector Hospub e E-mail”), clique no botão “Recarregar”.
+3. No cartão do conector (“Meu NIR — Conector Hospub e E-mail”), clique no botão “Recarregar”.
 4. Se você extraiu o pacote em outra pasta, remova o conector antigo e use
    “Carregar sem compactação” para selecionar a nova pasta conector-hospub.
-5. Atualize as abas do Hospub e do SCIR uma vez.
+5. Atualize as abas do Hospub e do Meu NIR uma vez.
 
 A versão 1.0.2 ativa automaticamente o conector na página correta do Hospub,
 inclusive quando “Consulta por Clínica” estiver dentro de um quadro interno.
@@ -68,7 +68,7 @@ FUNCIONAMENTO
 - Entram na consulta as clínicas assistenciais, inclusive todas as opções iniciadas por “PA”.
 - São excluídas automaticamente as opções “Todas”, “Teste Hospub Clínica” e “XXXXXXX”.
 - Cadastros repetidos com a mesma lista de pacientes não são contados duas vezes.
-- Apenas o nome do setor, a quantidade de pacientes e o horário da coleta chegam ao SCIR.
+- Apenas o nome do setor, a quantidade de pacientes e o horário da coleta chegam ao Meu NIR.
 - Nenhum nome, prontuário, leito individual, CID ou diagnóstico é enviado ou armazenado.
 - Quando o plantão é encerrado, as atualizações automáticas são interrompidas.
 
@@ -76,15 +76,15 @@ Não é necessário alterar código, executar SQL ou criar variável na Vercel.
 
 NOVIDADE DA VERSÃO 1.7.0 — DEMANDAS DOS GRUPOS DO WHATSAPP
 - Abra o WhatsApp Web (https://web.whatsapp.com) neste mesmo Chrome e deixe a aba aberta.
-- O conector só LÊ: não responde, não clica e não abre conversas. Nada é marcado como lido pelo SCIR.
+- O conector só LÊ: não responde, não clica e não abre conversas. Nada é marcado como lido pelo Meu NIR.
 - Na lista de conversas ele acompanha quantas mensagens não lidas há nos grupos monitorados.
 - Quando você abre um dos grupos no WhatsApp Web, as mensagens visíveis entram em
-  "Demandas WhatsApp" no SCIR, com status Pendente / Ciente / Resolvida.
-- Os grupos monitorados ficam em SCIR › Demandas WhatsApp › Grupos e contatos monitorados.
+  "Demandas WhatsApp" no Meu NIR, com status Pendente / Ciente / Resolvida.
+- Os grupos monitorados ficam em Meu NIR › Demandas WhatsApp › Grupos e contatos monitorados.
 - As mensagens ficam guardadas só neste Chrome (até 3 dias) e não vão para o servidor;
-  no SCIR fica salvo apenas o status que você marcar.
+  no Meu NIR fica salvo apenas o status que você marcar.
 
-NOVIDADE DA VERSÃO 1.8.0 — RESPONDER PELO SCIR E MONITORAR CONTATOS
+NOVIDADE DA VERSÃO 1.8.0 — RESPONDER PELO Meu NIR E MONITORAR CONTATOS
 - Em "Demandas WhatsApp", cada mensagem tem "Responder" e "Abrir conversa".
 - Ao clicar, o conector abre a conversa no WhatsApp Web (as mensagens ficam lidas, como se você abrisse)
   e, em "Enviar no WhatsApp", envia a resposta escrita por você, no seu nome, depois da confirmação.

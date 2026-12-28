@@ -2,7 +2,7 @@
 if(globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__) return;
 globalThis.__SCIR_HOSPUB_CONNECTOR_ACTIVE__ = true;
 
-const CONNECTOR_VERSION = "1.8.6";
+const CONNECTOR_VERSION = "1.8.7";
 let scanRunning = false;
 
 function cleanText(value){
@@ -181,8 +181,8 @@ function ensureWidget(){
   (document.head || document.documentElement).appendChild(style);
   const widget = document.createElement("div");
   widget.id = "scirHospubConnectorWidget";
-  widget.title = "Conector SCIR";
-  widget.innerHTML = '<span class="scir-dot"></span><span>SCIR</span><span class="scir-more"><span id="scirHospubConnectorText">Conector pronto</span><button id="scirHospubConnectorButton" type="button">Atualizar</button></span>';
+  widget.title = "Conector Meu NIR";
+  widget.innerHTML = '<span class="scir-dot"></span><span>Meu NIR</span><span class="scir-more"><span id="scirHospubConnectorText">Conector pronto</span><button id="scirHospubConnectorButton" type="button">Atualizar</button></span>';
   document.body.appendChild(widget);
   widget.querySelector("button").addEventListener("click",() => scanClinics(`manual-${Date.now()}`));
 }
@@ -282,8 +282,8 @@ async function scanClinics(requestId){
     const capturedAt = new Date().toISOString();
     notify({type:"CENSUS_RESULT",requestId,payload:{sectors:results,capturedAt,skippedSectors}});
     setWidgetText(skippedSectors.length
-      ? `SCIR atualizado: ${results.length} setores; ${skippedSectors.length} não lido(s)`
-      : `SCIR atualizado: ${results.length} setores`);
+      ? `Meu NIR atualizado: ${results.length} setores; ${skippedSectors.length} não lido(s)`
+      : `Meu NIR atualizado: ${results.length} setores`);
   }catch(error){
     notify({type:"SCAN_STATUS",status:"error",requestId,message:error?.message || "Falha ao consultar o Hospub"});
     setWidgetText("Falha na atualização — tente novamente");

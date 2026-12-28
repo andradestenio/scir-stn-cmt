@@ -1,7 +1,7 @@
 #!/bin/bash
-# Cria o projeto do Xcode do "SCIR Conector" para iPhone e iPad a partir da pasta "extensao".
+# Cria o projeto do Xcode do "Meu NIR Conector" para iPhone e iPad a partir da pasta "extensao".
 cd "$(dirname "$0")" || exit 1
-echo "== SCIR Conector para Safari (iPad/iPhone) =="
+echo "== Meu NIR Conector para Safari (iPad/iPhone) =="
 if ! xcode-select -p 2>/dev/null | grep -q "Xcode.app"; then
   echo
   echo "O Mac ainda não está usando o Xcode completo."
@@ -15,7 +15,7 @@ TOOL=safari-web-extension-packager
 xcrun --find "$TOOL" >/dev/null 2>&1 || TOOL=safari-web-extension-converter
 xcrun "$TOOL" "$PWD/extensao" \
   --project-location "$PWD/projeto-xcode" \
-  --app-name "SCIR Conector" \
+  --app-name "Meu NIR Conector" \
   --bundle-identifier "br.scir.conector" \
   --swift --ios-only --copy-resources --no-prompt --force
 STATUS=$?
