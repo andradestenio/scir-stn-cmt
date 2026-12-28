@@ -285,3 +285,20 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
   .login-v3 .login-card{padding:24px 22px 20px}
   .login-v3 .login-credit{position:static;padding:0 16px calc(16px + env(safe-area-inset-bottom));font-size:10px}
 }
+
+/* Dashboard: caixas alinhadas (sem altura em %, que o Safari ignora) */
+.dash-main{align-items:stretch!important}
+.dash-main>.dash-timeline{height:auto!important;align-self:stretch!important;min-height:0}
+.dash-side{align-self:stretch}
+.dash-sub{flex:1 1 auto;align-items:stretch!important}
+.dash-sub>.panel,.dash-sub>.dash-notes{height:auto!important;align-self:stretch!important;margin:0!important}
+.dash-notes{transform:none!important;border-radius:16px!important;padding:16px 18px 12px!important;box-shadow:0 1px 2px rgba(120,90,0,.12),0 8px 18px -10px rgba(120,90,0,.35)!important;display:flex;flex-direction:column}
+.dash-notes .note-tape{display:none}
+@media(max-width:1280px){.dash-sub{flex:none}}
+.dash-notes .note-foot{margin-top:auto}
+/* A linha do plantão acompanha a altura da coluna da direita e rola por dentro quando é maior */
+@media(min-width:1281px){
+  .dash-main>.dash-timeline>*{flex-shrink:0}
+  .dash-main>.dash-timeline{contain:size;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .dash-sub{flex:1 1 auto}
+}
