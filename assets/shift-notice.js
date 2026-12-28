@@ -70,8 +70,10 @@
     }).filter(sec => !(sec.key === "prontoAtendimento" && sec.total === null)); // PA não preenchido: sai do aviso e as colunas se redistribuem
     const inf = sections.find(x => x.key === "infectologia")?.total ?? null, cli = sections.find(x => x.key === "clinica")?.total ?? null;
     const has = sections.some(s => s.total !== null);
-    const when = census.censusTime ? `Censo atualizado às ${String(census.censusTime).replace(":", "h")}` : census.updatedAt ? `Censo atualizado em ${formatDateTime(census.updatedAt)}` : "";
-    return {has, sections, grand:inf === null && cli === null ? null : (inf || 0) + (cli || 0), footer:[when, census.performedBy ? `por ${census.performedBy}` : ""].filter(Boolean).join(" · ")};
+    const time = census.censusTime ? String(census.censusTime).replace(":", "h") : "";
+    const day = census.censusDate ? formatDate(census.censusDate) : "";
+    const when = day && time ? `Atualizado em ${day} às ${time}` : time ? `Atualizado às ${time}` : census.updatedAt ? `Atualizado em ${formatDateTime(census.updatedAt)}` : "";
+    return {has, sections, grand:inf === null && cli === null ? null : (inf || 0) + (cli || 0), footer:[when, census.performedBy ? `por ${census.performedBy}` : ""].filter(Boolean).join(" ")};
   }
 
   // ───── desenho ─────
@@ -91,129 +93,96 @@
     if(stroke){ rr(ctx, x + .5, y + .5, w - 1, h - 1, r); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
   }
 
+  const PHONE = "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z";
+  function icon(ctx, path, x, y, size, color, extra){
+    ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24);
+    ctx.strokeStyle = color; ctx.lineWidth = 2.3; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.stroke(new Path2D(path)); if(extra) extra(ctx); ctx.restore();
+  }
+
+  // Layout "cabeçalho suave e censo em blocos leves", com a faixa verde no topo.
   // Desenha (draw=true) ou só mede a altura (draw=false).
+  const HEAD_BG = "#f2f6f9";
   function paint(ctx, data, census, draw){
     const inner = W - PAD * 2;
-    let y = 30;
     const T = (text, x, yy, f, color, align="left") => { if(!draw) return; ctx.font = f; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic"; ctx.fillText(text, x, yy); };
 
-    // Logo do CEMETRON e selo "Plantão iniciado".
-    const logoW = 190, logoH = logoImg ? logoW * logoImg.height / logoImg.width : 53;
-    if(draw && logoImg){ ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(logoImg, PAD - 6, y, logoW, logoH); ctx.restore(); }
+    // Cabeçalho: logo, título, data, horário e turno.
+    let y = 6 + 26;
+    const logoW = 150, logoH = logoImg ? logoW * logoImg.height / logoImg.width : 42;
+    const headTop = 6;
+    let headH = 26 + logoH + 22 + 16 + 54 + 22;
+    if(!data.shift.start) headH -= 40;
     if(draw){
-      ctx.font = font(700, 11.5); const label = "Plantão iniciado"; const bw = ctx.measureText(label).width + 34; const bx = W - PAD - bw, by = y + logoH / 2 - 13;
-      rr(ctx, bx, by, bw, 26, 13); ctx.fillStyle = "rgba(34,197,94,.10)"; ctx.fill(); ctx.strokeStyle = "rgba(34,197,94,.35)"; ctx.stroke();
-      ctx.beginPath(); ctx.arc(bx + 14, by + 13, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#22c55e"; ctx.fill();
-      T(label, bx + 23, by + 17, font(700, 11.5), "#15803d");
+      ctx.fillStyle = HEAD_BG; ctx.fillRect(0, headTop, W, headH);
+      ctx.fillStyle = "#e5ebf2"; ctx.fillRect(0, headTop + headH - 1, W, 1);
+      if(logoImg){ ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(logoImg, PAD - 4, y, logoW, logoH); ctx.restore(); }
+      ctx.font = font(700, 13.5); const g = "NIR CEMETRON", gw = ctx.measureText(g).width;
+      T(g, W - PAD, y + logoH / 2 + 5, font(700, 13.5), GREEN, "right");
+      T("PLANTÃO ", W - PAD - gw, y + logoH / 2 + 5, font(700, 13.5), NAVY, "right");
     }
-    y += logoH + 34;
+    y += logoH + 22 + 12;
+    T(data.date, PAD, y, font(400, 14.5), MUTED);
+    if(data.shift.start){
+      y += 52;
+      const time = `${data.shift.start} – ${data.shift.end}`;
+      T(time, PAD, y, font(700, 48), NAVY);
+      if(draw && data.shift.name){ ctx.font = font(700, 48); const tw = ctx.measureText(time).width; T(data.shift.name, PAD + tw + 16, y - 6, font(700, 14), NAVY); }
+    }else if(data.shift.name){ y += 24; T(data.shift.name, PAD, y, font(700, 16), NAVY); }
+    y = headTop + headH + 24;
 
-    // Título.
-    if(draw){ ctx.font = font(700, 25); const a = "PLANTÃO "; T(a, PAD, y, font(700, 25), NAVY); T("NIR CEMETRON", PAD + ctx.measureText(a).width, y, font(700, 25), GREEN);
-      rr(ctx, PAD, y + 10, 40, 4, 2); ctx.fillStyle = "#22c55e"; ctx.fill(); }
-    y += 46;
-
-    // Data, horário e turno.
-    T(data.date, PAD, y, font(600, 15), "#4b6282"); y += 54;
-    if(data.shift.start && data.shift.end){
-      if(draw){ ctx.font = font(700, 54); const s = `${data.shift.start} `; T(s, PAD, y, font(700, 54), NAVY); let x = PAD + ctx.measureText(s).width;
-        T("→", x, y, font(700, 54), GREEN); x += ctx.measureText("→ ").width; T(data.shift.end, x, y, font(700, 54), NAVY); }
-      y += 14;
+    // Médico plantonista e contato.
+    if(draw){
+      ctx.beginPath(); ctx.arc(PAD + 21, y + 21, 21, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
+      T(data.initials, PAD + 21, y + 26, font(700, 14), "#ffffff", "center");
+      ctx.font = font(700, 17); T(wrap(ctx, data.doctor, inner - 60)[0], PAD + 54, data.contact ? y + 17 : y + 27, font(700, 17), NAVY);
+      if(data.contact){ icon(ctx, PHONE, PAD + 54, y + 25, 14, GREEN); T(data.contact, PAD + 74, y + 37, font(600, 14), GREEN); }
     }
-    if(data.shift.name){
-      if(draw){ ctx.font = font(700, 13); const tw = ctx.measureText(data.shift.name).width + 24; rr(ctx, PAD, y, tw, 26, 13); ctx.fillStyle = "#e8f0fb"; ctx.fill(); T(data.shift.name, PAD + 12, y + 17.5, font(700, 13), "#1e4f8f"); }
-      y += 26 + 20;
-    }
+    y += 42;
+    if(data.swap){ y += 14; if(draw){ T("Troca de plantão com ", PAD, y + 4, font(400, 12.5), MUTED); ctx.font = font(400, 12.5); const lw = ctx.measureText("Troca de plantão com ").width; ctx.font = font(700, 13); T(data.swap, PAD + lw, y + 4, font(700, 13), NAVY); } y += 4; }
 
-    // Médico plantonista e contato no mesmo cartão; a troca (se houver) vem logo abaixo.
-    const cardH = data.contact ? 98 : 80;
-    if(draw){ card(ctx, PAD, y, inner, cardH, 18);
-      const cy0 = y + cardH / 2;
-      ctx.beginPath(); ctx.arc(PAD + 41, cy0, 29, 0, Math.PI * 2); ctx.fillStyle = "rgba(34,197,94,.25)"; ctx.fill();
-      ctx.beginPath(); ctx.arc(PAD + 41, cy0, 25, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
-      T(data.initials, PAD + 41, cy0 + 6, font(700, 17), "#ffffff", "center");
-      const top = data.contact ? y + 30 : y + 33;
-      T("Médico plantonista", PAD + 82, top, font(400, 11.5), MUTED);
-      ctx.font = font(700, 19); T(wrap(ctx, data.doctor, inner - 100)[0], PAD + 82, top + 23, font(700, 19), NAVY);
-      if(data.contact){
-        const px = PAD + 82, py = top + 34;
-        ctx.save(); ctx.translate(px, py); ctx.scale(14 / 24, 14 / 24);
-        ctx.strokeStyle = GREEN; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
-        ctx.stroke(new Path2D("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"));
-        ctx.restore();
-        T(data.contact, px + 21, py + 12, font(600, 14.5), "#1e3a5f");
-      }
-    }
-    y += cardH;
-
-    if(data.swap){
-      y += 10;
-      if(draw){ card(ctx, PAD, y, inner, 56, 16, "rgba(255,255,255,.68)", "#dbe4ef", false); T("Troca de plantão com", PAD + 15, y + 23, font(400, 11.5), MUTED);
-        ctx.font = font(700, 14.5); T(wrap(ctx, data.swap, inner - 30)[0], PAD + 15, y + 43, font(700, 14.5), NAVY); }
-      y += 56;
-    }
-
-    // Censo detalhado.
+    // Censo em blocos leves.
     if(census){
-      y += 10; const top = y; const colW = inner / census.sections.length; const headH = 62;
-      // altura de cada coluna
-      const colLayout = census.sections.map(sec => {
-        let h = 36; const items = [];
-        ctx.font = font(700, 12.5);
+      y += 26;
+      T("Censo de leitos", PAD, y, font(500, 12.5), "#94a3b8");
+      T(`${census.grand === null ? "—" : census.grand} disponíveis`, W - PAD, y, font(700, 13.5), NAVY, "right");
+      y += 12;
+      const n = census.sections.length, gap = 10, colW = (inner - gap * (n - 1)) / n;
+      const cols = census.sections.map(sec => {
+        let h = 18 + 22; const items = [];
         sec.rows.forEach(row => {
-          const titleLines = wrap(ctx, `${row.label} · ${row.value}`, colW - 40);
-          ctx.font = font(700, 11); const chips = []; let cx = 0, cy = 0;
-          row.beds.forEach(b => { const w = ctx.measureText(b).width + 13; if(cx + w > colW - 40 && cx > 0){ cx = 0; cy += 22; } chips.push({b, x:cx, y:cy, w}); cx += w + 4; });
-          ctx.font = font(700, 12.5);
-          const bh = 14 + titleLines.length * 16 + (chips.length ? cy + 24 : 16);
-          items.push({row, titleLines, chips, h:bh}); h += bh + 7;
+          ctx.font = font(400, 13); const title = wrap(ctx, `${row.label} · ${row.value}`, colW - 28);
+          ctx.font = font(400, 12); const beds = row.beds.length ? wrap(ctx, row.beds.join(" · "), colW - 28) : [];
+          const ih = title.length * 17 + beds.length * 16 + 8; items.push({title, beds, h:ih}); h += ih;
         });
-        if(!sec.rows.length) h += 22;
-        return {sec, items, h:h + 6};
+        if(!sec.rows.length) h += 20;
+        return {sec, items, h:h + 10};
       });
-      const bodyH = Math.max(...colLayout.map(c => c.h)); const footH = census.footer ? 34 : 0;
-      const totalH = headH + bodyH + footH;
-      if(draw){
-        card(ctx, PAD, top, inner, totalH, 18, "rgba(255,255,255,.88)");
-        ctx.save(); rr(ctx, PAD, top, inner, totalH, 18); ctx.clip();
-        ctx.fillStyle = NAVY; ctx.fillRect(PAD, top, inner, headH);
-        T("Leitos disponíveis", PAD + 16, top + 22, font(400, 11.5), "#9fb3cc");
-        T(census.grand === null ? "—" : String(census.grand), PAD + 16, top + 50, font(700, 28), "#ffffff");
-        // resumo à direita
-        ctx.font = font(400, 11.5);
-        const parts = census.sections.map(s => [s.key === "infectologia" ? "Infecto" : s.key === "clinica" ? "Clínica" : "PA", s.total === null ? "—" : String(s.total), SECTION_COLORS[s.key][2]]);
-        let rx = W - PAD - 16; const ry = top + 36;
-        if(census.sections.some(x => x.key === "prontoAtendimento")){ const paNote = "(fora do total)"; ctx.font = font(400, 10.5); rx -= ctx.measureText(paNote).width; T(paNote, rx, ry, font(400, 10.5), "#9fb3cc"); rx -= 6; }
-        [...parts].reverse().forEach(([label, value, color]) => {
-          ctx.font = font(700, 12.5); const vw = ctx.measureText(value).width; rx -= vw; T(value, rx, ry, font(700, 12.5), "#ffffff"); rx -= 5;
-          ctx.font = font(400, 11.5); const lw = ctx.measureText(label).width; rx -= lw; T(label, rx, ry, font(400, 11.5), "#cbd8ea"); rx -= 12;
-          ctx.beginPath(); ctx.arc(rx + 4, ry - 4, 4, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); rx -= 14;
+      const boxH = Math.max(...cols.map(c => c.h));
+      if(draw) cols.forEach((col, i) => {
+        const x = PAD + i * (colW + gap); const fg = SECTION_COLORS[col.sec.key][0];
+        rr(ctx, x + .5, y + .5, colW - 1, boxH - 1, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = "#e8edf3"; ctx.lineWidth = 1; ctx.stroke();
+        T(sectionTitle(col.sec, n), x + 14, y + 24, font(700, 12.5), fg);
+        T(col.sec.total === null ? "—" : String(col.sec.total), x + colW - 14, y + 26, font(700, 16), fg, "right");
+        let cy = y + 48;
+        if(!col.items.length) T(col.sec.total === null ? "Não informado" : "Sem vaga", x + 14, cy + 4, font(400, 12.5), MUTED);
+        col.items.forEach(item => {
+          item.title.forEach(line => { T(line, x + 14, cy, font(400, 13), NAVY); cy += 17; });
+          item.beds.forEach(line => { T(line, x + 14, cy - 1, font(400, 12), MUTED); cy += 16; });
+          cy += 8;
         });
-        // colunas
-        colLayout.forEach((col, i) => {
-          const x = PAD + i * colW; let cy = top + headH + 22; const [fg, bg] = SECTION_COLORS[col.sec.key];
-          if(i){ ctx.fillStyle = "#e8eef5"; ctx.fillRect(x, top + headH, 1, bodyH); }
-          T(sectionTitle(col.sec, census.sections.length), x + 13, cy, font(700, 12.5), NAVY);
-          T(col.sec.total === null ? "—" : String(col.sec.total), x + colW - 13, cy + 1, font(700, 17), fg, "right");
-          cy += 14;
-          if(!col.items.length){ T(col.sec.total === null ? "Não informado" : "Sem vaga", x + 13, cy + 14, font(400, 11.5), MUTED); }
-          col.items.forEach(item => {
-            rr(ctx, x + 12, cy, colW - 24, item.h, 10); ctx.fillStyle = bg; ctx.fill();
-            let ty = cy + 18; item.titleLines.forEach(line => { T(line, x + 20, ty, font(700, 12.5), NAVY); ty += 16; });
-            if(item.chips.length){
-              item.chips.forEach(c => { const chx = x + 20 + c.x, chy = ty - 6 + c.y; rr(ctx, chx, chy, c.w, 18, 5); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = fg; ctx.lineWidth = 1; ctx.stroke(); T(c.b, chx + 6.5, chy + 13, font(700, 11), fg); });
-            }else T("leitos não informados", x + 20, ty + 4, font(400, 10.5), MUTED);
-            cy += item.h + 7;
-          });
-        });
-        if(footH){ ctx.fillStyle = "#e8eef5"; ctx.fillRect(PAD, top + headH + bodyH, inner, 1); T(census.footer, PAD + 14, top + headH + bodyH + 22, font(400, 11), MUTED); }
-        ctx.restore();
-      }
-      y = top + totalH;
+      });
+      y += boxH;
     }
 
-    y += 30; T("Bom plantão a todos!", PAD, y, font(600, 12), MUTED);
-    return y + 26;
+    // Rodapé: atualização do censo (com relógio) e "Bom plantão a todos!".
+    y += 26;
+    if(census && census.footer){
+      if(draw) icon(ctx, "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 6v6l4 2", PAD, y - 11, 13, "#94a3b8");
+      T(census.footer, PAD + 19, y, font(400, 11.5), "#94a3b8");
+      T("Bom plantão a todos!", W - PAD, y, font(400, 11.5), "#94a3b8", "right");
+    }else T("Bom plantão a todos!", PAD, y, font(400, 12), "#94a3b8");
+    return y + 28;
   }
 
   async function renderNotice(includeCensus){
@@ -225,13 +194,10 @@
     const scale = 2; const canvas = document.createElement("canvas");
     canvas.width = W * scale; canvas.height = H * scale;
     const ctx = canvas.getContext("2d"); ctx.scale(scale, scale);
-    // fundo
-    rr(ctx, 0, 0, W, H, 28); ctx.save(); ctx.clip();
-    const lg = ctx.createLinearGradient(0, 0, W * .4, H); lg.addColorStop(0, "#f9fbfd"); lg.addColorStop(1, "#eaf0f7"); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
-    const g1 = ctx.createRadialGradient(W * .9, 0, 0, W * .9, 0, 360); g1.addColorStop(0, "rgba(74,222,128,.24)"); g1.addColorStop(1, "rgba(74,222,128,0)"); ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
-    const g2 = ctx.createRadialGradient(0, H, 0, 0, H, 420); g2.addColorStop(0, "rgba(59,111,216,.14)"); g2.addColorStop(1, "rgba(59,111,216,0)"); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
-    if(logoImg){ ctx.save(); ctx.globalAlpha = .07; ctx.globalCompositeOperation = "multiply"; ctx.translate(W * .62, H * .62); ctx.rotate(-12 * Math.PI / 180);
-      const lw = 620, lh = lw * logoImg.height / logoImg.width; ctx.drawImage(logoImg, -lw / 2, -lh / 2, lw, lh); ctx.restore(); }
+    // fundo branco com a faixa verde no topo
+    rr(ctx, 0, 0, W, H, 26); ctx.save(); ctx.clip();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#22c55e"; ctx.fillRect(0, 0, W, 6);
     paint(ctx, data, census, true);
     ctx.restore();
     return canvas;
