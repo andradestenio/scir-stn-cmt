@@ -8,19 +8,19 @@ import {
 import {signPdf} from "../lib/pdf-sign.js";
 import {renderDocumentPdf} from "../lib/pdf-render.js";
 
-// Profissão e conselho de quem assina (ex.: "Médico, CRM/RO 6.115"), vindos do perfil do SCIR.
+// Profissão e conselho de quem assina (ex.: "Médico, CRM/RO 6.115"), vindos do perfil do Meu NIR.
 function signerRoleText(value){
   return String(value || "").replace(/[<>"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
 // GET  /api/vidaas                 → situação da assinatura deste login
-// POST /api/vidaas?action=setup    → cadastra o SCIR no VIDaaS (login principal, uma vez)
+// POST /api/vidaas?action=setup    → cadastra o Meu NIR no VIDaaS (login principal, uma vez)
 // POST /api/vidaas?action=authorize {cpf?, hours} → pede aprovação no celular (sessão de X horas)
 // POST /api/vidaas?action=poll     → confere se foi aprovado
 // POST /api/vidaas?action=sign     {pdf(base64), filename} → devolve o PDF assinado
 // POST /api/vidaas?action=signHtml {html, filename} → gera o PDF do documento e devolve assinado
 // POST /api/vidaas?action=renderHtml {html} → gera o PDF do documento sem assinatura
-// POST /api/vidaas?action=revoke   → encerra a sessão de assinatura neste SCIR
+// POST /api/vidaas?action=revoke   → encerra a sessão de assinatura neste Meu NIR
 
 const APP_URL = "https://scir-stn-cmt.vercel.app/";
 
@@ -69,7 +69,7 @@ export function createVidaasHandler({authorize=requireAuth, readRow=getControlRo
 
 
       if(action === "setup"){
-        if(!session.primary) return json(res, 403, {error:"Só o login principal ativa a assinatura no SCIR."});
+        if(!session.primary) return json(res, 403, {error:"Só o login principal ativa a assinatura no Meu NIR."});
         if(app.clientId) return json(res, 200, {ok:true, already:true});
         const email = String(body.email || "").trim();
         if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, {error:"Informe um e-mail válido para contato do VIDaaS."});
@@ -78,7 +78,7 @@ export function createVidaasHandler({authorize=requireAuth, readRow=getControlRo
         return json(res, 200, {ok:true});
       }
 
-      if(!app.clientId) return json(res, 409, {error:"A assinatura VIDaaS ainda não foi ativada no SCIR.", code:"not_configured"});
+      if(!app.clientId) return json(res, 409, {error:"A assinatura VIDaaS ainda não foi ativada no Meu NIR.", code:"not_configured"});
 
       if(action === "authorize"){
         const cpf = body.cpf ? onlyDigits(body.cpf) : user.cpf;

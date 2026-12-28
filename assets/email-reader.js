@@ -1,6 +1,6 @@
 (() => {
   // Leitor de e-mail do NIR — somente leitura.
-  // Caminho 1: servidor do SCIR (IMAP na Vercel).
+  // Caminho 1: servidor do Meu NIR (IMAP na Vercel).
   // Caminho 2 (alternativo): conector do Chrome, usando a sessão do webmail aberta neste computador.
   const APP_SOURCE = "scir-hospub-app-v1";
   const CONNECTOR_SOURCE = "scir-hospub-connector-v1";
@@ -44,7 +44,7 @@
   });
   function bridge(type,payload={}){
     if(!connectorEmail){
-      return Promise.reject(Object.assign(new Error("Conector do Chrome versão 1.1 não detectado. Instale/atualize o conector (pasta conector-hospub) e recarregue o SCIR."),{code:"no_connector"}));
+      return Promise.reject(Object.assign(new Error("Conector do Chrome versão 1.1 não detectado. Instale/atualize o conector (pasta conector-hospub) e recarregue o Meu NIR."),{code:"no_connector"}));
     }
     const requestId = `email-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     return new Promise((resolve,reject) => {
@@ -154,7 +154,7 @@
   }
   function errorBox(serverError, browserError){
     const parts = [];
-    if(serverError) parts.push(`<p><strong>Servidor do SCIR:</strong> ${esc(serverError.message)}</p>`);
+    if(serverError) parts.push(`<p><strong>Servidor do Meu NIR:</strong> ${esc(serverError.message)}</p>`);
     if(browserError) parts.push(`<p><strong>Leitura pelo navegador:</strong> ${esc(browserError.message)}</p>`);
     return `<div class="reader-error">${parts.join("")}<div class="reader-error-actions"><button type="button" data-reader-retry>Tentar novamente</button><a class="reader-link" href="https://webmail.sesau.ro.gov.br/" target="_blank" rel="noopener noreferrer">Entrar no webmail</a></div></div>`;
   }
@@ -350,7 +350,7 @@
     if(!select?.value) return null;
     const doc = window.scirAuthorizationDocument?.(select.value);
     if(!doc) return null;
-    if(!window.scirVidaas?.pdfForEmail) throw new Error("Gerador de PDF indisponível. Recarregue o SCIR.");
+    if(!window.scirVidaas?.pdfForEmail) throw new Error("Gerador de PDF indisponível. Recarregue o Meu NIR.");
     const sign = panel.querySelector("[data-compose-auth-sign]")?.checked;
     composeStatus(sign ? "Gerando e assinando o PDF da autorização (aprove no VIDaaS se pedir)…" : "Gerando o PDF da autorização…");
     const pdf = await window.scirVidaas.pdfForEmail(doc.html, doc.title, {sign});
@@ -373,7 +373,7 @@
       <label><span>Mensagem</span><textarea data-compose-body rows="14"></textarea></label>
       ${mode === "forward" ? `<label class="compose-check"><input type="checkbox" data-compose-attach checked> Anexar o e-mail original (com os anexos dele)</label>` : ""}
       <p class="compose-from">Será enviado de <strong>${OWN_ADDRESS}</strong> pelo webmail aberto neste computador e ficará em "Enviados" do Zimbra.</p>
-      ${canSend ? "" : `<p class="compose-warning">Para enviar direto pelo SCIR, atualize o conector do Chrome para a versão 1.4. Enquanto isso, use "Abrir no webmail": a resposta já vai preenchida.</p>`}
+      ${canSend ? "" : `<p class="compose-warning">Para enviar direto pelo Meu NIR, atualize o conector do Chrome para a versão 1.4. Enquanto isso, use "Abrir no webmail": a resposta já vai preenchida.</p>`}
       <p class="compose-status" data-compose-status role="status" aria-live="polite" hidden></p>
       <div class="compose-actions"><button type="button" class="compose-send" data-compose-send ${canSend ? "" : "disabled"}>Enviar</button><button type="button" data-compose-webmail>Abrir no webmail</button><button type="button" data-compose-back>Cancelar</button></div>`;
     const main = dialog.querySelector(".reader-main");

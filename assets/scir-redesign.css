@@ -227,3 +227,20 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
 .dash-side .census4 .census4-pa-line{display:none}
 .dash-side .census4 .census3-split span[title]{opacity:.85}
 .dash-side .census4 .census3-split span[title]::after{content:" (fora do total)";font-size:11px;color:#9fb3cc}
+
+/* Meu NIR: marca no login e no topo do celular (logo do CEMETRON só nos impressos) */
+.login-brand-mark{display:flex!important;align-items:center;gap:12px;width:auto!important;max-width:none!important;padding:0!important;background:transparent!important;box-shadow:none!important}
+.login-brand-mark img{width:52px!important;height:52px;max-width:none!important;filter:drop-shadow(0 6px 12px rgba(0,0,0,.25))}
+.login-brand-mark strong{display:block;color:#fff;font-size:24px;letter-spacing:-.01em;line-height:1.05}
+.login-brand-mark small{display:block;color:#9fb3cc;font-size:12.5px}
+.mobile-brand-v2{display:flex!important;align-items:center;gap:8px;width:auto!important;flex:0 0 auto!important;padding:0!important;background:transparent!important}
+.mobile-brand-v2 img{width:30px!important;height:30px}
+.mobile-brand-v2 strong{color:#fff;font-size:16px;white-space:nowrap}
+
+/* Celular: igual ao computador — etiqueta do plantão; os dados abrem ao tocar */
+@media(max-width:1024px){
+  .shift-tag{display:inline-flex}
+  .topbar .shift-chip{display:none!important}
+  body.shift-details-open .topbar .shift-chip{display:block!important;flex:1 1 100%!important;order:-1!important;width:100%}
+  .topbar-heading-row{gap:8px}
+}

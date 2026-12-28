@@ -10,11 +10,11 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="theme-color" content="#0f2747">
-  <meta name="application-name" content="SCIR — NIR CEMETRON">
-  <meta name="apple-mobile-web-app-title" content="SCIR">
+  <meta name="application-name" content="Meu NIR — NIR CEMETRON">
+  <meta name="apple-mobile-web-app-title" content="Meu NIR">
 <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Sistema de Controle Interno de Regulações — NIR CEMETRON</title>
+  <title>Meu NIR — Controle Interno de Regulações</title>
   <style>
     :root{
       --navy:#0f2747;
@@ -2537,8 +2537,8 @@
   <section class="login-screen" id="loginScreen" aria-labelledby="loginTitle">
     <div class="login-shell">
       <div class="login-brand-panel">
-        <div class="login-logo-surface">
-          <img src="assets/logo-cemetron.png" alt="CEMETRON — Centro de Medicina Tropical de Rondônia">
+        <div class="login-logo-surface login-brand-mark">
+          <img src="favicon.svg" alt="" width="52" height="52"><span><strong>Meu NIR</strong><small>NIR CEMETRON</small></span>
         </div>
         <div class="login-brand-copy">
           <span class="login-eyebrow">Acesso institucional</span>
@@ -2554,7 +2554,7 @@
       <form class="login-card" id="loginForm" autocomplete="on" novalidate>
         <div class="login-form-heading">
           <span class="login-access-label">Acesso restrito</span>
-          <h2 id="loginTitle">Entrar no SCIR</h2>
+          <h2 id="loginTitle">Entrar no Meu NIR</h2>
           <p>Informe as credenciais do único usuário autorizado.</p>
         </div>
         <div class="login-checking" id="loginChecking" role="status">
@@ -2584,7 +2584,7 @@
   <div class="cloud-bar" id="cloudStatus">Conectando à base…</div>
   <header class="mobile-header">
     <button class="mobile-menu-button" id="mobileMenuButton" type="button" aria-label="Abrir menu" aria-controls="mainSidebar" aria-expanded="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg></button>
-    <div class="mobile-brand-logo"><img src="assets/logo-cemetron.png" alt="CEMETRON"></div>
+    <div class="mobile-brand-logo mobile-brand-v2"><img src="favicon.svg" alt="" width="30" height="30"><strong>Meu NIR</strong></div>
     <div class="mobile-header-copy"><span id="mobilePageTitle">Dashboard</span></div>
     <button class="email-notification-button" type="button" data-email-notifications-toggle aria-label="Abrir notificações de e-mail" aria-controls="emailNotificationPopover" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
@@ -2595,7 +2595,7 @@
 <div class="app">
   <aside id="mainSidebar">
     <div class="sidebar-head">
-      <div class="brand-v2"><img src="favicon.svg" alt="" width="40" height="40"><div><strong>SCIR</strong><small>NIR CEMETRON</small></div></div>
+      <div class="brand-v2"><img src="favicon.svg" alt="" width="40" height="40"><div><strong>Meu NIR</strong><small>NIR CEMETRON</small></div></div>
       <button class="sidebar-toggle-button" id="sidebarToggleButton" type="button" aria-label="Ocultar menu lateral" aria-controls="mainSidebar" aria-expanded="true" title="Ocultar menu lateral">
         <svg class="sidebar-toggle-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
         <span class="sidebar-toggle-label" id="sidebarToggleLabel">Ocultar menu</span>
@@ -2914,7 +2914,7 @@
         <div class="backup-actions">
           <button class="btn btn-secondary ds-btn" id="testCloudSync" type="button">Testar sincronização</button>
           <button class="btn btn-secondary ds-btn" id="restoreLocalRecovery" type="button">Recuperar cópia anterior</button>
-          <button class="btn btn-secondary ds-btn" id="importBackup" type="button" title="Antes de importar, o SCIR baixa uma cópia de segurança do estado atual e preserva a versão anterior neste navegador.">Importar</button>
+          <button class="btn btn-secondary ds-btn" id="importBackup" type="button" title="Antes de importar, o Meu NIR baixa uma cópia de segurança do estado atual e preserva a versão anterior neste navegador.">Importar</button>
           <button class="btn btn-primary ds-btn" id="exportBackup" type="button">Exportar backup</button>
           <input id="backupFile" type="file" accept="application/json,.json" class="hidden">
         </div>
@@ -2977,7 +2977,7 @@
           </div>
         </div>
 
-        <div class="hospub-privacy-note"><strong aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="M12 16v-4"/> <path d="M12 8h.01"/></svg></strong><span>Somente totais por setor são enviados ao SCIR. Nenhum nome, prontuário, CID, diagnóstico ou outro dado de identificação do paciente é armazenado.</span></div>
+        <div class="hospub-privacy-note"><strong aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/> <path d="M12 16v-4"/> <path d="M12 8h.01"/></svg></strong><span>Somente totais por setor são enviados ao Meu NIR. Nenhum nome, prontuário, CID, diagnóstico ou outro dado de identificação do paciente é armazenado.</span></div>
         <p class="hospub-install-note">Para a atualização automática, mantenha o Visual Hospub autenticado em outra aba do Chrome e instale o conector incluído neste pacote. A consulta é executada somente enquanto o plantão estiver ativo.</p>
       </div>
     </section>
@@ -2987,7 +2987,7 @@
         <div class="dashboard-panel-header">
           <div>
             <h3>Demandas WhatsApp</h3>
-            <p>Mensagens dos grupos de trabalho e dos contatos monitorados no plantão, lidas do WhatsApp Web aberto neste Chrome pelo conector. Sozinho, o SCIR só lê; “Abrir conversa” e “Responder” agem no WhatsApp Web apenas quando você clica.</p>
+            <p>Mensagens dos grupos de trabalho e dos contatos monitorados no plantão, lidas do WhatsApp Web aberto neste Chrome pelo conector. Sozinho, o Meu NIR só lê; “Abrir conversa” e “Responder” agem no WhatsApp Web apenas quando você clica.</p>
           </div>
           <button class="btn btn-secondary" type="button" id="groupDemandsRefresh">Atualizar</button>
         </div>
@@ -3043,7 +3043,7 @@
           <label class="inbox-check"><input id="inboxOnlyUnread" type="checkbox"> Só novos</label>
           <label class="inbox-check"><input id="inboxShowAll" type="checkbox"> Incluir fora do plantão</label>
           <button class="btn btn-secondary" id="inboxRefresh" type="button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/></svg> Atualizar</button>
-          <button class="btn btn-secondary" id="inboxDiagnose" type="button" title="Testa a conexão do servidor do SCIR com o Zimbra"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg> Diagnosticar servidor</button>
+          <button class="btn btn-secondary" id="inboxDiagnose" type="button" title="Testa a conexão do servidor do Meu NIR com o Zimbra"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg> Diagnosticar servidor</button>
           <a class="btn btn-secondary" href="https://webmail.sesau.ro.gov.br/" target="_blank" rel="noopener noreferrer">Abrir webmail</a>
         </div>
         <div class="inbox-list" id="inboxList"></div>
@@ -3095,7 +3095,7 @@
         <div class="dashboard-panel-header">
           <div>
             <h3>Escala NIR</h3>
-            <p>Cole o link do Google Drive ou envie o PDF da escala do mês. O SCIR lê os plantões de cada colega e usa essa lista em “Passagem do plantão para” e em “Plantão recebido de”, já sugerindo quem entra e quem saiu.</p>
+            <p>Cole o link do Google Drive ou envie o PDF da escala do mês. O Meu NIR lê os plantões de cada colega e usa essa lista em “Passagem do plantão para” e em “Plantão recebido de”, já sugerindo quem entra e quem saiu.</p>
           </div>
         </div>
         <div class="scale-source">
@@ -3133,7 +3133,7 @@
         <div class="dashboard-panel-header">
           <div>
             <h3>Consultar escalas</h3>
-            <p>Cadastre um acesso para cada escala específica. Os links ficam salvos com os demais dados do SCIR e são incluídos nos backups.</p>
+            <p>Cadastre um acesso para cada escala específica. Os links ficam salvos com os demais dados do Meu NIR e são incluídos nos backups.</p>
           </div>
         </div>
         <div class="scale-link-form">
@@ -3163,7 +3163,7 @@
         <h3>Novo registro</h3>
         <div class="email-link-notice hidden" id="recordEmailLinkNotice" role="status"></div>
         <details class="census-paste record-paste" id="recordPaste">
-          <summary><span class="record-paste-icon" aria-hidden="true"></span><span><strong>Colar mensagem do WhatsApp</strong><small>Cole o pedido de vaga e o SCIR separa paciente, unidade de origem, HD, perfil, origem da solicitação e horário. Você confere antes de aplicar.</small></span></summary>
+          <summary><span class="record-paste-icon" aria-hidden="true"></span><span><strong>Colar mensagem do WhatsApp</strong><small>Cole o pedido de vaga e o Meu NIR separa paciente, unidade de origem, HD, perfil, origem da solicitação e horário. Você confere antes de aplicar.</small></span></summary>
           <textarea id="recordPasteText" placeholder="Cole aqui a mensagem recebida no WhatsApp…"></textarea>
           <div class="census-paste-actions"><button class="btn btn-primary" id="recordPasteClipboard" type="button">Colar e ler</button><button class="btn btn-secondary" id="recordPasteRead" type="button">Ler mensagem</button><button class="btn btn-secondary" id="recordPasteClear" type="button">Limpar</button></div>
           <div class="census-paste-preview" id="recordPastePreview" hidden></div>
@@ -3510,7 +3510,7 @@
         <div class="dashboard-panel-header">
           <div>
             <h3>Recuperar registros de um SBAR (PDF)</h3>
-            <p>Se os registros de um plantão se perderam, envie o PDF do Relatório SBAR daquele plantão. O SCIR lê os registros, mostra o que encontrou e, ao confirmar, coloca de volta no plantão da mesma data (sem duplicar os que já existem).</p>
+            <p>Se os registros de um plantão se perderam, envie o PDF do Relatório SBAR daquele plantão. O Meu NIR lê os registros, mostra o que encontrou e, ao confirmar, coloca de volta no plantão da mesma data (sem duplicar os que já existem).</p>
           </div>
           <label class="btn btn-primary nir-scale-upload">Enviar PDF do SBAR<input type="file" id="sbarImportFile" accept="application/pdf,.pdf" hidden></label>
         </div>
@@ -3918,13 +3918,13 @@
     <section id="assinatura" class="view hidden">
       <div class="panel">
         <h3>Assinatura digital VIDaaS</h3>
-        <p class="note">Ao lado de cada “Gerar PDF” do SCIR há o botão “Assinar com VIDaaS”: o documento é gerado e já sai assinado com o seu certificado ICP-Brasil, com a assinatura no rodapé. Aqui você vê e controla a autorização.</p>
+        <p class="note">Ao lado de cada “Gerar PDF” do Meu NIR há o botão “Assinar com VIDaaS”: o documento é gerado e já sai assinado com o seu certificado ICP-Brasil, com a assinatura no rodapé. Aqui você vê e controla a autorização.</p>
         <ul class="whatsapp-status" id="vidaasStatus"><li>Carregando…</li></ul>
         <p class="vidaas-note" id="vidaasNote" hidden></p>
 
         <div id="vidaasSetup" class="vidaas-block" hidden>
-          <label for="vidaasEmail">E-mail de contato para o cadastro do SCIR no VIDaaS</label>
-          <div class="vidaas-row"><input id="vidaasEmail" type="email" placeholder="seu e-mail"><button class="btn btn-primary" id="vidaasSetupButton" type="button">Ativar assinatura no SCIR</button></div>
+          <label for="vidaasEmail">E-mail de contato para o cadastro do Meu NIR no VIDaaS</label>
+          <div class="vidaas-row"><input id="vidaasEmail" type="email" placeholder="seu e-mail"><button class="btn btn-primary" id="vidaasSetupButton" type="button">Ativar assinatura no Meu NIR</button></div>
         </div>
 
         <div id="vidaasAuthorize" class="vidaas-block" hidden>
@@ -3959,7 +3959,7 @@
           <button class="btn btn-secondary" type="button" id="vidaasLoginNever">Não perguntar mais neste login</button>
         </div>
       </div>
-      <p id="vidaasLoginWaiting" class="vidaas-waiting" hidden>Abra o app VIDaaS no celular e aprove o pedido do SCIR. Esta janela fecha sozinha quando aprovar.</p>
+      <p id="vidaasLoginWaiting" class="vidaas-waiting" hidden>Abra o app VIDaaS no celular e aprove o pedido do Meu NIR. Esta janela fecha sozinha quando aprovar.</p>
       <p class="vidaas-note bad" id="vidaasLoginNote"></p>
     </dialog>
 
@@ -4273,7 +4273,7 @@
         <div id="sbarHistoryOutput"></div>
       </div>
     </section>
-    <footer class="app-footer">SCIR · Sistema de Controle Interno de Regulações · Desenvolvido por Stênio Andrade · © 2026 · Todos os direitos reservados</footer>
+    <footer class="app-footer">Meu NIR · Sistema de Controle Interno de Regulações · Desenvolvido por Stênio Andrade · © 2026 · Todos os direitos reservados</footer>
   </main>
 </div>
 
@@ -4290,7 +4290,7 @@
     </div>
 
     <details class="census-paste" id="censusPasteBox">
-      <summary><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 0 1 2 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg><span><strong>Colar mensagem da enfermagem</strong><small>O SCIR lê os setores, a quantidade e os leitos, e você confere antes de aplicar.</small></span></summary>
+      <summary><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14h8"/> <path d="M16 4h2a2 2 0 0 1 2 2v2.37"/> <path d="m17 17 3-3-3-3"/> <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/> <rect x="8" y="2" width="8" height="4" rx="1"/></svg><span><strong>Colar mensagem da enfermagem</strong><small>O Meu NIR lê os setores, a quantidade e os leitos, e você confere antes de aplicar.</small></span></summary>
       <textarea id="censusPasteText" rows="7" placeholder="Cole aqui a mensagem com os leitos disponíveis. Ex.:&#10;INFECTOLOGIA&#10;Masc 2: 02 leitos (31/74, 37/85)&#10;UTI coletivo: 1 - 39/82&#10;CLÍNICA MÉDICA&#10;UTI geral: 107/34, 108/39"></textarea>
       <div class="census-paste-actions">
         <button class="btn btn-secondary" id="censusPasteRead" type="button">Ler mensagem</button>
@@ -5099,12 +5099,12 @@
       });
       const body = await response.json().catch(() => ({}));
       if(!response.ok){
-        throw Object.assign(new Error(body.error || "Não foi possível entrar no SCIR."),{status:response.status,code:body.code});
+        throw Object.assign(new Error(body.error || "Não foi possível entrar no Meu NIR."),{status:response.status,code:body.code});
       }
       await activateAuthenticatedApplication(body.user);
     }catch(error){
       if($("loginPassword")) $("loginPassword").value = "";
-      if($("loginError")) $("loginError").textContent = error.message || "Não foi possível entrar no SCIR.";
+      if($("loginError")) $("loginError").textContent = error.message || "Não foi possível entrar no Meu NIR.";
       setLoginBusy(false);
       $("loginPassword")?.focus();
     }
@@ -5136,7 +5136,7 @@
     }catch(error){
       console.error("Não foi possível confirmar o encerramento da sessão.",error);
     }
-    showLogin("Sessão encerrada com segurança. Os dados do SCIR permanecem preservados.");
+    showLogin("Sessão encerrada com segurança. Os dados do Meu NIR permanecem preservados.");
     // Recarrega a página: nada do login anterior fica na memória para o próximo login.
     setTimeout(() => window.location.reload(), 150);
   }
@@ -7482,7 +7482,7 @@
       ? `<li><span class="census-paste-sector">${escapeHtml(RECORD_PASTE_LABELS[key])}</span><span class="census-paste-count has">${uiIcon("tick")}</span><span>${escapeHtml(value(key))}</span></li>`
       : `<li class="missing"><span class="census-paste-sector">${escapeHtml(RECORD_PASTE_LABELS[key])}</span><span class="census-paste-count zero">—</span><span>não encontrado: preencha no formulário</span></li>`).join("");
     box.hidden = false;
-    box.innerHTML = `<p class="census-paste-title${r.found.length ? "" : " bad"}">${r.found.length ? "O SCIR entendeu assim:" : "Não encontrei os dados na mensagem. Confira se é um pedido de vaga."}</p>
+    box.innerHTML = `<p class="census-paste-title${r.found.length ? "" : " bad"}">${r.found.length ? "O Meu NIR entendeu assim:" : "Não encontrei os dados na mensagem. Confira se é um pedido de vaga."}</p>
       <ul class="census-paste-list">${rows}</ul>
       <div class="census-paste-notes">${uiIcon("note")}<div><strong>Vai para o Status:</strong><p>${escapeHtml(recordPasteStatusText(r)).replace(/\n/g, "<br>")}</p></div></div>
       <div class="census-paste-apply"><button class="btn btn-primary" id="recordPasteApply" type="button">Aplicar no formulário</button><span>Os campos encontrados substituem o que estiver no formulário.</span></div>`;
@@ -7537,7 +7537,7 @@
     $("recordPasteText").focus();
   });
 
-  // ───── Responder e-mails pelo SCIR: assinatura, mensagens padrão e status "Respondido" ─────
+  // ───── Responder e-mails pelo Meu NIR: assinatura, mensagens padrão e status "Respondido" ─────
   window.scirEmailSignature = function(){
     const p = userProfile();
     const name = p.name ? `${p.title ? `${p.title} ` : ""}${p.name}` : String(state.shift?.professional || "").split("|")[0].trim();
@@ -9830,7 +9830,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
       </div>
       ${managementColumns("Solicitações por hora do dia", hourColumns, {subtitle:"Pelo horário da solicitação. A coluna mais escura é o horário de pico.", labelEvery:2})}
       <div class="footer">
-        Relatório gerado pelo SCIR — NIR CEMETRON a partir dos registros de regulação ${shifts.some(item => item.isCurrent) ? "(inclui dados parciais do plantão em andamento) " : ""}e dos censos completos do período. Não contém nomes de pacientes.<br>
+        Relatório gerado pelo Meu NIR — NIR CEMETRON a partir dos registros de regulação ${shifts.some(item => item.isCurrent) ? "(inclui dados parciais do plantão em andamento) " : ""}e dos censos completos do período. Não contém nomes de pacientes.<br>
         ${escapeHtml(statisticsFilterSummary(filters))}
       </div>
     </div></body></html>`;
@@ -12107,7 +12107,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return {total:all.reduce((a,b) => a + (b || 0),0), uti:uti.reduce((a,b) => a + (b || 0),0)};
   }
 
-  // Indicadores do plantão no A (Avaliação): calculados pelo SCIR a partir dos registros, do censo e do Hospub.
+  // Indicadores do plantão no A (Avaliação): calculados pelo Meu NIR a partir dos registros, do censo e do Hospub.
   function sbarAssessmentIndicators(reportState, openItems){
     const records = Array.isArray(reportState.records) ? reportState.records : [];
     const cards = [];
@@ -12217,13 +12217,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     box.innerHTML = adminUsers.map(user => {
       const all = !Array.isArray(user.sections);
       const has = key => all || user.sections.includes(key);
-      const origin = user.primary ? "Administrador" : user.builtin ? "Login da Vercel" : "Criado no SCIR";
+      const origin = user.primary ? "Administrador" : user.builtin ? "Login da Vercel" : "Criado no Meu NIR";
       if(user.primary) return `<div class="admin-user is-admin"><div class="admin-user-head"><strong>${escapeHtml(user.username)}</strong><span class="admin-tag admin">${origin}</span><span class="admin-tag ok">Acesso total</span></div></div>`;
       return `<div class="admin-user${user.disabled ? " is-blocked" : ""}" data-admin-user="${escapeHtml(user.username)}">
         <div class="admin-user-head">
           <strong>${escapeHtml(user.username)}</strong><span class="admin-tag">${origin}</span>
           <span class="admin-tag ${user.disabled ? "blocked" : "ok"}">${user.disabled ? "Bloqueado" : "Ativo"}</span>
-          ${user.passwordChanged ? `<span class="admin-tag">Senha trocada no SCIR</span>` : ""}
+          ${user.passwordChanged ? `<span class="admin-tag">Senha trocada no Meu NIR</span>` : ""}
           <span class="admin-user-actions">
             <button class="btn btn-secondary" type="button" data-admin-toggle>${user.disabled ? "Liberar acesso" : "Bloquear acesso"}</button>
             <button class="btn btn-secondary admin-danger" type="button" data-admin-resetdata title="Apaga registros, histórico, censo e calendário deste login (fica uma cópia de segurança)">Limpar dados</button>
@@ -12287,7 +12287,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
         data = await adminRequest({action:"saveUser", username:user.username, sections, disabled:user.disabled});
         adminSay(`Acessos de ${user.username} salvos.`, true);
       }else if(button.matches("[data-admin-toggle]")){
-        if(!user.disabled && !confirm(`Bloquear o acesso de ${user.username}? Ele não conseguirá mais entrar no SCIR.`)){ button.disabled = false; return; }
+        if(!user.disabled && !confirm(`Bloquear o acesso de ${user.username}? Ele não conseguirá mais entrar no Meu NIR.`)){ button.disabled = false; return; }
         data = await adminRequest({action:"saveUser", username:user.username, sections:Array.isArray(user.sections) ? user.sections : null, disabled:!user.disabled});
         adminSay(`${user.username}: acesso ${user.disabled ? "liberado" : "bloqueado"}.`, true);
       }else if(button.matches("[data-admin-setpass]")){
@@ -12301,7 +12301,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       }else if(button.matches("[data-admin-resetdata]")){
         if(!confirm(`Apagar todos os dados do login ${user.username} (registros, histórico, censo, calendário)? Fica guardada uma cópia de segurança no servidor.`)){ button.disabled = false; return; }
         data = await adminRequest({action:"resetUserData", username:user.username});
-        adminSay(`Dados de ${user.username} apagados${data.backup ? " (cópia de segurança guardada)" : ""}. No próximo acesso dele, o SCIR começa limpo.`, true);
+        adminSay(`Dados de ${user.username} apagados${data.backup ? " (cópia de segurança guardada)" : ""}. No próximo acesso dele, o Meu NIR começa limpo.`, true);
       }else if(button.matches("[data-admin-remove]")){
         if(!confirm(`Remover o usuário ${user.username}? Ele não conseguirá mais entrar. Os registros que ele fez continuam guardados.`)){ button.disabled = false; return; }
         data = await adminRequest({action:"removeUser", username:user.username});
@@ -12402,12 +12402,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const badge = $("navGroupBadge");
     const unreadTotal = (groupData.groups || []).reduce((n, g) => n + effectiveUnread(g), 0);
     const badgeCount = counts.pendente + unreadTotal;
-    if(badge){ badge.textContent = badgeCount > 99 ? "99+" : String(badgeCount); badge.hidden = !badgeCount || !state.shift || isShiftClosed(); badge.title = `${counts.pendente} pendente(s) no SCIR${unreadTotal ? ` · ${unreadTotal} não lida(s) no WhatsApp` : ""}`; }
+    if(badge){ badge.textContent = badgeCount > 99 ? "99+" : String(badgeCount); badge.hidden = !badgeCount || !state.shift || isShiftClosed(); badge.title = `${counts.pendente} pendente(s) no Meu NIR${unreadTotal ? ` · ${unreadTotal} não lida(s) no WhatsApp` : ""}`; }
     if(status){
       status.textContent = !groupData.ok ? (groupData.error || "Aguardando o conector do Chrome…")
         : !state.shift?.startedAt ? "Inicie o plantão para acompanhar as demandas do WhatsApp."
         : !groupData.whatsappOpen ? "WhatsApp Web fechado: abra web.whatsapp.com neste Chrome."
-        : groupData.locked ? "O WhatsApp Web está BLOQUEADO com senha: desbloqueie a aba do WhatsApp para o SCIR ler e responder."
+        : groupData.locked ? "O WhatsApp Web está BLOQUEADO com senha: desbloqueie a aba do WhatsApp para o Meu NIR ler e responder."
         : !groupData.lastSeenAt ? "WhatsApp Web aberto, mas ainda sem leitura: recarregue a aba do WhatsApp (F5) depois de instalar ou atualizar o conector."
         : `WhatsApp Web aberto neste Chrome · última leitura ${formatDateTime(groupData.lastSeenAt)}.`;
     }
@@ -12470,7 +12470,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!state.shift || isShiftClosed() || viewingUser) return;
     const alerted = readGroupAlerted();
     const all = shiftGroupMessages().filter(m => !m.outgoing);
-    // Primeira leitura depois de abrir o SCIR: só registra o que já existe (sem tocar por mensagens antigas).
+    // Primeira leitura depois de abrir o Meu NIR: só registra o que já existe (sem tocar por mensagens antigas).
     if(!groupAlertsPrimed){
       all.forEach(m => alerted.add(`new:${m.id}`));
       (groupData.groups || []).forEach(g => alerted.add(`unread:${g.name}:${g.unread}`));
@@ -12509,7 +12509,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!bridge?.available) throw new Error("Conector do Chrome não detectado.");
     return bridge.send(type, payload);
   }
-  // ───── Conversa aberta dentro do SCIR (o WhatsApp Web trabalha por trás, na aba dele) ─────
+  // ───── Conversa aberta dentro do Meu NIR (o WhatsApp Web trabalha por trás, na aba dele) ─────
   let threadGroup = "", threadTimer = null;
   const threadKey = t => { const raw = String(t || ""); const d = raw.replace(/\D/g, ""); return !/\p{L}/u.test(raw) && d.length >= 8 ? `tel:${d.slice(-8)}` : raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase(); };
   function renderGroupThread(){
@@ -12590,10 +12590,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   let waPushTimer = null, waConfigSent = "";
   async function refreshGroupDemands(){
     const bridge = window.scirEmailBridge;
-    if(!bridge?.available){ groupData = {...groupData, ok:false, error:"Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o SCIR."}; renderGroupDemands(); return; }
+    if(!bridge?.available){ groupData = {...groupData, ok:false, error:"Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o Meu NIR."}; renderGroupDemands(); return; }
     // Conector antigo (sem a parte do WhatsApp): avisa em vez de esperar a resposta.
     if(Array.isArray(bridge.features) && !bridge.features.includes("wa-groups")){
-      groupData = {...groupData, ok:false, error:"O Chrome ainda está com o conector antigo (sem WhatsApp). Em chrome://extensions, remova o conector do SCIR, carregue a pasta do conector 1.8.0 e recarregue esta página e a aba do WhatsApp Web."};
+      groupData = {...groupData, ok:false, error:"O Chrome ainda está com o conector antigo (sem WhatsApp). Em chrome://extensions, remova o conector do Meu NIR, carregue a pasta do conector 1.8.0 e recarregue esta página e a aba do WhatsApp Web."};
       renderGroupDemands();
       return;
     }
@@ -12611,7 +12611,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       });
       alertGroupNews(previousGroups);
     }catch(error){
-      groupData = {...groupData, ok:false, error:/não detectado|1\.1/.test(error.message) ? "Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o SCIR." : /demorou demais/.test(error.message || "") ? "O conector não respondeu. Confira em chrome://extensions se o conector 1.8.0 está ativo e recarregue esta página." : (error.message || "Não foi possível ler os grupos.")};
+      groupData = {...groupData, ok:false, error:/não detectado|1\.1/.test(error.message) ? "Conector do Chrome não detectado. Instale o conector 1.8.0 e recarregue o Meu NIR." : /demorou demais/.test(error.message || "") ? "O conector não respondeu. Confira em chrome://extensions se o conector 1.8.0 está ativo e recarregue esta página." : (error.message || "Não foi possível ler os grupos.")};
     }
     renderGroupDemands();
   }
@@ -12687,7 +12687,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     groupFilter = {status:go.dataset.gotoGroups || "", group:""};
     document.querySelector('nav button[data-view="demandasGrupos"]')?.click();
   });
-  // Com o conector 1.8.5 o SCIR é avisado na hora; a consulta periódica fica de reserva.
+  // Com o conector 1.8.5 o Meu NIR é avisado na hora; a consulta periódica fica de reserva.
   setInterval(() => { if(!document.hidden && isAuthenticated) refreshGroupDemands(); }, 15000);
   document.querySelector('nav button[data-view="demandasGrupos"]')?.addEventListener("click", () => refreshGroupDemands());
 
@@ -13009,8 +13009,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const existing = new Set([...(target?.kind === "current" ? state.records || [] : []), ...((state.history || []).filter(h => h?.shift?.id && h.shift.id === target?.shift?.id).flatMap(h => h.records || []))].map(recordKey));
     const fresh = records.filter(r => !existing.has(recordKey(r)));
     const label = {yellow:"Pendência", transfer:"Transferência", blue:"Avaliação/Exame", green:"Autorização", red:"Negativa"};
-    box.innerHTML = `<p class="sbar-import-summary">Plantão do PDF: <strong>${escapeHtml(formatDate(info.date) || "data não encontrada")}</strong>${info.type ? ` · ${escapeHtml(info.type)}` : ""} · ${records.length} registros lidos · <strong>${fresh.length} para recuperar</strong>${records.length - fresh.length ? ` (${records.length - fresh.length} já estão no SCIR)` : ""}.</p>
-      ${target.kind === "new" ? `<p class="note">Este plantão (${escapeHtml(formatDate(info.date))} — ${escapeHtml(info.type || "")}) não está no SCIR: ele será recriado no Histórico de plantões, encerrado, com tudo o que o PDF tem.</p>` : `<p class="note">Destino: plantão de ${escapeHtml(formatDate(target.shift.date))} — ${escapeHtml(target.shift.type || "")} (${target.shift.status === "ENCERRADO" ? "encerrado" : "em andamento"}).</p>`}
+    box.innerHTML = `<p class="sbar-import-summary">Plantão do PDF: <strong>${escapeHtml(formatDate(info.date) || "data não encontrada")}</strong>${info.type ? ` · ${escapeHtml(info.type)}` : ""} · ${records.length} registros lidos · <strong>${fresh.length} para recuperar</strong>${records.length - fresh.length ? ` (${records.length - fresh.length} já estão no Meu NIR)` : ""}.</p>
+      ${target.kind === "new" ? `<p class="note">Este plantão (${escapeHtml(formatDate(info.date))} — ${escapeHtml(info.type || "")}) não está no Meu NIR: ele será recriado no Histórico de plantões, encerrado, com tudo o que o PDF tem.</p>` : `<p class="note">Destino: plantão de ${escapeHtml(formatDate(target.shift.date))} — ${escapeHtml(target.shift.type || "")} (${target.shift.status === "ENCERRADO" ? "encerrado" : "em andamento"}).</p>`}
       ${(() => { const d = sbarImportResult.details || {}; const parts = []; if(d.census) parts.push(`censo de ${escapeHtml(formatDate(d.census.censusDate) || "-")} ${escapeHtml(d.census.censusTime || "")}${d.census.performedBy ? ` (${escapeHtml(d.census.performedBy)})` : ""}`); if(d.sbar?.operationalStatus || d.sbar?.assessment || d.sbar?.background) parts.push("situação, contexto e avaliação do SBAR"); if(d.sbar?.inheritedPendings) parts.push(`plantão recebido de ${escapeHtml(d.sbar.receivedFrom || "-")} com ${d.sbar.inheritedPendings.split("\n").length} pendências recebidas`); if(d.sbar?.receivedBy) parts.push(`passagem para ${escapeHtml(d.sbar.receivedBy)} às ${escapeHtml(d.sbar.receivedTime || "")}`); if(d.email) parts.push(`e-mails: ${d.email.received} recebidos, ${d.email.acknowledged} cientes, ${d.email.responded} respondidos`); return parts.length ? `<p class="note"><strong>Também será recuperado:</strong> ${parts.join(" · ")}.</p>` : ""; })()}
       <div class="table-wrap"><table class="records-table"><thead><tr><th>Hora</th><th>Tipo</th><th>Paciente</th><th>Origem</th><th>Status</th></tr></thead><tbody>${records.map(r => `<tr class="${existing.has(recordKey(r)) ? "muted" : ""}"><td>${escapeHtml(r.requestTime)}</td><td>${label[r.module]}</td><td>${escapeHtml(r.patient)}</td><td>${escapeHtml(r.origin)}</td><td>${escapeHtml(r.module === "red" ? `Negado. ${r.denialReasons.length ? denialReasonText(r) : r.status}` : r.status).slice(0, 140)}</td></tr>`).join("")}</tbody></table></div>
       <div class="actions">${fresh.length || target.kind === "new" || sbarImportResult.details?.census ? `<button class="btn btn-primary" type="button" id="sbarImportConfirm">${target.kind === "new" ? "Recriar o plantão completo" : `Recuperar ${fresh.length} ${fresh.length === 1 ? "registro" : "registros"} e os demais dados`}</button>` : ""}<button class="btn btn-secondary" type="button" id="sbarImportCancel">Cancelar</button></div>`;
@@ -13026,7 +13026,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const items = await readPdfItems(file);
       const result = parseSbarRecords(pdfLines(items));
       result.details = parseSbarDetails(items);
-      if(!result.records.length && !result.details.census) throw new Error("Não encontrei registros neste PDF. Confira se é o Relatório SBAR do SCIR (com o relatório detalhado do plantão).");
+      if(!result.records.length && !result.details.census) throw new Error("Não encontrei registros neste PDF. Confira se é o Relatório SBAR do Meu NIR (com o relatório detalhado do plantão).");
       sbarImportResult = result;
       if(status) status.textContent = "";
       renderSbarImport();
@@ -13271,7 +13271,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     return a.length === 1 || a.slice(1).some(word => b.includes(word) || full.includes(word));
   }
   // A linha embaixo de "Plantão recebido de" descreve o plantão que passou para mim (pela escala),
-  // e não o último plantão que essa pessoa encerrou no SCIR (que pode ser de outro dia).
+  // e não o último plantão que essa pessoa encerrou no Meu NIR (que pode ser de outro dia).
   // Linha embaixo de "Passagem do plantão para": o plantão de quem recebe, pela escala.
   // Sem plantonista na escala: a passagem vai para a Coordenação do NIR, ciente da ausência.
   const SBAR_COORDINATION = "Coordenação do NIR";
@@ -13327,8 +13327,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const ended = src?.endedAt ? new Date(src.endedAt).getTime() : NaN;
     const stale = win && Number.isFinite(ended) && Math.abs(win.start - ended) > 3 * 3600 * 1000;
     if(stale && src.date){
-      const note = `pendências do último plantão encerrado no SCIR (${src.type ? `${src.type.split(/\s+—/)[0]} de ` : ""}${formatDate(src.date)})`;
-      info = info ? `${info} · ${note}` : `Último plantão encerrado no SCIR: ${src.type ? `${src.type} de ` : ""}${formatDate(src.date)}`;
+      const note = `pendências do último plantão encerrado no Meu NIR (${src.type ? `${src.type.split(/\s+—/)[0]} de ` : ""}${formatDate(src.date)})`;
+      info = info ? `${info} · ${note}` : `Último plantão encerrado no Meu NIR: ${src.type ? `${src.type} de ` : ""}${formatDate(src.date)}`;
     }
     if(!info || info === sbar.receivedFromInfo) return false;
     state.sbar = sbar;
@@ -14738,7 +14738,7 @@ ${reportHtml}
     }
     const looksLikeLegacyBackup = ["records","history","sbar","shift","calendarShifts","bedCensus"]
       .some(key => Object.prototype.hasOwnProperty.call(documentValue, key));
-    if(!looksLikeLegacyBackup) throw new Error("Este arquivo não foi reconhecido como backup do SCIR.");
+    if(!looksLikeLegacyBackup) throw new Error("Este arquivo não foi reconhecido como backup do Meu NIR.");
     return documentValue;
   }
 
@@ -14804,7 +14804,7 @@ ${reportHtml}
     try{
       const importedDocument = JSON.parse(await file.text());
       const imported = stateFromBackupDocument(importedDocument);
-      if(!confirm("Importar este backup substituirá os dados atuais. Antes da troca, o SCIR exportará uma cópia de segurança automática. Deseja continuar?")) return;
+      if(!confirm("Importar este backup substituirá os dados atuais. Antes da troca, o Meu NIR exportará uma cópia de segurança automática. Deseja continuar?")) return;
       exportCurrentBackup("backup_scir_antes_importacao");
       state = imported;
       state.records = Array.isArray(state.records) ? state.records : [];
@@ -14833,7 +14833,7 @@ ${reportHtml}
       saveState();
       toast("Backup importado e enviado à nuvem.");
     }catch{
-      alert("O arquivo selecionado não é um backup válido do SCIR.");
+      alert("O arquivo selecionado não é um backup válido do Meu NIR.");
     }finally{ event.target.value = ""; }
   });
 
@@ -14853,7 +14853,7 @@ ${reportHtml}
     input?.focus();
   });
   $("logoutButton")?.addEventListener("click",() => {
-    if(confirm("Deseja sair do SCIR? Os dados salvos permanecerão preservados.")) logoutApplication();
+    if(confirm("Deseja sair do Meu NIR? Os dados salvos permanecerão preservados.")) logoutApplication();
   });
 
   checkAuthenticatedSession();

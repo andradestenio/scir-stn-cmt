@@ -60,7 +60,7 @@ export function createWhatsappRelayHandler({
         await writeControl(control);
         const subject = String(body.subject || "").slice(0,120);
         if(body.tooLarge || !body.raw){
-          await sendTg(`📎 *Anexos grandes demais para o Telegram*${subject ? ` (${subject})` : ""}. Abra o e-mail no SCIR.`, {token:tg.token, chatId:linked.chatId});
+          await sendTg(`📎 *Anexos grandes demais para o Telegram*${subject ? ` (${subject})` : ""}. Abra o e-mail no Meu NIR.`, {token:tg.token, chatId:linked.chatId});
           return json(res,200,{sent:0, reason:"too_large"});
         }
         const raw = Buffer.from(String(body.raw), "base64");
@@ -130,7 +130,7 @@ export function createWhatsappRelayHandler({
         if(!anyConfigured()) return json(res,409,{error:"Cadastre o token do Telegram (ou o WhatsApp) na Vercel.",code:"not_configured"});
         const control = (await readControl()) || {};
         try{
-          await deliver([`*SCIR · NIR CEMETRON*\nTeste: os avisos de e-mail no ${tg.configured ? "Telegram" : "WhatsApp"} estão funcionando.`], control);
+          await deliver([`*Meu NIR · NIR CEMETRON*\nTeste: os avisos de e-mail no ${tg.configured ? "Telegram" : "WhatsApp"} estão funcionando.`], control);
         }catch(error){
           console.error("Teste do aviso:", error?.code || "", error?.message || error, error?.detail || "");
           if(error.code === "not_linked") return json(res,409,{error:"O bot ainda não recebeu o seu /start. Abra t.me/SCIR_NIR_CMT_bot, toque em Iniciar (ou envie /start) e teste de novo.", code:"not_linked"});

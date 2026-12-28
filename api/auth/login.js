@@ -78,7 +78,7 @@ export default async function handler(req,res){
     res.setHeader("Set-Cookie",sessionCookie(req,token));
     return json(res,200,{ok:true,user:{username:verification.username,primary:Boolean(verification.primary)}});
   }catch(error){
-    console.error("Falha ao autenticar no SCIR:",error?.message || error);
+    console.error("Falha ao autenticar no Meu NIR:",error?.message || error);
     return json(res,400,{error:"Não foi possível processar o acesso."});
   }
 }

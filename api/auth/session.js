@@ -33,9 +33,9 @@ export function createSessionHandler({
     }
     const directory = await loadDirectory();
     const entry = directory[normalizedLogin(session.username)];
-    // Acesso bloqueado (ou usuário criado no SCIR que foi removido): a sessão deixa de valer.
+    // Acesso bloqueado (ou usuário criado no Meu NIR que foi removido): a sessão deixa de valer.
     if(!session.primary && (entry?.disabled || (session.managed && !entry?.hash))){
-      return json(res,401,{authenticated:false,code:"AUTH_BLOCKED",error:"Seu acesso ao SCIR foi bloqueado pelo administrador."});
+      return json(res,401,{authenticated:false,code:"AUTH_BLOCKED",error:"Seu acesso ao Meu NIR foi bloqueado pelo administrador."});
     }
     if(req.method === "GET"){
       return json(res,200,{
@@ -106,7 +106,7 @@ export function createSessionHandler({
       if(isNew){
         if(!validLoginName(name)) return json(res,400,{error:"Use de 3 a 40 letras, números, ponto, hífen ou sublinhado no login (sem espaços)."});
         const managedCount = Object.entries(directory).filter(([key,entry]) => !builtin.has(key) && entry?.hash).length;
-        if(managedCount >= MAX_MANAGED_USERS) return json(res,400,{error:`Limite de ${MAX_MANAGED_USERS} usuários criados no SCIR.`});
+        if(managedCount >= MAX_MANAGED_USERS) return json(res,400,{error:`Limite de ${MAX_MANAGED_USERS} usuários criados no Meu NIR.`});
         const problem = newPasswordProblem(body.password);
         if(problem) return json(res,400,{error:problem});
       }
@@ -135,7 +135,7 @@ export function createSessionHandler({
       return json(res,200,{ok:true, users:list()});
     }
     if(action === "resetPassword"){
-      if(!isBuiltin) return json(res,400,{error:"Use “Definir senha” para usuários criados no SCIR."});
+      if(!isBuiltin) return json(res,400,{error:"Use “Definir senha” para usuários criados no Meu NIR."});
       delete overrides[login];
       await writeControl({...passwords,users:overrides});
       return json(res,200,{ok:true, users:list()});

@@ -1,6 +1,6 @@
 {
-  "name": "Sistema de Controle Interno de Regulações — NIR CEMETRON",
-  "short_name": "SCIR",
+  "name": "Meu NIR — Controle Interno de Regulações",
+  "short_name": "Meu NIR",
   "description": "Gestão de registros, plantões, autorizações e passagens de plantão do NIR CEMETRON.",
   "start_url": "./",
   "scope": "./",

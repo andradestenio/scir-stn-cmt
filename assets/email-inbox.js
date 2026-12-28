@@ -222,7 +222,7 @@
     render();
     let serverError = null;
     try{
-      // O servidor do SCIR é bloqueado pela rede da SESAU: com o conector do Chrome presente, ele vem primeiro.
+      // O servidor do Meu NIR é bloqueado pela rede da SESAU: com o conector do Chrome presente, ele vem primeiro.
       if(window.scirEmailBridge?.available){
         try{
           const result = await window.scirEmailBridge.listInbox();
@@ -233,14 +233,14 @@
       }
       const result = await window.scirEmailServer.listInbox(controller.signal);
       messages = result.messages || []; source = "server";
-      diagnostic("ok",`Conectado ao Zimbra pelo servidor do SCIR${result.transport === "https" ? " (via webmail HTTPS — a porta IMAP está bloqueada para a nuvem)" : ""}.`,` Atualizado às ${formatDate(new Date())}.`);
+      diagnostic("ok",`Conectado ao Zimbra pelo servidor do Meu NIR${result.transport === "https" ? " (via webmail HTTPS — a porta IMAP está bloqueada para a nuvem)" : ""}.`,` Atualizado às ${formatDate(new Date())}.`);
     }catch(error){
       if(error.name === "AbortError" || error.code === "session"){loading = false; if(button) button.disabled = false; return;}
       serverError = error;
       try{
         const result = await window.scirEmailBridge.listInbox();
         messages = result.messages || []; source = "browser";
-        diagnostic("warn","Lendo pelo webmail deste computador (conector do Chrome).",` O servidor do SCIR não alcançou o Zimbra: ${error.message}`);
+        diagnostic("warn","Lendo pelo webmail deste computador (conector do Chrome).",` O servidor do Meu NIR não alcançou o Zimbra: ${error.message}`);
       }catch(browserError){
         messages = []; source = null;
         diagnostic("error","Não foi possível abrir a caixa de entrada.",` Servidor: ${serverError.message} · Navegador: ${browserError.message}`);
@@ -263,7 +263,7 @@
   async function runDiagnosis(){
     const box = $("inboxDiagnoseReport"), button = $("inboxDiagnose");
     if(!box) return;
-    box.hidden = false; box.innerHTML = "<p>Testando a conexão do servidor do SCIR com o Zimbra… (até 1 minuto)</p>";
+    box.hidden = false; box.innerHTML = "<p>Testando a conexão do servidor do Meu NIR com o Zimbra… (até 1 minuto)</p>";
     if(button) button.disabled = true;
     try{
       const response = await fetch("/api/email-message?diagnose=1",{credentials:"same-origin",cache:"no-store"});
