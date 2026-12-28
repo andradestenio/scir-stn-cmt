@@ -8420,6 +8420,21 @@
     const patient = String(record?.patient || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
     return [documentName, patient || "Paciente não informado", stamp].join(" - ");
   }
+  // Rodapé do sistema nos documentos: "Meu NIR" à esquerda; NIR CEMETRON e nº do documento à direita.
+  function documentNumberForRecord(record){
+    const date = String(state.shift?.date || new Date().toISOString().slice(0,10));
+    let h = 0; for(const ch of String(record?.id || record?.patient || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const code = h.toString(36).toUpperCase().padStart(4, "0").slice(-4);
+    return `${date.slice(0,4)}-${date.slice(5,7)}${date.slice(8,10)}-${code}`;
+  }
+  function documentNumberForEmission(){
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  }
+  function systemFooterHtml(number){
+    return `<div style="max-width:780px;margin:18px auto 0;padding:0 18px"><div class="meunir-doc-footer" style="padding-top:7px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:16px;font-family:Arial,sans-serif;font-size:9px;line-height:1.4;color:#94a3b8;letter-spacing:.02em"><span>Meu NIR · Sistema de Controle Interno de Regulações</span><span>NIR CEMETRON · Documento nº ${escapeHtml(number)}</span></div></div>`;
+  }
+
   function buildEvaluationReportHtml(record, showActions=true){
     const guidance = escapeHtml(record.evaluationGuidance || "Sem orientações adicionais registradas.").replace(/\n/g,"<br>");
     return `<!DOCTYPE html>
@@ -8487,7 +8502,7 @@
   <p class="closing">Solicitamos que o paciente seja encaminhado ao local informado com antecedência adequada, acompanhado da documentação pertinente, exames realizados e demais informações clínicas necessárias à avaliação.</p>
   ${regulatorFooterHtml()}
 </div>
-<\/body>
+${systemFooterHtml(documentNumberForRecord(record))}<\/body>
 </html>`;
   }
 
@@ -8635,7 +8650,7 @@ ${documentHeaderHtml("INFORME PARA EXAME", "#4f8edc")}
 <div class="details-card"><div class="detail-row"><div class="detail-label">Exame</div><div class="detail-value">${escapeHtml(record.examName || "")}</div></div><div class="detail-row"><div class="detail-label">Local do exame</div><div class="detail-value">${escapeHtml(record.destination || record.examLocation || "")}</div></div><div class="detail-row"><div class="detail-label">Data</div><div class="detail-value">${escapeHtml(formatEvaluationDate(record.examDate))}</div></div><div class="detail-row"><div class="detail-label">Horário</div><div class="detail-value">${escapeHtml(record.examTime || "")}</div></div></div>
 <strong>Orientações</strong><div class="guidance">${guidance}</div>
 <p class="closing">Solicitamos que o paciente seja encaminhado ao local informado com antecedência adequada, acompanhado da documentação pertinente e demais informações clínicas necessárias à realização do exame.</p>
-${regulatorFooterHtml()}</div><\/body></html>`;
+${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record))}<\/body></html>`;
   }
 
   window.copyExamReport = async function(id){
@@ -8723,7 +8738,7 @@ ${documentHeaderHtml("INFORME DE TRANSFERÊNCIA EXTERNA", "#7c3aed")}
 <div class="patient"><strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br><strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br><strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br><strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br><strong>Hipóteses diagnósticas / Problemas:</strong> ${escapeHtml(record.hd || "")}</div>
 <div class="details-card"><div class="detail-row"><div class="detail-label">Situação</div><div class="detail-value"><span class="status-tag ${statusClass}">${escapeHtml(externalTransferStatusLabel(record.externalTransferStatus))}</span></div></div><div class="detail-row"><div class="detail-label">Destino</div><div class="detail-value">${escapeHtml(record.destination || "")}</div></div>${waiting ? `<div class="detail-row"><div class="detail-label">Meio da solicitação</div><div class="detail-value">${escapeHtml(externalTransferChannelLabel(record.externalTransferRequestChannel))}</div></div>` : ""}${waiting && record.externalTransferRequestChannel === "regularo" ? `<div class="detail-row"><div class="detail-label">Protocolo RegulaRO</div><div class="detail-value">${escapeHtml(record.externalTransferProtocol || "")}</div></div>` : ""}${record.externalTransferStatus === "autorizada" && record.externalTransferWardBed ? `<div class="detail-row"><div class="detail-label">Enfermaria/Leito</div><div class="detail-value">${escapeHtml(record.externalTransferWardBed)}</div></div>` : ""}</div>
 <div class="orientation-title">Informações / Orientações</div><div class="orientation">${recordStatusDocumentText(record) ? recordStatusDocumentHtml(record) : "Sem informações adicionais registradas."}</div>
-${regulatorFooterHtml()}</div><\/body></html>`;
+${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record))}<\/body></html>`;
   }
 
   window.copyExternalTransferReport = async function(id){
@@ -9005,7 +9020,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
   </div>
   ${regulatorFooterHtml()}
 </div>
-<\/body>
+${systemFooterHtml(documentNumberForRecord(record))}<\/body>
 </html>`;
   }
 
@@ -9108,7 +9123,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
 
   ${regulatorFooterHtml()}
 </div>
-<\/body>
+${systemFooterHtml(documentNumberForRecord(record))}<\/body>
 </html>`;
   }
 
@@ -9309,7 +9324,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     <h2>ATUALIZAÇÕES DO CENSO NO PLANTÃO</h2>
     <table><thead><tr><th>Data e hora</th><th>Responsável</th><th>Resumo do censo</th><th>Observações</th></tr></thead><tbody>${censusRows}</tbody></table>
     <h2>REGISTROS DE REGULAÇÃO DO PLANTÃO</h2>
-    <table><thead><tr><th>Hora</th><th>Tipo</th><th>Origem da solicitação</th><th>Perfil</th><th>Paciente</th><th>Origem</th><th>HD</th><th>Destino</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table><\/body></html>`;
+    <table><thead><tr><th>Hora</th><th>Tipo</th><th>Origem da solicitação</th><th>Perfil</th><th>Paciente</th><th>Origem</th><th>HD</th><th>Destino</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>${systemFooterHtml(documentNumberForEmission())}<\/body></html>`;
 
     const win = window.open("", "_blank", "width=1200,height=800");
     if(!win){ alert("O navegador bloqueou a janela de impressão."); return; }
@@ -9833,7 +9848,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
         Relatório gerado pelo Meu NIR — NIR CEMETRON a partir dos registros de regulação ${shifts.some(item => item.isCurrent) ? "(inclui dados parciais do plantão em andamento) " : ""}e dos censos completos do período. Não contém nomes de pacientes.<br>
         ${escapeHtml(statisticsFilterSummary(filters))}
       </div>
-    </div></body></html>`;
+    </div>${systemFooterHtml(documentNumberForEmission())}</body></html>`;
   }
 
   async function openManagementReport(){
@@ -10500,7 +10515,7 @@ ${regulatorFooterHtml()}</div><\/body></html>`;
     <thead><tr><th>Data</th><th>Turno</th><th>Setor</th><th>Início</th><th>Carga horária</th><th>Término previsto</th><th>Situação</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
-<\/body>
+${systemFooterHtml(documentNumberForEmission())}<\/body>
 </html>`;
   }
 
@@ -11714,7 +11729,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     <tbody>${rows}</tbody>
   </table>
   <div class="footer">Documento gerado localmente em ${escapeHtml(new Date().toLocaleString("pt-BR"))}.</div>
-<\/body>
+${systemFooterHtml(documentNumberForEmission())}<\/body>
 </html>`;
   }
 
@@ -14362,7 +14377,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 </head>
 <body>
 ${reportHtml}
-<\/body>
+${systemFooterHtml(documentNumberForEmission())}<\/body>
 </html>`);
     printWindow.document.close();
     printWindow.focus();
