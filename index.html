@@ -1023,6 +1023,8 @@
     .patient-profile-option.infectologia input:checked+span,.patient-profile-tag.infectologia{border-color:#2dd4bf;background:#f0fdfa;color:#0f766e;box-shadow:0 0 0 1px rgba(45,212,191,.14)}
     .patient-profile-option.clinica-medica input:checked+span,.patient-profile-tag.clinica-medica{border-color:#60a5fa;background:#eff6ff;color:#1d4ed8;box-shadow:0 0 0 1px rgba(96,165,250,.14)}
     .patient-profile-option input:checked+span::before{content:"";width:13px;height:13px;margin-right:6px;flex:0 0 auto;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
+    .pending-status-fieldset .patient-profile-options{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-width:360px}
+    .patient-profile-option.pending input:checked+span{border-color:#f59e0b;background:#fffbeb;color:#92400e;box-shadow:0 0 0 1px rgba(245,158,11,.14)}
     .patient-profile-option.denial input:checked+span{border-color:#f87171;background:#fef2f2;color:#991b1b;box-shadow:0 0 0 1px rgba(248,113,113,.12)}
     .denial-reasons-fieldset .patient-profile-options{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-width:760px}
     .denial-reason-line{margin:0 0 4px;color:inherit;font-weight:400}
@@ -3375,6 +3377,19 @@
               </div>
             </div>
           </div>
+          <fieldset class="patient-profile-fieldset pending-status-fieldset hidden" id="pendingStatusFieldset">
+            <legend class="patient-profile-title">Situação da pendência: <small>clique de novo para desmarcar</small></legend>
+            <div class="patient-profile-options" role="group" aria-label="Situação da pendência">
+              <label class="patient-profile-option pending">
+                <input type="radio" name="pendingStatus" value="monitorar">
+                <span>Monitorar</span>
+              </label>
+              <label class="patient-profile-option pending">
+                <input type="radio" name="pendingStatus" value="em_fila">
+                <span>Em fila</span>
+              </label>
+            </div>
+          </fieldset>
           <fieldset class="patient-profile-fieldset denial-reasons-fieldset hidden" id="denialReasonsFieldset">
             <legend class="patient-profile-title">Motivo da negativa: <small>pode marcar mais de um</small></legend>
             <div class="patient-profile-options" role="group" aria-label="Motivo da negativa">
@@ -7213,6 +7228,21 @@
     return `<div class="rich-output">${escapeHtml(plainValue || "").replace(/\n/g,"<br>")}</div>`;
   }
 
+  // Situação da pendência (Monitorar / Em fila), escolhida nas tags do formulário.
+  const PENDING_STATUS = {monitorar:"Monitorar", em_fila:"Em fila"};
+  function pendingStatusOf(record){ return record?.module === "yellow" && PENDING_STATUS[record?.pendingStatus] ? record.pendingStatus : ""; }
+  function pendingStatusLabel(record){ return PENDING_STATUS[pendingStatusOf(record)] || "Monitorar"; }
+  function selectedPendingStatus(){ return document.querySelector('input[name="pendingStatus"]:checked')?.value || ""; }
+  function setSelectedPendingStatus(key){ document.querySelectorAll('input[name="pendingStatus"]').forEach(input => { input.checked = input.value === key; }); }
+  document.addEventListener("pointerdown", event => {
+    const input = event.target.closest('label.patient-profile-option.pending')?.querySelector('input[name="pendingStatus"]');
+    if(input) input.dataset.wasChecked = input.checked ? "1" : "";
+  });
+  document.addEventListener("click", event => {
+    const input = event.target.closest?.('input[name="pendingStatus"]');
+    if(input && input.dataset.wasChecked === "1"){ input.checked = false; input.dataset.wasChecked = ""; }
+  });
+
   // Motivos da negativa (múltipla escolha).
   const DENIAL_REASONS = {sem_leito:"Sem leito disponível", fora_carta:"Fora da carta de serviços", especialidade:"Necessita especialidade indisponível", elucidacao:"Elucidação diagnóstica pendente", sem_criterio:"Sem critérios de internação", outra_unidade:"Direcionado à unidade de referência"};
   function denialReasonKeys(record){
@@ -8205,6 +8235,7 @@
     $("externalTransferDetails")?.classList.toggle("hidden", !isExternalTransfer);
     $("authorizationLocationDetails")?.classList.toggle("hidden", !isAuthorization);
     $("denialReasonsFieldset")?.classList.toggle("hidden", selectedModule !== "red");
+    $("pendingStatusFieldset")?.classList.toggle("hidden", selectedModule !== "yellow");
     if(isAuthorization && $("authorizationBedList")){
       const editing = editingRecordId ? state.records.find(r => r.id === editingRecordId) : null;
       renderAuthorizationCensusBeds(editing?.module === "green" ? editing.censusBed || null : null);
@@ -8260,6 +8291,7 @@
 
   function clearAuthorizationRecordFields(){
     setSelectedDenialReasons([]);
+    setSelectedPendingStatus("");
     ["authorizationWardBed"].forEach(id => {
       if($(id)) $(id).value = "";
     });
@@ -10679,7 +10711,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function timelineTag(record){
     if(record.module === "red") return {text:denialReasonKeys(record).map(k => ({sem_leito:"Sem leito", fora_carta:"Fora da carta", especialidade:"Especialidade", elucidacao:"Elucidação diagnóstica", sem_criterio:"Sem critérios", outra_unidade:"Unidade de referência"}[k])).filter(Boolean).join(" · ") || "Negado"};
     if(record.module === "green") return {text:recordDestinationText(record) || "Autorizado"};
-    if(record.module === "yellow") return {text:"Monitorar"};
+    if(record.module === "yellow") return {text:pendingStatusLabel(record)};
     if(record.module === "blue") return {text:BLUE_OUTCOMES[blueOutcomeOf(record)] || (isExamRecord(record) ? "Exame" : "Avaliação")};
     if(record.module === "transfer") return {text:record.externalTransferStatus === "autorizada" ? "Autorizada" : "Aguardando resposta"};
     return {text:""};
@@ -10848,6 +10880,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     $("status").value = record.status || "";
     initRichEditor("status");
     setSelectedDenialReasons(record.denialReasons);
+    setSelectedPendingStatus(record.pendingStatus || "");
     if(denialReasonStatusIsAuto(record)){ $("status").value = ""; setRichEditorValue("status", "", ""); }
     else setRichEditorValue("status", record.statusHtml || "", record.status || "");
     $("blueRecordType").value = record.blueRecordType || "";
@@ -11140,6 +11173,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       status: $("status").value.trim(),
       statusHtml: getRichEditorHtml("status"),
       denialReasons: $("module").value === "red" ? selectedDenialReasons() : [],
+      pendingStatus: $("module").value === "yellow" ? selectedPendingStatus() : "",
       blueRecordType: $("module").value === "blue" ? $("blueRecordType").value : "",
       blueOutcome: $("module").value === "blue" ? selectedBlueOutcome() : "",
       evaluationSpecialty: $("module").value === "blue" && $("blueRecordType").value === "avaliacao" ? $("evaluationSpecialty").value.trim() : "",
@@ -11174,6 +11208,11 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     // Negativa só com o motivo marcado: o status passa a ser o próprio motivo.
     if(record.module === "red" && record.denialReasons.length && !record.status){
       record.status = deniedStatusText(record);
+      record.statusHtml = "";
+    }
+    // Pendência só com a tag marcada: o status passa a ser a própria situação.
+    if(record.module === "yellow" && record.pendingStatus && !record.status){
+      record.status = `${PENDING_STATUS[record.pendingStatus]}.`;
       record.statusHtml = "";
     }
     if(!record.patient || !record.origin || !record.hd || !record.destination || !record.status){
