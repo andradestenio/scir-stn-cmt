@@ -2709,7 +2709,6 @@
             <button class="shift-chip-action" id="copyShiftGroupMessage" type="button" title="Copiar mensagem para o grupo do WhatsApp" aria-label="Copiar mensagem para o grupo do WhatsApp"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
           </div>
         </div>
-        <button class="topbar-note-btn" type="button" data-note-add title="Nova anotação" aria-label="Nova anotação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/><path d="M12 12v6"/><path d="M9 15h6"/></svg></button>
         <button class="btn btn-secondary topbar-action-btn" type="button" data-goto-view="sbar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Relatório SBAR</button>
         <button class="btn btn-primary topbar-action-btn" type="button" data-goto-view="registros"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Novo registro</button>
         <div class="shift-popover hidden" id="shiftPopover" role="dialog" aria-label="Plantão">
@@ -10714,9 +10713,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       state.stickyNotes = old.map((text, i) => ({id:`old-${i}-${Date.now()}`, text, done:false, createdAt:new Date().toISOString()}));
     }
     const notes = state.stickyNotes;
-    box.classList.toggle("hidden", !notes.length);
     box.innerHTML = `<span class="note-tape" aria-hidden="true"></span><div class="note-head"><strong>Anotações</strong><button type="button" class="note-add" data-note-add>+ Nova</button></div>
-      <div class="note-list">${notes.map(note => `<div class="note-item${note.done ? " done" : ""}" data-note="${escapeHtml(note.id)}"><button type="button" class="note-check" data-note-toggle aria-label="${note.done ? "Desmarcar" : "Marcar como feita"}">${note.done ? "✓" : ""}</button><span class="note-text" contenteditable="true" spellcheck="true" data-note-text>${escapeHtml(note.text)}</span><button type="button" class="note-del" data-note-del aria-label="Apagar anotação" title="Apagar">×</button></div>`).join("")}</div>
+      <div class="note-list">${notes.map(note => `<div class="note-item${note.done ? " done" : ""}" data-note="${escapeHtml(note.id)}"><button type="button" class="note-check" data-note-toggle aria-label="${note.done ? "Desmarcar" : "Marcar como feita"}">${note.done ? "✓" : ""}</button><span class="note-text" contenteditable="true" spellcheck="true" data-note-text>${escapeHtml(note.text)}</span><button type="button" class="note-del" data-note-del aria-label="Apagar anotação" title="Apagar">×</button></div>`).join("") || `<p class="note-empty">Escreva aqui lembretes do plantão.</p>`}</div>
       <div class="note-foot">Só você vê · salva automaticamente</div>`;
   }
   function saveNotes(){ saveState(); }
