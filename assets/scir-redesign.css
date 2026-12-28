@@ -164,3 +164,18 @@ body:not(.view-dashboard) .topbar-note-btn{display:none}
   .topbar-search{order:0}
 }
 @media(max-width:900px){.dash-channel .email-summary-tag{flex:1 1 40%!important}}
+
+/* Atenção imediata dentro da linha do plantão */
+#dashboardAttention{display:none!important}
+.tl-attention{margin:2px 0 12px;border:1px solid #fcd9a5;border-radius:12px;background:#fffaf0;overflow:hidden}
+.tl-attention.crit{border-color:#f5b5b5;background:#fff6f6}
+.tl-attention-title{display:flex;align-items:center;gap:7px;padding:8px 12px;background:#fdf0d5;color:#92400e;font-size:12.5px;font-weight:800}
+.tl-attention.crit .tl-attention-title{background:#fde2e2;color:#991b1b}
+.tl-attention-title .ui-icon{width:15px;height:15px}
+.tl-attention-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-top:1px solid rgba(0,0,0,.05);background:transparent;text-align:left;font:inherit;cursor:pointer;box-shadow:inset 3px 0 0 #e0a100}
+.tl-attention-row.crit{box-shadow:inset 3px 0 0 #dc2626}
+.tl-attention-row:hover{background:rgba(255,255,255,.6)}
+.tl-attention-name{flex:1;min-width:0;display:flex;flex-direction:column}
+.tl-attention-name b{color:#0f2747;font-size:12.5px}.tl-attention-name small{color:#64748b;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-attention-badge{flex:none;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#fff;border:1px solid #f2c46d;color:#92400e}
+.tl-attention-row.crit .tl-attention-badge{border-color:#f1a3a3;color:#b91c1c}

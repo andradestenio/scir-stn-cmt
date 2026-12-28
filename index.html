@@ -10690,8 +10690,21 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const from = String(state.sbar?.receivedFrom || "").trim();
     const start = started && timelineFilter === "all" ? `<div class="tl-item start"><span class="tl-dot"></span><span class="tl-body"><span class="tl-head"><b>Plantão iniciado</b><time>${String(started.getHours()).padStart(2,"0")}:${String(started.getMinutes()).padStart(2,"0")}</time></span>${from ? `<span class="tl-detail">Recebido de ${escapeHtml(from)}</span>` : ""}</span></div>` : "";
     const more = shown.length > 12 ? `<button type="button" class="tl-more" data-goto-view="relatorioPlantao">Ver todos os ${shown.length} registros</button>` : "";
+    // Atenção imediata no topo da linha do plantão: amarelo a partir de 1h, vermelho a partir de 4h.
+    let attention = "";
+    if(state.shift && !isShiftClosed() && typeof sbarAttentionItems === "function") try{
+      const alerts = sbarAttentionItems(state, new Date().toISOString());
+      if(alerts.length){
+        const level = a => (a.waitMinutes ?? 0) >= 240 ? "crit" : "warn";
+        const worst = alerts.some(a => level(a) === "crit") ? "crit" : "warn";
+        attention = `<div class="tl-attention ${worst}"><div class="tl-attention-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Atenção imediata (${alerts.length})</div>${alerts.map(a => {
+          const attr = a.recordId ? `data-goto-record="${escapeHtml(a.recordId)}"` : a.kind === "email" ? 'data-inbox-filter="overdue"' : a.kind === "group" ? 'data-goto-groups="pendente"' : "";
+          return `<button type="button" class="tl-attention-row ${level(a)}" ${attr}><span class="tl-attention-name"><b>${escapeHtml(a.title)}</b><small>${escapeHtml(a.detail || "")}</small></span><span class="tl-attention-badge">${escapeHtml(a.badge || "")}</span></button>`;
+        }).join("")}</div>`;
+      }
+    }catch(error){ attention = ""; }
     box.innerHTML = `<div class="dash-card-head"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><strong>Linha do plantão</strong><span class="tl-filters">${filters.map(([key, text]) => `<button type="button" data-tl-filter="${key}" class="${timelineFilter === key ? "on" : ""}">${text}</button>`).join("")}</span></div>
-      <div class="tl-list">${rows || start ? rows + start : `<p class="tl-empty">${state.shift?.startedAt ? "Nenhum registro neste plantão ainda." : "Inicie o plantão para acompanhar a linha do tempo."}</p>`}${!rows && start ? "" : ""}</div>${more}`;
+      ${attention}<div class="tl-list">${rows || start ? rows + start : `<p class="tl-empty">${state.shift?.startedAt ? "Nenhum registro neste plantão ainda." : "Inicie o plantão para acompanhar a linha do tempo."}</p>`}${!rows && start ? "" : ""}</div>${more}`;
   }
   document.addEventListener("click", event => {
     const f = event.target.closest("[data-tl-filter]");
@@ -12045,6 +12058,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const alerts = openItems.filter(item => item.alert).map(item => ({
       kind:item.kind,
       recordId:item.record?.id || "",
+      waitMinutes:item.waitMinutes,
       title:item.patient,
       detail:item.kind === "transfer" ? "Transferência sem resposta" : "Pendência",
       badge:`há ${formatMinutesLabel(item.waitMinutes)}`,
@@ -13695,6 +13709,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }catch(error){ box.innerHTML = ""; }
   }
   setInterval(renderDashboardAttention, 60 * 1000);
+  setInterval(() => { if(!document.hidden && typeof renderDashboardTimeline === "function") renderDashboardTimeline(); }, 60 * 1000);
 
   function gotoRecord(id){
     document.querySelector('nav button[data-view="registros"]')?.click();
