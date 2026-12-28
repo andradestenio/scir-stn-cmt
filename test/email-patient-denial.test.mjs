@@ -24,7 +24,7 @@ test("criar registro a partir do e-mail usa o nome do assunto; negativa com moti
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /<script src="\/assets\/email-patient\.js" defer><\/script>/);
   assert.match(html, /window\.scirPatientFromSubject\(info\.subject\)/);
-  assert.match(html, /const DENIAL_REASONS = \{sem_leito:"Sem leito disponível", fora_carta:"Fora da carta de serviços", especialidade:/);
+  assert.match(html, /const DENIAL_REASONS = \{sem_leito:"Sem leito disponível", fora_carta:"Incompatibilidade assistencial", especialidade:/);
   assert.match(html, /<input type="checkbox" name="denialReason" value="sem_leito">/);
   assert.match(html, /<input type="checkbox" name="denialReason" value="fora_carta">/);
   assert.match(html, /denialReasons: \$\("module"\)\.value === "red" \? selectedDenialReasons\(\) : \[\],/);

@@ -3399,7 +3399,7 @@
               </label>
               <label class="patient-profile-option denial">
                 <input type="checkbox" name="denialReason" value="fora_carta">
-                <span>Fora da carta de serviços</span>
+                <span>Incompatibilidade assistencial</span>
               </label>
               <label class="patient-profile-option denial">
                 <input type="checkbox" name="denialReason" value="especialidade">
@@ -7244,7 +7244,7 @@
   }
 
   // Motivos da negativa (múltipla escolha).
-  const DENIAL_REASONS = {sem_leito:"Sem leito disponível", fora_carta:"Fora da carta de serviços", especialidade:"Necessita especialidade indisponível", elucidacao:"Elucidação diagnóstica pendente", sem_criterio:"Sem critérios de internação", outra_unidade:"Direcionado à unidade de referência"};
+  const DENIAL_REASONS = {sem_leito:"Sem leito disponível", fora_carta:"Incompatibilidade assistencial", especialidade:"Necessita especialidade indisponível", elucidacao:"Elucidação diagnóstica pendente", sem_criterio:"Sem critérios de internação", outra_unidade:"Direcionado à unidade de referência"};
   function denialReasonKeys(record){
     return record?.module === "red" && Array.isArray(record?.denialReasons) ? record.denialReasons.filter(key => DENIAL_REASONS[key]) : [];
   }
@@ -10722,7 +10722,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   let timelineFilter = "all";
   const TIMELINE_FILTERS = [["all","Tudo"],["yellow","Pendências"],["green","Autorizações"],["red","Negativas"],["blue","Avaliações"],["transfer","Transferências"]];
   function timelineTag(record){
-    if(record.module === "red") return {text:denialReasonKeys(record).map(k => ({sem_leito:"Sem leito", fora_carta:"Fora da carta", especialidade:"Especialidade", elucidacao:"Elucidação diagnóstica", sem_criterio:"Sem critérios", outra_unidade:"Unidade de referência"}[k])).filter(Boolean).join(" · ") || "Negado"};
+    if(record.module === "red") return {text:denialReasonKeys(record).map(k => ({sem_leito:"Sem leito", fora_carta:"Incompatibilidade assistencial", especialidade:"Especialidade", elucidacao:"Elucidação diagnóstica", sem_criterio:"Sem critérios", outra_unidade:"Unidade de referência"}[k])).filter(Boolean).join(" · ") || "Negado"};
     if(record.module === "green") return {text:recordDestinationText(record) || "Autorizado"};
     if(record.module === "yellow") return {text:pendingStatusLabel(record)};
     if(record.module === "blue") return {text:BLUE_OUTCOMES[blueOutcomeOf(record)] || (isExamRecord(record) ? "Exame" : "Avaliação")};
@@ -12808,7 +12808,8 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
       if(r.module === "red"){
         status = status.replace(/^Negado\s*\.?\s*/i, "").replace(/\s+([.;,])/g, "$1");
         const reasons = status.replace(/\.$/, "").split(/;\s*/);
-        const keys = reasons.map(text => Object.keys(DENIAL_REASONS).find(key => norm(DENIAL_REASONS[key]) === norm(text))).filter(Boolean);
+        const legacy = {[norm("Fora da carta de serviços")]:"fora_carta"};
+        const keys = reasons.map(text => Object.keys(DENIAL_REASONS).find(key => norm(DENIAL_REASONS[key]) === norm(text)) || legacy[norm(text)]).filter(Boolean);
         if(keys.length && keys.length === reasons.length){ denialReasons = keys; status = ""; }
       }
       return {
