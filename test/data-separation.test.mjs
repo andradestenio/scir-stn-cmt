@@ -16,7 +16,7 @@ test("cada login lê e grava só os próprios registros, censo e caixa de entrad
     write:async (state, key) => { rows[key] = {state, updated_at:new Date().toISOString()}; return rows[key]; },
     users:() => [{username:"stenio", primary:true}, {username:"Renata.moreno", primary:false}]
   });
-  const put = async (handler, state) => { const res = recorder(); await handler({method:"PUT", url:"/api/state", headers:{"content-type":"application/json"}, body:{state}, [Symbol.asyncIterator]:async function*(){ yield Buffer.from(JSON.stringify({state})); }}, res); return res; };
+  const put = async (handler, state) => { const res = recorder(); await handler({method:"PUT", url:"/api/state", headers:{"content-type":"application/json"}, body:{state, force:true}, [Symbol.asyncIterator]:async function*(){ yield Buffer.from(JSON.stringify({state, force:true})); }}, res); return res; };
   const get = async (handler, url="/api/state") => { const res = recorder(); await handler({method:"GET", url, headers:{}}, res); return {status:res.statusCode, data:JSON.parse(res.body || "{}")}; };
   const stenio = make("stenio", true), renata = make("Renata.moreno", false);
   await put(stenio, {records:[{patient:"PACIENTE DO STENIO"}], bedCensus:{text:"CM1 105"}, inboxMail:{shiftId:"s1", items:{a:{readAt:"x"}}}});

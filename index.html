@@ -4031,6 +4031,12 @@
     </section>
 
     <section id="configuracoes" class="view hidden">
+      <div class="panel recover-panel" id="recoverPanel">
+        <h3>Recuperar dados perdidos</h3>
+        <p class="note">O Meu NIR guarda cópias automáticas: neste aparelho (antes de cada atualização da página) e na nuvem (de hora em hora e sempre que algo some). Recuperar só <b>acrescenta</b> o que falta hoje; nada do que está aí é apagado.</p>
+        <div class="actions"><button type="button" class="btn btn-secondary" id="recoverLoad">Procurar cópias</button></div>
+        <div id="recoverList"></div>
+      </div>
       <div class="panel profile-panel">
         <h3>Meus dados de plantonista</h3>
         <p class="note">Ficam guardados no seu login e preenchem sozinhos o plantonista, o contato e a mensagem do grupo.</p>
@@ -5296,6 +5302,8 @@
   let cloudLoadFailed = false;
   let cloudRetryTimer = null;
   let cloudSaveChain = Promise.resolve();
+  // Versão da nuvem que este aparelho conhece: o servidor recusa gravar por cima de algo mais novo.
+  let cloudBaseUpdatedAt = null;
   let currentCloudStatusMessage = "Conectando à base…";
   let currentCloudStatusType = "";
   let lastSynchronizationError = null;
@@ -5359,6 +5367,7 @@
       const error = new Error(body.error || "Falha ao acessar a base em nuvem.");
       error.status = response.status;
       error.code = body.code || "CLOUD_REQUEST_FAILED";
+      error.body = body;
       if(response.status === 401 || error.code === "AUTH_REQUIRED") lockExpiredSession();
       throw error;
     }
@@ -6056,16 +6065,151 @@
     localStorage.setItem(EMAIL_LAST_READ_STORAGE_KEY, new Date(latest).toISOString());
   }
 
+  // ───── Junção de dados entre aparelhos (nada salvo em um aparelho é perdido por outro) ─────
+  const syncTime = value => { const t = new Date(value || 0).getTime(); return Number.isFinite(t) ? t : 0; };
+  const recordTime = r => Math.max(syncTime(r?.updatedAt), syncTime(r?.createdAt), syncTime(r?.decidedAt));
+  function mergeRecordLists(a, b, deleted){
+    const out = []; const index = new Map();
+    const push = (r, preferExisting) => {
+      if(!r || typeof r !== "object") return;
+      if(r.id && deleted.has(r.id)) return;
+      if(!r.id){ const key = JSON.stringify(r); if(!out.some(x => !x.id && JSON.stringify(x) === key)) out.push(r); return; }
+      if(!index.has(r.id)){ index.set(r.id, out.length); out.push(r); return; }
+      const i = index.get(r.id);
+      if(!preferExisting || recordTime(r) > recordTime(out[i])) out[i] = recordTime(r) >= recordTime(out[i]) ? r : out[i];
+    };
+    (Array.isArray(a) ? a : []).forEach(r => push(r, true));
+    (Array.isArray(b) ? b : []).forEach(r => push(r, true));
+    return out;
+  }
+  function mergeHistoryLists(a, b, deleted){
+    const out = []; const index = new Map();
+    [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(item => {
+      const id = item?.shift?.id;
+      if(!id){ out.push(item); return; }
+      if(!index.has(id)){ index.set(id, out.length); out.push({...item}); return; }
+      const cur = out[index.get(id)];
+      const richer = (item.records || []).length > (cur.records || []).length ? item : cur;
+      out[index.get(id)] = {...cur, ...richer, records:mergeRecordLists(cur.records, item.records, deleted)};
+    });
+    return out;
+  }
+  function mergeById(a, b){
+    const out = new Map();
+    (Array.isArray(b) ? b : []).forEach(x => x?.id ? out.set(x.id, x) : null);
+    (Array.isArray(a) ? a : []).forEach(x => x?.id ? out.set(x.id, {...(out.get(x.id) || {}), ...x}) : null);
+    return [...out.values()];
+  }
+  function mergeCloudStates(local, remote){
+    if(!remote || typeof remote !== "object") return local;
+    if(!local || typeof local !== "object") return remote;
+    const deleted = new Set([...(local.deletedRecordIds || []), ...(remote.deletedRecordIds || [])]);
+    const lid = local.shift?.id || "", rid = remote.shift?.id || "";
+    let base, other = null;
+    if(lid === rid || !rid) base = {...remote, ...local};
+    else if(!lid) base = {...local, ...remote};
+    else{
+      const remoteKnowsLocal = (remote.history || []).some(h => h?.shift?.id === lid);
+      const localKnowsRemote = (local.history || []).some(h => h?.shift?.id === rid);
+      const remoteNewer = remoteKnowsLocal && !localKnowsRemote ? true : localKnowsRemote && !remoteKnowsLocal ? false : syncTime(remote.shift?.startedAt) > syncTime(local.shift?.startedAt);
+      base = remoteNewer ? {...local, ...remote} : {...remote, ...local};
+      other = remoteNewer ? local : remote;
+    }
+    base.records = lid === rid || !rid || !lid ? mergeRecordLists(local.records, remote.records, deleted) : mergeRecordLists(base.records, [], deleted);
+    base.history = mergeHistoryLists(local.history, remote.history, deleted);
+    if(other && other.shift?.id && (other.records || []).length){
+      const i = base.history.findIndex(h => h?.shift?.id === other.shift.id);
+      if(i >= 0) base.history[i] = {...base.history[i], records:mergeRecordLists(base.history[i].records, other.records, deleted)};
+      else base.history.push({shift:{...other.shift}, records:[...other.records], recoveredFromOtherDevice:true});
+    }
+    base.stickyNotes = mergeById(local.stickyNotes, remote.stickyNotes);
+    base.calendarShifts = mergeById(local.calendarShifts, remote.calendarShifts);
+    base.deletedRecordIds = [...deleted].slice(-1000);
+    return base;
+  }
+  // Grava na nuvem; se outro aparelho gravou antes, junta as duas versões e grava de novo.
+  async function cloudPutState(){
+    for(let attempt = 0; attempt < 4; attempt++){
+      const snapshot = JSON.parse(JSON.stringify(state));
+      snapshot.owner = authenticatedUsername;
+      try{
+        const saved = await cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state:snapshot, baseUpdatedAt:cloudBaseUpdatedAt})});
+        cloudBaseUpdatedAt = saved.updatedAt || cloudBaseUpdatedAt;
+        return saved;
+      }catch(error){
+        if(error?.code !== "STATE_CONFLICT" || !error.body?.state) throw error;
+        state = mergeCloudStates(state, error.body.state);
+        state.owner = authenticatedUsername;
+        cloudBaseUpdatedAt = error.body.updatedAt || null;
+        if(typeof normalizeStateShape === "function") try{ normalizeStateShape(); }catch{}
+        persistStateLocally(state);
+        try{ renderAll(); }catch(renderError){ console.error(renderError); }
+      }
+    }
+    throw new Error("Não foi possível juntar os dados com o outro aparelho. Tente de novo.");
+  }
+
+  // ───── Recuperar dados perdidos (cópias deste aparelho e da nuvem) ─────
+  function recoverDiff(snap){
+    const allCurrent = new Map();
+    [...(state.records || []), ...(state.history || []).flatMap(h => h.records || [])].forEach(r => r?.id && allCurrent.set(r.id, r));
+    const deleted = new Set(state.deletedRecordIds || []);
+    const theirs = [...(snap?.records || []), ...(snap?.history || []).flatMap(h => h.records || [])].filter(r => r?.id && !deleted.has(r.id));
+    const missing = theirs.filter(r => !allCurrent.has(r.id));
+    const newer = theirs.filter(r => allCurrent.has(r.id) && recordTime(r) > recordTime(allCurrent.get(r.id)));
+    const notes = (snap?.stickyNotes || []).filter(n => n?.id && !(state.stickyNotes || []).some(x => x.id === n.id));
+    return {missing, newer, notes};
+  }
+  async function loadRecoveryCopies(){
+    const box = $("recoverList"); if(!box) return;
+    box.innerHTML = '<p class="note">Procurando cópias…</p>';
+    const copies = [];
+    try{ JSON.parse(localStorage.getItem(LOCAL_SNAPSHOTS_KEY()) || "[]").forEach((s, i) => copies.push({kind:"local", id:`local-${i}`, savedAt:s.savedAt, state:s.state})); }catch{}
+    try{
+      const list = (await cloudRequest("/api/state?backups=1")).backups || [];
+      for(const b of list.slice(0, 24)){
+        try{ const r = await cloudRequest(`/api/state?backup=${encodeURIComponent(b.stamp)}`); copies.push({kind:"cloud", id:`cloud-${b.stamp}`, savedAt:r.savedAt || b.savedAt, state:r.state}); }catch{}
+      }
+    }catch(error){ console.warn(error); }
+    window.__recoveryCopies = copies;
+    const rows = copies.map(c => ({c, d:recoverDiff(c.state)})).sort((a, b) => syncTime(b.c.savedAt) - syncTime(a.c.savedAt));
+    if(!rows.length){ box.innerHTML = '<p class="note">Nenhuma cópia encontrada.</p>'; return; }
+    box.innerHTML = `<div class="table-wrap"><table class="records-table"><thead><tr><th>Cópia</th><th>Salva em</th><th>Plantão</th><th>O que falta hoje</th><th></th></tr></thead><tbody>${rows.map(({c, d}) => {
+      const n = d.missing.length + d.newer.length + d.notes.length;
+      const what = n ? [d.missing.length ? `${d.missing.length} registro${d.missing.length > 1 ? "s" : ""} (${escapeHtml(d.missing.slice(0, 3).map(r => r.patient || "sem nome").join(", "))}${d.missing.length > 3 ? "…" : ""})` : "", d.newer.length ? `${d.newer.length} alteraç${d.newer.length > 1 ? "ões" : "ão"} mais recente${d.newer.length > 1 ? "s" : ""}` : "", d.notes.length ? `${d.notes.length} anotaç${d.notes.length > 1 ? "ões" : "ão"}` : ""].filter(Boolean).join(" · ") : "nada (já está tudo aí)";
+      return `<tr class="${n ? "" : "muted"}"><td>${c.kind === "local" ? "Este aparelho" : "Nuvem"}</td><td>${escapeHtml(formatDateTime(c.savedAt))}</td><td>${escapeHtml(c.state?.shift ? `${formatDate(c.state.shift.date)} · ${c.state.shift.type || ""}` : "-")}</td><td>${what}</td><td>${n ? `<button type="button" class="btn btn-primary btn-sm" data-recover="${escapeHtml(c.id)}">Recuperar</button>` : ""}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+  }
+  document.addEventListener("click", event => {
+    if(event.target.closest?.("#recoverLoad")){ loadRecoveryCopies(); return; }
+    const btn = event.target.closest?.("[data-recover]"); if(!btn) return;
+    if(viewingUser){ alert("Você está vendo os dados de outro login (somente leitura)."); return; }
+    const copy = (window.__recoveryCopies || []).find(c => c.id === btn.dataset.recover); if(!copy) return;
+    const d = recoverDiff(copy.state);
+    if(!confirm(`Recuperar desta cópia ${d.missing.length} registro(s), ${d.newer.length} alteração(ões) e ${d.notes.length} anotação(ões)? Nada do que está hoje será apagado.`)) return;
+    const keepShift = state.shift ? JSON.parse(JSON.stringify(state.shift)) : null;
+    const merged = mergeCloudStates(state, copy.state);
+    // Mantém o plantão atual; o que for de outro plantão entra no histórico dele.
+    if(keepShift && merged.shift?.id !== keepShift.id){
+      const other = merged.shift; const otherRecords = merged.records;
+      merged.shift = keepShift; merged.records = mergeRecordLists(state.records, [], new Set(merged.deletedRecordIds || []));
+      const i = merged.history.findIndex(h => h?.shift?.id === other?.id);
+      if(other?.id && otherRecords?.length){ if(i >= 0) merged.history[i].records = mergeRecordLists(merged.history[i].records, otherRecords, new Set()); else merged.history.push({shift:other, records:otherRecords, recoveredFromBackup:true}); }
+    }
+    state = merged; state.owner = authenticatedUsername;
+    saveState(); renderAll();
+    toast("Dados recuperados.");
+    loadRecoveryCopies();
+  });
+
   function queueCloudSave(){
     if(!isAuthenticated || viewingUser || !cloudStateReady) return;
     clearTimeout(cloudSaveTimer);
     clearTimeout(cloudRetryTimer);
     setCloudStatus("Dados salvos localmente • sincronizando…");
     cloudSaveTimer = setTimeout(() => {
-      const snapshot = JSON.parse(JSON.stringify(state));
-      snapshot.owner = authenticatedUsername;
       cloudSaveChain = cloudSaveChain
-        .then(() => cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state:snapshot})}))
+        .then(() => cloudPutState())
         .then(result => {
           localStorage.setItem(LAST_CLOUD_SYNC_STORAGE_KEY, result.updatedAt || new Date().toISOString());
           setCloudStatus("Dados sincronizados", "online");
@@ -6156,6 +6300,7 @@
     try{
       const localSavedAt = new Date(localStorage.getItem(LOCAL_SAVE_TIME_STORAGE_KEY) || 0).getTime();
       const result = await cloudRequest("/api/state");
+      cloudBaseUpdatedAt = result.exists ? (result.updatedAt || null) : null;
       if(result.exists && result.state){
         const remoteUpdatedAt = new Date(result.updatedAt || 0).getTime();
         // A cópia deste aparelho só vale mais que a da nuvem se for do MESMO plantão e mais nova
@@ -6172,10 +6317,18 @@
           !stateHasOperationalData(remoteState) ||
           (sameShift && !losesHistory && Number.isFinite(localSavedAt) && localSavedAt > 0 && Number.isFinite(remoteUpdatedAt) && remoteUpdatedAt > 0 && localSavedAt > remoteUpdatedAt + 1000)
         );
-        if(localMustBePreserved){
-          const saved = await cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state})});
-          localStorage.setItem(LAST_CLOUD_SYNC_STORAGE_KEY, saved.updatedAt || new Date().toISOString());
-          setCloudStatus("Dados locais recuperados e sincronizados", "online");
+        // Mesmo login com dados neste aparelho: junta com a nuvem em vez de descartar (nada se perde).
+        const canMerge = !foreignLocal && !resetAfterLocal && stateHasOperationalData(state) && stateHasOperationalData(remoteState);
+        if(localMustBePreserved || canMerge){
+          const before = JSON.stringify(remoteState);
+          state = localMustBePreserved && !stateHasOperationalData(remoteState) ? state : mergeCloudStates(state, remoteState);
+          state.owner = authenticatedUsername;
+          persistStateLocally(state);
+          if(JSON.stringify(state) !== before){
+            const saved = await cloudPutState();
+            localStorage.setItem(LAST_CLOUD_SYNC_STORAGE_KEY, saved.updatedAt || new Date().toISOString());
+            setCloudStatus("Dados deste aparelho juntados com a nuvem", "online");
+          }
         }else{
           state = result.state;
           state.records = Array.isArray(state.records) ? state.records : [];
@@ -6208,7 +6361,7 @@
       }else{
         if(state?.owner && String(state.owner).toLowerCase() !== String(authenticatedUsername).toLowerCase()){ state = freshState(); normalizeStateShape(); }
         state.owner = authenticatedUsername;
-        const saved = await cloudRequest("/api/state", {method:"PUT", body:JSON.stringify({state})});
+        const saved = await cloudPutState();
         localStorage.setItem(LAST_CLOUD_SYNC_STORAGE_KEY, saved.updatedAt || new Date().toISOString());
       }
       cloudStateReady = true;
@@ -11026,6 +11179,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(confirm(`Deseja excluir este registro?${bedNote}`)){
       if(removing?.module === "green" && removing.censusBed) moveCensusBed(removing.censusBed, +1, removing);
       state.records = state.records.filter(r => r.id !== id);
+      state.deletedRecordIds = [...(Array.isArray(state.deletedRecordIds) ? state.deletedRecordIds : []), id].slice(-1000);
       if(editingRecordId === id){
         editingRecordId = null;
         $("addRecord").textContent = "Adicionar registro";

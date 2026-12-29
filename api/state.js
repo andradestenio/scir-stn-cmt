@@ -2,7 +2,7 @@ import {json, readJson} from "../lib/http.js";
 import {getState, putState} from "../lib/supabase.js";
 import {requireAuth, userStorageKey} from "../lib/auth.js";
 import {allUsernames} from "../lib/users.js";
-import {backupStorageKey as backupKey} from "../lib/supabase.js";
+import {backupStorageKey as backupKey, listStateBackups} from "../lib/supabase.js";
 import {findPreviousHandoff} from "../lib/handoff.js";
 import {fetchDrivePdf} from "../lib/drive.js";
 import {shiftWidgetSummary, shiftWidgetText} from "../lib/shift-widget.js";
@@ -60,7 +60,14 @@ export function backupStamp(now=new Date()){
   return `${now.getUTCFullYear()}${p(now.getUTCMonth() + 1)}${p(now.getUTCDate())}${p(now.getUTCHours())}${p(Math.floor(now.getUTCMinutes() / 10) * 10)}`;
 }
 
-export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=() => allUsernames(), keyFor=userStorageKey, drivePdf=fetchDrivePdf}={}){
+// Cópia de hora em hora (a última gravação de cada hora), além das cópias antes de perder registros.
+export function hourlyStamp(now=new Date()){
+  const p = n => String(n).padStart(2, "0");
+  return `${now.getUTCFullYear()}${p(now.getUTCMonth() + 1)}${p(now.getUTCDate())}${p(now.getUTCHours())}h`;
+}
+const timeOf = value => { const t = new Date(value || 0).getTime(); return Number.isFinite(t) ? t : 0; };
+
+export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=() => allUsernames(), keyFor=userStorageKey, drivePdf=fetchDrivePdf, backups=listStateBackups}={}){
   return async function handler(req, res){
   // Widget do iPhone (1) e Atalho do Apple Watch (texto): resumo público e somente leitura do plantão do login principal.
   // Sai antes do login porque o widget não guarda senha; não contém dado de paciente.
@@ -134,6 +141,13 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
         }
         return json(res, 200, findPreviousHandoff(states, {startedAt:params.get("startedAt"), excludeShiftId:params.get("shiftId")}));
       }
+      // Cópias de segurança do próprio login (para recuperar dados).
+      if(params.get("backups") === "1") return json(res, 200, {backups:await backups(ownKey, 40)});
+      if(params.get("backup")){
+        const stamp = String(params.get("backup")).replace(/[^0-9h]/g, "").slice(0, 14);
+        const row = stamp ? await read(backupKey(ownKey, stamp)) : null;
+        return json(res, row ? 200 : 404, row ? {stamp, state:row.state, savedAt:row.updated_at} : {error:"Cópia não encontrada."});
+      }
       const target = params.get("user");
       let key = ownKey;
       if(target){
@@ -154,10 +168,23 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
       if(body.state.owner && String(body.state.owner).trim().toLowerCase() !== String(session.username).trim().toLowerCase()){
         return json(res, 409, {error:"Estes dados pertencem a outro login e não foram gravados. Recarregue a página.", code:"FOREIGN_STATE"});
       }
-      // Antes de gravar algo que troca o plantão ou tem menos registros/histórico, guarda uma cópia do anterior.
+      const currentRow = await read(ownKey);
+      // Proteção contra sobrescrever: o aparelho informa a versão da nuvem que ele conhece.
+      // Se outro aparelho/aba gravou depois, devolve a versão atual para ele juntar e gravar de novo.
+      if(body.force !== true){
+        if(!Object.prototype.hasOwnProperty.call(body, "baseUpdatedAt")){
+          return json(res, 409, {error:"Há uma versão nova do Meu NIR. Recarregue a página para continuar salvando.", code:"VERSION_REQUIRED"});
+        }
+        if(currentRow && (!body.baseUpdatedAt || timeOf(currentRow.updated_at) > timeOf(body.baseUpdatedAt))){
+          return json(res, 409, {error:"Outro aparelho salvou dados depois. Juntando as alterações…", code:"STATE_CONFLICT", state:currentRow.state, updatedAt:currentRow.updated_at});
+        }
+      }
+      // Antes de gravar algo que troca o plantão ou tem menos registros/histórico, guarda uma cópia do anterior;
+      // além disso, guarda uma cópia por hora.
       try{
-        const current = (await read(ownKey))?.state;
+        const current = currentRow?.state;
         if(needsBackup(current, body.state)) await write(current, backupKey(ownKey, backupStamp()));
+        if(current && countOf(current) > 0) await write(current, backupKey(ownKey, hourlyStamp()));
       }catch(error){
         console.error("Cópia de segurança não gravada:", error?.message || error);
       }

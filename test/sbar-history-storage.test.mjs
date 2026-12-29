@@ -37,7 +37,7 @@ test("salvamento e consulta preservam os SBARs e censos de plantões diferentes 
   try{
     const headers={cookie:`${SESSION_COOKIE_NAME}=${createSessionToken(process.env.ADMIN_USERNAME)}`};
     const saved=response();
-    await stateHandler({method:"PUT",headers,body:{state:originalState}},saved);
+    await stateHandler({method:"PUT",headers,body:{state:originalState,force:true}},saved);
     assert.equal(saved.statusCode,200);
     const loaded=response();
     await stateHandler({method:"GET",headers},loaded);

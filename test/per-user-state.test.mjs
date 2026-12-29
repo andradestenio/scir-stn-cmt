@@ -23,7 +23,7 @@ async function call(handler, method, url, body){ const r = res(); await handler(
 test("cada login lê e grava somente os próprios dados", async () => {
   const renata = setup({username:"Renata.moreno",primary:false});
   assert.equal((await call(renata.handler,"GET","/api/state")).body.state.dono,"renata");
-  await call(renata.handler,"PUT","/api/state",{state:{dono:"renata",x:1}});
+  await call(renata.handler,"PUT","/api/state",{state:{dono:"renata",x:1},force:true});
   assert.deepEqual(renata.writes,["renata.moreno"]);
   assert.equal(renata.db.get("").state.dono,"stenio","os dados do principal não mudam");
 });
@@ -42,8 +42,8 @@ test("login principal vê os outros, mas somente para leitura", async () => {
   assert.equal((await call(stenio.handler,"GET","/api/state?users=1")).body.users.length,2);
   const all = (await call(stenio.handler,"GET","/api/state?all=1")).body.users;
   assert.deepEqual(all.map(u => u.state.dono),["stenio","renata"]);
-  assert.equal((await call(stenio.handler,"PUT","/api/state?user=Renata.moreno",{state:{x:1}})).status,403);
-  await call(stenio.handler,"PUT","/api/state",{state:{dono:"stenio",y:2}});
+  assert.equal((await call(stenio.handler,"PUT","/api/state?user=Renata.moreno",{state:{x:1},force:true})).status,403);
+  await call(stenio.handler,"PUT","/api/state",{state:{dono:"stenio",y:2},force:true});
   assert.deepEqual(stenio.writes,[""]);
   assert.equal(stenio.db.get("renata.moreno").state.dono,"renata");
 });
