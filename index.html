@@ -11009,7 +11009,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
           const attr = a.recordId ? `data-goto-record="${escapeHtml(a.recordId)}"` : a.kind === "email" ? 'data-inbox-filter="overdue"' : a.kind === "group" ? 'data-goto-groups="pendente"' : "";
           const rec = a.recordId ? (state.records || []).find(r => r.id === a.recordId) : null;
           const tag = rec ? timelineTag(rec).text : "";
-          return `<button type="button" class="tl-attention-row ${level(a)}" ${attr}><span class="tl-attention-name"><b>${escapeHtml(a.title)}</b><small>${escapeHtml(a.detail || "")}</small>${tag ? `<span class="tl-tag tl-attention-tag">${escapeHtml(tag)}</span>` : ""}</span><span class="tl-attention-badge">${escapeHtml(a.badge || "")}</span></button>`;
+          const profile = rec && patientProfileKeys(rec.patientProfile).length ? patientProfileLabel(rec.patientProfile) : "";
+          return `<button type="button" class="tl-attention-row ${level(a)}" ${attr}><span class="tl-attention-name"><b>${escapeHtml(a.title)}</b><small>${escapeHtml(a.detail || "")}${profile ? ` · <span class="tl-attention-profile">Perfil: ${escapeHtml(profile)}</span>` : ""}</small>${tag ? `<span class="tl-tag tl-attention-tag">${escapeHtml(tag)}</span>` : ""}</span><span class="tl-attention-badge">${escapeHtml(a.badge || "")}</span></button>`;
         }).join("")}</div>`;
       }
     }catch(error){ attention = ""; }
@@ -12537,10 +12538,11 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
         // Mesma tag da linha do plantão e cor pelo tempo: laranja a partir de 1h, vermelho a partir de 4h.
         const rec = alert.recordId ? (reportState?.records || []).find(r => r.id === alert.recordId) : null;
         const tag = rec && typeof timelineTag === "function" ? timelineTag(rec).text : "";
+        const profile = rec && patientProfileKeys(rec.patientProfile).length ? patientProfileLabel(rec.patientProfile) : "";
         const level = (alert.waitMinutes ?? 0) >= 240 ? "crit" : "warn";
         return `<div class="sbar-attention-row ${alert.kind} ${level}">
         <span class="sbar-attention-icon">${sbarIcon(iconFor(alert.kind),"sm")}</span>
-        <span class="sbar-attention-main"><strong>${escapeHtml(alert.title || alert.text)}</strong>${alert.detail ? `<small>${escapeHtml(alert.detail)}</small>` : ""}${tag ? `<span class="sbar-attention-tag">${escapeHtml(tag)}</span>` : ""}</span>
+        <span class="sbar-attention-main"><strong>${escapeHtml(alert.title || alert.text)}</strong>${alert.detail || profile ? `<small>${escapeHtml(alert.detail || "")}${profile ? `${alert.detail ? " · " : ""}<b class="sbar-attention-profile">Perfil: ${escapeHtml(profile)}</b>` : ""}</small>` : ""}${tag ? `<span class="sbar-attention-tag">${escapeHtml(tag)}</span>` : ""}</span>
         ${alert.badge ? `<span class="sbar-attention-badge">${escapeHtml(alert.badge)}</span>` : ""}
       </div>`; }).join("")}</div></div>`;
   }
@@ -14134,7 +14136,8 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
     alerts.forEach(alert => {
       const rec = alert.recordId ? (reportState.records || []).find(r => r.id === alert.recordId) : null;
       const tag = rec ? timelineTag(rec).text : "";
-      lines.push(`• ${alert.text}${tag ? ` · _${tag}_` : ""}`);
+      const profile = rec && patientProfileKeys(rec.patientProfile).length ? patientProfileLabel(rec.patientProfile) : "";
+      lines.push(`• ${alert.text}${profile ? ` · perfil ${profile}` : ""}${tag ? ` · _${tag}_` : ""}`);
     });
     lines.push("");
     const pending = openItems.filter(item => item.kind !== "blue");
