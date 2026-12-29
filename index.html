@@ -12542,7 +12542,7 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
         const level = (alert.waitMinutes ?? 0) >= 240 ? "crit" : "warn";
         return `<div class="sbar-attention-row ${alert.kind} ${level}">
         <span class="sbar-attention-icon">${sbarIcon(iconFor(alert.kind),"sm")}</span>
-        <span class="sbar-attention-main"><strong>${escapeHtml(alert.title || alert.text)}</strong>${alert.detail || profile ? `<small>${escapeHtml(alert.detail || "")}${profile ? `${alert.detail ? " · " : ""}<b class="sbar-attention-profile">Perfil: ${escapeHtml(profile)}</b>` : ""}</small>` : ""}${tag ? `<span class="sbar-attention-tag">${escapeHtml(tag)}</span>` : ""}</span>
+        <span class="sbar-attention-main"><strong>${escapeHtml(alert.title || alert.text)}</strong>${alert.detail || profile ? `<small>${escapeHtml(alert.detail || "")}${profile ? `${alert.detail ? " · " : ""}<span class="sbar-attention-profile">Perfil: ${escapeHtml(profile)}</span>` : ""}</small>` : ""}${tag ? `<span class="sbar-attention-tag">${escapeHtml(tag)}</span>` : ""}</span>
         ${alert.badge ? `<span class="sbar-attention-badge">${escapeHtml(alert.badge)}</span>` : ""}
       </div>`; }).join("")}</div></div>`;
   }
