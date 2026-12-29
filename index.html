@@ -9048,8 +9048,11 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     const target = $(targetId);
     let html = "";
 
+    // Em cada tipo, os registros ficam em ordem de horário da solicitação (considera a virada da meia-noite).
+    const nowMs = Date.now();
+    const when = record => { const t = typeof sbarRequestTimestamp === "function" ? sbarRequestTimestamp(record, state, nowMs) : null; return t ?? new Date(record.createdAt || 0).getTime(); };
     Object.keys(moduleMeta).forEach(key => {
-      const records = state.records.filter(record => record.module === key);
+      const records = state.records.filter(record => record.module === key).sort((a, b) => when(a) - when(b));
 
       html += `<div class="module-card ${moduleMeta[key].css}">
         <div class="module-title">
