@@ -14092,10 +14092,10 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
   // Recomendações: pendências em aberto ficam curtas, só com a central que vai responder (origem do registro).
   function sbarRecommendText(item){
     if(item.kind !== "yellow") return `${item.label}${item.detail ? ` — ${item.detail}` : ""}`;
-    const source = normalizeRequestSource(item.record?.requestSource);
-    const central = source === "crue" ? "da CRUE" : source === "cerel" ? "da CEREL" : source === "interna" ? "da regulação interna" : "da central de regulação";
-    const tags = pendingStatusText(item.record);
-    return tags ? `Pendência em aberto (${tags}) — acompanhar conforme resposta ${central}.` : `Pendência em aberto — monitorar conforme resposta ${central}.`;
+    // Igual à linha do plantão: origem da solicitação · unidade · HD, e depois as tags da pendência.
+    const r = item.record || {};
+    const summary = [requestSourceLabel(r.requestSource) !== "N/A" ? requestSourceLabel(r.requestSource) : "", r.origin, r.hd].map(v => String(v || "").trim()).filter(Boolean).join(" · ");
+    return ["Pendência em aberto", summary, pendingStatusText(r)].filter(Boolean).join(" · ");
   }
   function sbarRecommendationsMarkup(openItems){
     if(!openItems.length) return `<div class="sbar-recommend-empty">Nenhum item em aberto para o próximo plantão.</div>`;
