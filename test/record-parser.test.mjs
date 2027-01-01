@@ -16,7 +16,7 @@ Perfil: UTI
 SpO2 88% em O2 5L/min`);
   assert.equal(r.patient, "JOÃO DA SILVA");
   assert.equal(r.age, "54");
-  assert.equal(r.origin, "UPA ZONA LESTE");
+  assert.equal(r.origin, "UPA · Zona Leste");
   assert.equal(r.hd, "Pneumonia comunitária grave / Sepse");
   assert.equal([...r.profile].join(","), "uti");
   assert.equal(r.source, "crue");
@@ -61,7 +61,7 @@ test("botão Colar e ler; resumo de e-mails também no dashboard", () => {
 
 test("WhatsApp Web ([hora, data]), emojis, rótulo sozinho na linha, numeração e vários rótulos na mesma linha", () => {
   let r = parse(`[14:32, 27/12/2026] CRUE Plantão: *SOLICITAÇÃO DE LEITO*\n*PACIENTE:* FRANCISCO DAS CHAGAS PEREIRA\n*IDADE:* 58 ANOS\n*UNIDADE SOLICITANTE:* UPA ZONA SUL\n*HD:* SEPSE`);
-  assert.equal(r.patient, "FRANCISCO DAS CHAGAS PEREIRA"); assert.equal(r.time, "14:32"); assert.equal(r.age, "58"); assert.equal(r.origin, "UPA ZONA SUL");
+  assert.equal(r.patient, "FRANCISCO DAS CHAGAS PEREIRA"); assert.equal(r.time, "14:32"); assert.equal(r.age, "58"); assert.equal(r.origin, "UPA · Zona Sul");
   r = parse(`👤 Paciente: Maria José dos Santos - 34 anos\n🏥 Origem: Hospital de Base\n🩺 HD: Neurotoxoplasmose`);
   assert.equal(r.patient, "MARIA JOSÉ DOS SANTOS"); assert.equal(r.age, "34"); assert.equal(r.origin, "HBAP"); assert.equal(r.hd, "Neurotoxoplasmose");
   r = parse(`NOME:\nJOSEFA ALVES DE LIMA\nIDADE:\n71\nPROCEDÊNCIA:\nAMI`);

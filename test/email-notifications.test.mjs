@@ -71,7 +71,7 @@ test("protege o SCIR com login único sem remover as salvaguardas locais", () =>
   assert.doesNotMatch(html, /openAuthorization\(/);
   assert.match(html, /id="origin" list="originOptions"/);
   assert.match(html, /<option value="HEPSJPII"><\/option>/);
-  assert.match(html, /<option value="PA José Adelino"><\/option>/);
+  assert.match(html, /<option value="Policlínica José Adelino"><\/option>/);
   assert.match(html, /id="destination" list="destinationOptions"/);
   assert.match(html, /id="destinationOptions"/);
   assert.match(html, /<option value="CEMETRON > Pronto Atendimento"><\/option>/);

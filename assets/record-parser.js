@@ -33,10 +33,10 @@
     [/\b(hepsjpii|hjpii|hjp ?2|jp ?ii|jp ?2|joao paulo)\b/, "HEPSJPII"],
     [/\b(hbap|hospital de base|h\.? ?base)\b/, "HBAP"],
     [/\bami\b/, "AMI"],
-    [/\bupa\b.*\b(sul)\b/, "UPA ZONA SUL"],
-    [/\bupa\b.*\b(leste)\b/, "UPA ZONA LESTE"],
-    [/\bana adelaide\b/, "PA Ana Adelaide"],
-    [/\bjose adelino\b/, "PA José Adelino"]
+    [/\bupa\b.*\b(sul)\b/, "UPA · Zona Sul"],
+    [/\bupa\b.*\b(leste)\b/, "UPA · Zona Leste"],
+    [/\bana adelaide\b/, "Policlínica Ana Adelaide"],
+    [/\bjose adelino\b/, "Policlínica José Adelino"]
   ];
 
   function profileKeys(text){

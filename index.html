@@ -3260,10 +3260,10 @@
               <option value="HEPSJPII"></option>
               <option value="AMI"></option>
               <option value="HBAP"></option>
-              <option value="UPA ZONA SUL"></option>
-              <option value="UPA ZONA LESTE"></option>
-              <option value="PA Ana Adelaide"></option>
-              <option value="PA José Adelino"></option>
+              <option value="UPA · Zona Sul"></option>
+              <option value="UPA · Zona Leste"></option>
+              <option value="Policlínica Ana Adelaide"></option>
+              <option value="Policlínica José Adelino"></option>
             </datalist>
           </div>
           <div>
@@ -3722,7 +3722,7 @@
           </div>
           <div>
             <label for="statisticsOrigin">Unidade de origem</label>
-            <input id="statisticsOrigin" placeholder="Ex.: UPA Sul">
+            <input id="statisticsOrigin" placeholder="Ex.: UPA · Zona Sul">
           </div>
           <div>
             <label for="statisticsRequestSource">Origem da solicitação</label>
@@ -4751,8 +4751,19 @@
     return Object.values(candidate.sbar || {}).some(value => String(value || "").trim());
   }
 
+  // Nomes padronizados das unidades de origem (também corrige registros antigos).
+  function canonicalOriginName(value){
+    const text = String(value || "");
+    const key = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if(/\bana adelaide\b/.test(key)) return "Policlínica Ana Adelaide";
+    if(/\bjose adelino\b/.test(key)) return "Policlínica José Adelino";
+    if(/\bupa\b/.test(key) && /\bsul\b/.test(key)) return "UPA · Zona Sul";
+    if(/\bupa\b/.test(key) && /\bleste\b/.test(key)) return "UPA · Zona Leste";
+    return text;
+  }
   function normalizeRecordCategory(record){
     if(!record || typeof record !== "object") return record;
+    if(record.origin){ const origin = canonicalOriginName(record.origin); if(origin !== record.origin) record = {...record, origin}; }
     const normalized = record.module === "blue" && record.blueRecordType === "transferencia"
       ? {...record,module:"transfer"}
       : record;
@@ -11521,7 +11532,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       sex: $("patientSex")?.value || "",
       age: String($("patientAge")?.value || "").replace(/\D/g, "").slice(0, 3),
       cns: formatCns($("patientCns")?.value || ""),
-      origin: $("origin").value.trim(),
+      origin: canonicalOriginName($("origin").value.trim()),
       hd: $("hd").value.trim(),
       destination: $("destination").value.trim(),
       authorizationWardBed: $("module").value === "green" ? $("authorizationWardBed").value.trim() : "",
