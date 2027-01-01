@@ -9360,7 +9360,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       incidents.forEach(incident => {
         const at = new Date(incident.at || 0).getTime() || 0;
         const del = canEdit && incident.id ? `<button type="button" class="rx-del" data-incident-delete="${escapeHtml(incident.id)}">Excluir</button>` : "";
-        events.push({at, html:`<div class="rx-it" style="--c:#ea580c"><time>${escapeHtml(incidentTime(incident))}</time><span class="rx-dot"></span><div class="rx-ev rx-incident"><span><b>Intercorrência</b>${incident.author ? ` · <small>${escapeHtml(incident.author)}</small>` : ""}<br>${escapeHtml(incident.text || "")}</span>${del}</div></div>`});
+        events.push({at, html:`<div class="rx-it" style="--c:#ea580c"><time>${escapeHtml(incidentTime(incident))}</time><span class="rx-dot"></span><div class="rx-ev rx-incident"><span><b>Ocorrência</b>${incident.author ? ` · <small>${escapeHtml(incident.author)}</small>` : ""}<br>${escapeHtml(incident.text || "")}</span>${del}</div></div>`});
       });
       (Array.isArray(censusUpdates) ? censusUpdates : []).forEach(census => {
         const at = new Date(census.recordedAt || census.updatedAt || 0).getTime() || 0;
@@ -9392,7 +9392,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     const side = `<aside class="rx-side">${records.length ? timelineCountsMarkup(records, {scope:"rp", filter:reportCountFilter, bodyOnly:true}) : '<p class="tl-count-empty" style="padding:10px 12px">Sem registros neste plantão.</p>'}
       <div class="tl-counts-body rx-side-extra"><div class="tl-counts-sec"><h5>E-mails e censo</h5><p>${Number(e.received || 0)} e-mail${Number(e.received || 0) === 1 ? "" : "s"} recebido${Number(e.received || 0) === 1 ? "" : "s"} · ${Number(e.responded || 0)} respondido${Number(e.responded || 0) === 1 ? "" : "s"} · ${Number(e.acknowledged || 0)} com ciência<br>Tempo médio de resposta <b>${Number.isFinite(e.averageResponseMinutes) ? escapeHtml(formatMinutesLabel(e.averageResponseMinutes)) : "—"}</b><br>${(censusUpdates || []).length} atualizaç${(censusUpdates || []).length === 1 ? "ão" : "ões"} do censo</p></div></div></aside>`;
     const nowHm = (() => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; })();
-    const incidentForm = canEdit ? `<div class="rx-incident-form"><span>Intercorrência</span><input type="time" id="incidentTime" value="${nowHm}" aria-label="Hora da intercorrência"><input type="text" id="incidentText" placeholder="Ex.: o e-mail parou de funcionar; sistema HOSPUB fora do ar…" aria-label="Descrição da intercorrência"><button type="button" class="btn btn-primary" id="incidentAdd">Registrar</button></div>` : "";
+    const incidentForm = canEdit ? `<div class="rx-incident-form"><span>Ocorrência</span><input type="time" id="incidentTime" value="${nowHm}" aria-label="Hora da ocorrência"><input type="text" id="incidentText" placeholder="Ex.: o e-mail parou de funcionar; sistema HOSPUB fora do ar…" aria-label="Descrição da ocorrência"><button type="button" class="btn btn-primary" id="incidentAdd">Registrar</button></div>` : "";
     const filterNote = filtering ? `<div class="rx-filter">Mostrando só parte dos registros. <button type="button" data-rp-clear>Limpar filtro</button></div>` : "";
     return `${kpis}<div class="rx-grid">${side}<div>${incidentForm}${filterNote}<div class="rx-tl">${events.map(x => x.html).join("") || '<p class="tl-empty">Nada registrado ainda.</p>'}</div></div></div>`;
   }
@@ -9424,14 +9424,14 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       state.shiftIncidents.push({id:crypto.randomUUID ? crypto.randomUUID() : `inc-${Date.now()}`, at:when.toISOString(), text, author:state.shift.professional || authenticatedUsername || "", createdAt:new Date().toISOString()});
       $("incidentText").value = "";
       saveState(); renderShiftReportTable();
-      toast("Intercorrência registrada (vai para o SBAR).");
+      toast("Ocorrência registrada (vai para o SBAR).");
       return;
     }
     const incDel = event.target.closest("[data-incident-delete]");
     if(incDel){
       const inc = (state.shiftIncidents || []).find(i => i.id === incDel.dataset.incidentDelete);
       if(!inc || isShiftClosed() || viewingUser) return;
-      if(!confirm(`Excluir a intercorrência das ${incidentTime(inc)}?\n\n${inc.text}`)) return;
+      if(!confirm(`Excluir a ocorrência das ${incidentTime(inc)}?\n\n${inc.text}`)) return;
       rememberDeletedItem("incidents", inc.id);
       state.shiftIncidents = state.shiftIncidents.filter(i => i.id !== inc.id);
       saveState(); renderShiftReportTable();
