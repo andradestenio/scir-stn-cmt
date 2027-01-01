@@ -14,6 +14,7 @@
   const LABELS = [
     ["patient", /^(nome do paciente|nome do pcte|nome do pct|nome completo|nome completo do paciente|nome paciente|paciente|pcte|pct|pac|pte|nome|usuari[oa]|identificacao|identificacao do paciente|dados do paciente)$/],
     ["age", /^(idade|id)$/],
+    ["cns", /^(cns|cartao sus|cartao do sus|cartao nacional de saude|n do cartao sus|numero do cartao sus|n cartao sus|n cns|numero cns|cartao|sus|carteira do sus)$/],
     ["birth", /^(dn|data de nascimento|data nascimento|nascimento|dt nasc|dt nascimento|d n)$/],
     ["origin", /^(unidade de origem|unidade solicitante|unidade de saude|unidade|origem|procedencia|proveniente|local de origem|local|hospital de origem|hospital solicitante|hospital|instituicao|estabelecimento|estabelecimento solicitante|servico de origem|onde esta|internado em|de)$/],
     ["hd", /^(hd|hds|hipotese diagnostica|hipoteses diagnosticas|hipotese|hipoteses|diagnostico|diagnosticos|diagnostico principal|diagnostico inicial|dx|problemas?|quadro|quadro clinico|motivo|motivo da solicitacao|motivo da transferencia|cid|cid 10)$/],
@@ -23,7 +24,9 @@
     ["time", /^(hora|horario|horario da solicitacao|hora da solicitacao)$/]
   ];
   const labelKey = label => norm(label).replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-  const fieldOf = label => LABELS.find(([, re]) => re.test(labelKey(label)))?.[0] || null;
+  const fieldOfKey = key => LABELS.find(([, re]) => re.test(key))?.[0] || null;
+  // "Nome do paciente/Idade" ou "Nome do paciente e idade": vale o primeiro rótulo.
+  const fieldOf = label => { const key = labelKey(label); return fieldOfKey(key) || fieldOfKey(key.split(/\s*\/\s*|\s+e\s+/)[0].trim()); };
 
   const ORIGINS = [
     [/\b(hepsjpii|hjpii|hjp ?2|jp ?ii|jp ?2|joao paulo)\b/, "HEPSJPII"],
@@ -56,9 +59,13 @@
   const NAME_WORD = /^[A-Za-zÀ-ÖØ-öø-ÿ']+$/;
   const NOT_NAME = /\b(solicita|solicito|solicitamos|vaga|leito|uti|regula|transfer|hospital|upa|unidade|paciente|bom dia|boa tarde|boa noite|urgente|segue|favor|sexo|masculino|feminino|anos|idade|internado|internada|diagnostico|hipotese|setor|enfermaria|isolamento)\b/;
 
+  // Tira um cabeçalho "Nome do paciente" que tenha vindo junto do nome.
+  const NAME_HEADER = /^\s*(?:nome(?:\s+completo)?(?:\s+social)?(?:\s+d[oa](?:\s*\(a\))?)?\s+(?:paciente|pcte|pct|usu[aá]ri[oa])|nome\s+completo|paciente\s*\(?nome\)?)\s*[:\-–]?\s*/i;
+  const stripNameHeader = value => String(value || "").replace(NAME_HEADER, "").trim();
+
   // Nome do paciente a partir de um valor: corta idade, sexo, documentos e o que vier depois de vírgula, traço, barra ou parêntese.
   function cleanName(value){
-    let v = tidy(value)
+    let v = stripNameHeader(tidy(value))
       .replace(/^(o|a)?\s*(sr|sra|senhor|senhora|paciente|pcte|pct)\.?\s+/i, "")
       .split(/\s*(?:[,;|/(\[]|\s[-–—]\s|\d)/)[0]
       .replace(/\b(idade|sexo|dn|cns|cpf|rg|prontuario|prontuário)\b.*$/i, "")
@@ -127,7 +134,7 @@
   }
 
   function parseRecordMessage(text){
-    const result = {patient:"", age:"", origin:"", hd:"", destination:"", profile:[], source:"", time:"", notes:[], found:[]};
+    const result = {patient:"", age:"", cns:"", origin:"", hd:"", destination:"", profile:[], source:"", time:"", notes:[], found:[]};
     const lines = [];
     for(const rawLine of String(text || "").split(/\r?\n/)){
       let line = rawLine;
@@ -153,6 +160,7 @@
         if(name) result.patient = name; else result.notes.push(raw);
       }else if(field === "age"){ if(!result.age){ const a = /\d{1,3}/.exec(value); if(a) result.age = a[0]; } }
       else if(field === "birth"){ if(!result.age) result.age = ageFromBirth(value); result.notes.push(raw); }
+      else if(field === "cns"){ if(!result.cns){ const d = value.replace(/\D/g, ""); if(d.length === 15) result.cns = d; else result.notes.push(raw); } }
       else if(field === "origin"){ if(!result.origin) result.origin = originName(value); else result.notes.push(raw); }
       else if(field === "hd") result.hd = result.hd ? `${result.hd} / ${value}` : value;
       else if(field === "destination"){ if(!result.destination){ result.destination = value; } else result.notes.push(raw); result.profile.push(...profileKeys(value)); }
@@ -176,6 +184,13 @@
         if(!labeled[2].trim()){ pending = {field, label:tidy(labeled[1])}; continue; }
         take(field, labeled[2], clean);
         continue;
+      }
+      // "NOME DO PACIENTE JOSÉ DA SILVA" (cabeçalho sem dois-pontos seguido do nome).
+      if(!result.patient && NAME_HEADER.test(clean)){
+        const rest = stripNameHeader(clean).replace(/^[^:]{0,25}:\s*/, "");
+        if(!rest){ pending = {field:"patient", label:"Paciente"}; continue; }
+        const name = cleanName(rest);
+        if(name){ result.patient = name; const a = /(?:^|[\s,(\-–])(\d{1,3})\s*(anos?|a)\b/i.exec(rest); if(a && !result.age) result.age = a[1]; continue; }
       }
       // Sem rótulo: um nome de pessoa sozinho na linha é o paciente.
       if(!result.patient){
@@ -202,10 +217,23 @@
       const age = /(?:^|[\s,(\-–])(\d{1,3})\s*(anos?|a)\b/i.exec(result.notes.join(" "));
       if(age) result.age = age[1];
     }
+    if(!result.age){
+      const birth = /\b(?:dn|d\.n\.|nasc\w*|data de nascimento)\b\s*[:\-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i.exec(tidy(text));
+      if(birth) result.age = ageFromBirth(birth[1]);
+    }
+    if(!result.cns){
+      const cns = /\b(?:cns|cart[aã]o\s*(?:do\s*)?sus|cart[aã]o nacional de sa[uú]de)\b[^0-9]{0,20}((?:\d[\s.-]?){15})/i.exec(tidy(text));
+      if(cns){ const d = cns[1].replace(/\D/g, ""); if(d.length === 15) result.cns = d; }
+    }
+    if(!result.age){
+      const a = /\bidade\s*[:\-]?\s*(\d{1,3})\b/i.exec(tidy(text));
+      if(a) result.age = a[1];
+    }
+    if(result.patient) result.patient = stripNameHeader(result.patient).replace(/^(?:pct|pcte|pte|paciente|sr|sra)\.?\s+/i, "").toUpperCase() || "";
     if(!result.profile.length) result.profile = profileKeys(result.notes.join(" ")).filter(key => key !== "clinica_medica");
     result.profile = [...new Set(result.profile)];
     result.notes = result.notes.filter(line => !/^(bom dia|boa tarde|boa noite|ola|olá|oi)[,!. ]*$/i.test(line));
-    ["patient","age","origin","hd","destination","source","time"].forEach(key => { if(result[key]) result.found.push(key); });
+    ["patient","age","cns","origin","hd","destination","source","time"].forEach(key => { if(result[key]) result.found.push(key); });
     if(result.profile.length) result.found.push("profile");
     return result;
   }

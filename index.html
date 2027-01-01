@@ -3194,6 +3194,10 @@
             <label for="patient">Paciente</label>
             <input id="patient" placeholder="Nome do paciente">
           </div>
+          <div class="record-id-extra">
+            <div><label for="patientAge">Idade <small>(opcional)</small></label><input id="patientAge" inputmode="numeric" placeholder="Ex.: 45" maxlength="3"></div>
+            <div><label for="patientCns">Cartão SUS <small>(opcional)</small></label><input id="patientCns" inputmode="numeric" placeholder="000 0000 0000 0000" maxlength="19"></div>
+          </div>
           <fieldset class="request-source-fieldset" id="requestSourceFieldset">
             <legend class="request-source-title">Origem da solicitação:</legend>
             <div class="request-source-options" role="radiogroup" aria-label="Origem da solicitação">
@@ -5552,7 +5556,12 @@
     $("status").value = summary;
     setRichEditorValue("status", "", summary);
     renderRecordEmailLinkNotice();
-    const patientName = typeof window.scirPatientFromSubject === "function" ? window.scirPatientFromSubject(info.subject) : "";
+    // Corpo do e-mail (quando aberto no leitor): copia idade e Cartão SUS, e o nome se o assunto não tiver.
+    const parsedBody = info.text && typeof window.scirParseRecordMessage === "function" ? window.scirParseRecordMessage(`${info.subject || ""}\n${info.text}`) : null;
+    let patientName = typeof window.scirPatientFromSubject === "function" ? window.scirPatientFromSubject(info.subject) : "";
+    if(!patientName && parsedBody?.patient) patientName = parsedBody.patient;
+    if(parsedBody?.age && $("patientAge")) $("patientAge").value = parsedBody.age;
+    if(parsedBody?.cns && $("patientCns")) $("patientCns").value = formatCns(parsedBody.cns);
     if(patientName && $("patient")){
       $("patient").value = patientName;
       $("origin")?.focus();
@@ -7457,6 +7466,18 @@
     return `<div class="rich-output">${escapeHtml(plainValue || "").replace(/\n/g,"<br>")}</div>`;
   }
 
+  // Idade e Cartão SUS (opcionais): só aparecem nos documentos quando preenchidos.
+  function formatCns(value){
+    const d = String(value || "").replace(/\D/g, "").slice(0, 15);
+    return d.length === 15 ? `${d.slice(0,3)} ${d.slice(3,7)} ${d.slice(7,11)} ${d.slice(11)}` : d;
+  }
+  function patientExtraHtml(record){
+    return `${record?.age ? `<br><strong>Idade:</strong> ${escapeHtml(record.age)} anos` : ""}${record?.cns ? `<br><strong>Cartão SUS:</strong> ${escapeHtml(record.cns)}` : ""}`;
+  }
+  function patientExtraLines(record){
+    return [record?.age ? `Idade: ${record.age} anos` : "", record?.cns ? `Cartão SUS: ${record.cns}` : ""].filter(Boolean);
+  }
+
   // Tempo da solicitação até a decisão (autorização ou negativa), em minutos.
   function recordDecisionMinutes(record, reportState=state){
     if(!record || !["green","red"].includes(record.module) || typeof sbarRequestTimestamp !== "function") return null;
@@ -7743,10 +7764,9 @@
 
   // ───── Novo registro a partir de mensagem do WhatsApp ─────
   let recordPasteResult = null;
-  const RECORD_PASTE_LABELS = {patient:"Paciente", age:"Idade", origin:"Unidade de origem", hd:"HD / Problemas", destination:"Destino", profile:"Perfil do paciente", source:"Origem da solicitação", time:"Horário"};
+  const RECORD_PASTE_LABELS = {patient:"Paciente", age:"Idade", cns:"Cartão SUS", origin:"Unidade de origem", hd:"HD / Problemas", destination:"Destino", profile:"Perfil do paciente", source:"Origem da solicitação", time:"Horário"};
   function recordPasteStatusText(r){
     const lines = [`Solicitação recebida por WhatsApp${r.time ? ` às ${r.time}` : ""}.`];
-    if(r.age) lines.push(`Idade: ${r.age} anos.`);
     return [...lines, ...r.notes].join("\n");
   }
   function renderRecordPastePreview(){
@@ -7757,7 +7777,7 @@
     const value = key => key === "profile" ? patientProfileLabel(r.profile)
       : key === "source" ? requestSourceLabel(r.source)
       : key === "age" ? `${r.age} anos` : r[key];
-    const rows = Object.keys(RECORD_PASTE_LABELS).map(key => r.found.includes(key)
+    const rows = Object.keys(RECORD_PASTE_LABELS).filter(key => !["age","cns"].includes(key) || r.found.includes(key)).map(key => r.found.includes(key)
       ? `<li><span class="census-paste-sector">${escapeHtml(RECORD_PASTE_LABELS[key])}</span><span class="census-paste-count has">${uiIcon("tick")}</span><span>${escapeHtml(value(key))}</span></li>`
       : `<li class="missing"><span class="census-paste-sector">${escapeHtml(RECORD_PASTE_LABELS[key])}</span><span class="census-paste-count zero">—</span><span>não encontrado: preencha no formulário</span></li>`).join("");
     box.hidden = false;
@@ -7772,6 +7792,8 @@
     if(!state.shift){ alert("Inicie e salve o plantão antes de cadastrar registros."); return; }
     if(isShiftClosed()){ alert("O plantão está encerrado."); return; }
     if(r.patient) $("patient").value = r.patient;
+    if(r.age && $("patientAge")) $("patientAge").value = r.age;
+    if(r.cns && $("patientCns")) $("patientCns").value = formatCns(r.cns);
     if(r.origin) $("origin").value = r.origin;
     if(r.hd) $("hd").value = r.hd;
     if(r.destination) $("destination").value = r.destination;
@@ -8169,7 +8191,7 @@
           <div><strong>Horário da solicitação:</strong> ${escapeHtml(record.requestTime)}</div>
           <div><strong>Origem da solicitação:</strong> ${requestSourceTagHtml(record.requestSource)}</div>
           <div><strong>Perfil do paciente:</strong> ${patientProfileTagHtml(record.patientProfile)}</div>
-          <div><strong>Paciente:</strong> ${escapeHtml(record.patient)}</div>
+          <div><strong>Paciente:</strong> ${escapeHtml(record.patient)}${record.age ? ` · ${escapeHtml(record.age)} anos` : ""}</div>${record.cns ? `<div><strong>Cartão SUS:</strong> ${escapeHtml(record.cns)}</div>` : ""}
           <div><strong>Unidade de origem:</strong> ${escapeHtml(record.origin)}</div>
           <div><strong>HD:</strong> ${escapeHtml(record.hd)}</div>
           <div><strong>Destino:</strong> ${escapeHtml(recordDestinationText(record))}</div>
@@ -8680,6 +8702,7 @@
       "INFORME PARA AVALIAÇÃO",
       "",
       `Paciente: ${record.patient || ""}`,
+      ...patientExtraLines(record),
       `Unidade de origem: ${record.origin || ""}`,
       `Origem da solicitação: ${requestSourceLabel(record.requestSource)}`,
       `Perfil do paciente: ${patientProfileLabel(record.patientProfile)}`,
@@ -8771,7 +8794,7 @@
   </div>
   ${documentHeaderHtml("INFORME PARA AVALIAÇÃO", "#0f2747", "Solicitação de avaliação especializada")}
   <div class="patient">
-    <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br>
+    <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}${patientExtraHtml(record)}<br>
     <strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br>
     <strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br>
     <strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br>
@@ -8900,6 +8923,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       "INFORME PARA EXAME",
       "",
       `Paciente: ${record.patient || ""}`,
+      ...patientExtraLines(record),
       `Unidade de origem: ${record.origin || ""}`,
       `Origem da solicitação: ${requestSourceLabel(record.requestSource)}`,
       `Perfil do paciente: ${patientProfileLabel(record.patientProfile)}`,
@@ -8933,7 +8957,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
 </style></head><body><div class="sheet">
 <div class="screen-actions"><button id="examPrintBtn" type="button">Gerar PDF / Imprimir</button><button class="secondary" id="examCopyBtn" type="button">Copiar</button></div>
 ${documentHeaderHtml("INFORME PARA EXAME", "#0f2747", "Solicitação de exame")}
-<div class="patient"><strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br><strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br><strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br><strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br><strong>Hipóteses diagnósticas / Problemas:</strong> ${escapeHtml(record.hd || "")}</div>
+<div class="patient"><strong>Paciente:</strong> ${escapeHtml(record.patient || "")}${patientExtraHtml(record)}<br><strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br><strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br><strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br><strong>Hipóteses diagnósticas / Problemas:</strong> ${escapeHtml(record.hd || "")}</div>
 <p class="intro">Informamos que foi programado exame para o paciente acima identificado, conforme informações abaixo:</p>
 <div class="details-card"><div class="detail-row"><div class="detail-label">Exame</div><div class="detail-value">${escapeHtml(record.examName || "")}</div></div><div class="detail-row"><div class="detail-label">Local do exame</div><div class="detail-value">${escapeHtml(record.destination || record.examLocation || "")}</div></div><div class="detail-row"><div class="detail-label">Data</div><div class="detail-value">${escapeHtml(formatEvaluationDate(record.examDate))}</div></div><div class="detail-row"><div class="detail-label">Horário</div><div class="detail-value">${escapeHtml(record.examTime || "")}</div></div></div>
 <strong>Orientações</strong><div class="guidance">${guidance}</div>
@@ -8990,6 +9014,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       "INFORME DE TRANSFERÊNCIA EXTERNA",
       "",
       `Paciente: ${record.patient || ""}`,
+      ...patientExtraLines(record),
       `Unidade de origem: ${record.origin || ""}`,
       `Origem da solicitação: ${requestSourceLabel(record.requestSource)}`,
       `Perfil do paciente: ${patientProfileLabel(record.patientProfile)}`,
@@ -9023,7 +9048,7 @@ ${recordStatusDocumentCss()}
 </style></head><body><div class="sheet">
 <div class="screen-actions"><button id="externalTransferPrintBtn" type="button">Gerar PDF / Imprimir</button><button class="secondary" id="externalTransferCopyBtn" type="button">Copiar</button></div>
 ${documentHeaderHtml("INFORME DE TRANSFERÊNCIA EXTERNA", "#0f2747", "Transferência para outra unidade")}
-<div class="patient"><strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br><strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br><strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br><strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br><strong>Hipóteses diagnósticas / Problemas:</strong> ${escapeHtml(record.hd || "")}</div>
+<div class="patient"><strong>Paciente:</strong> ${escapeHtml(record.patient || "")}${patientExtraHtml(record)}<br><strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br><strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br><strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br><strong>Hipóteses diagnósticas / Problemas:</strong> ${escapeHtml(record.hd || "")}</div>
 <div class="details-card"><div class="detail-row"><div class="detail-label">Situação</div><div class="detail-value"><span class="status-tag ${statusClass}">${escapeHtml(externalTransferStatusLabel(record.externalTransferStatus))}</span></div></div><div class="detail-row"><div class="detail-label">Destino</div><div class="detail-value">${escapeHtml(record.destination || "")}</div></div>${waiting ? `<div class="detail-row"><div class="detail-label">Meio da solicitação</div><div class="detail-value">${escapeHtml(externalTransferChannelLabel(record.externalTransferRequestChannel))}</div></div>` : ""}${waiting && record.externalTransferRequestChannel === "regularo" ? `<div class="detail-row"><div class="detail-label">Protocolo RegulaRO</div><div class="detail-value">${escapeHtml(record.externalTransferProtocol || "")}</div></div>` : ""}${record.externalTransferStatus === "autorizada" && record.externalTransferWardBed ? `<div class="detail-row"><div class="detail-label">Enfermaria/Leito</div><div class="detail-value">${escapeHtml(record.externalTransferWardBed)}</div></div>` : ""}</div>
 <div class="orientation-title">Informações / Orientações</div><div class="orientation">${recordStatusDocumentText(record) ? recordStatusDocumentHtml(record) : "Sem informações adicionais registradas."}</div>
 ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record))}<\/body></html>`;
@@ -9208,6 +9233,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       `Vaga disponibilizada: ${record.destination || ""}`,
       authorizationWardBedText(record) ? `Enfermaria/Leito: ${authorizationWardBedText(record)}` : null,
       `Paciente: ${record.patient || ""}`,
+      ...patientExtraLines(record),
       "",
       "Desfecho: Transferência / Internação Autorizada",
       "",
@@ -9284,7 +9310,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
   </div>
   ${documentHeaderHtml("PARECER DO REGULADOR", "#0f2747", "Autorização de transferência/internação")}
   <div class="patient">
-    <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br>
+    <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}${patientExtraHtml(record)}<br>
     <strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br>
     <strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br>
     <strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br>
@@ -9322,6 +9348,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       "PARECER DO REGULADOR",
       "",
       `Paciente: ${record.patient || ""}`,
+      ...patientExtraLines(record),
       `Unidade de origem: ${record.origin || ""}`,
       `Origem da solicitação: ${requestSourceLabel(record.requestSource)}`,
       `Perfil do paciente: ${patientProfileLabel(record.patientProfile)}`,
@@ -9389,7 +9416,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
   ${documentHeaderHtml("PARECER DO REGULADOR", "#0f2747", "Negativa de vaga")}
 
   <div class="patient">
-    <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}<br>
+    <strong>Paciente:</strong> ${escapeHtml(record.patient || "")}${patientExtraHtml(record)}<br>
     <strong>Unidade de origem:</strong> ${escapeHtml(record.origin || "")}<br>
     <strong>Origem da solicitação:</strong> ${escapeHtml(requestSourceLabel(record.requestSource))}<br>
     <strong>Perfil do paciente:</strong> ${escapeHtml(patientProfileLabel(record.patientProfile))}<br>
@@ -11140,6 +11167,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     setSelectedRequestSource(record.requestSource || "");
     setSelectedPatientProfile(record.patientProfile || "");
     $("patient").value = record.patient || "";
+    if($("patientAge")) $("patientAge").value = record.age || "";
+    if($("patientCns")) $("patientCns").value = record.cns || "";
     $("origin").value = record.origin || "";
     $("hd").value = record.hd || "";
     $("destination").value = record.destination || "";
@@ -11438,6 +11467,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       requestSource: selectedRequestSource(),
       patientProfile: selectedPatientProfile(),
       patient: $("patient").value.trim(),
+      age: String($("patientAge")?.value || "").replace(/\D/g, "").slice(0, 3),
+      cns: formatCns($("patientCns")?.value || ""),
       origin: $("origin").value.trim(),
       hd: $("hd").value.trim(),
       destination: $("destination").value.trim(),
@@ -11559,6 +11590,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     setSelectedRequestSource("");
     setSelectedPatientProfile("");
     $("patient").value = "";
+    if($("patientAge")) $("patientAge").value = "";
+    if($("patientCns")) $("patientCns").value = "";
     $("origin").value = "";
     $("hd").value = "";
     $("destination").value = "";
@@ -11779,7 +11812,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarRecordFullMarkup(record){
     const rows = [
       ["Horário da solicitação", record.requestTime || ""],
-      ["Paciente", record.patient || ""],
+      ["Paciente", `${record.patient || ""}${record.age ? ` · ${record.age} anos` : ""}${record.cns ? ` · Cartão SUS ${record.cns}` : ""}`],
       ["Origem da solicitação", requestSourceLabel(record.requestSource)],
       ["Perfil do paciente", patientProfileLabel(record.patientProfile)],
       ["Unidade de origem", record.origin || ""],

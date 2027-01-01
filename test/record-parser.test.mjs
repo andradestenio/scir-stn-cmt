@@ -86,3 +86,19 @@ test("Redesign: menu agrupado, cabeçalho com saudação, linha do plantão e an
   assert.match(html, /state\.stickyNotes/);
   assert.match(html, /href="\/assets\/scir-redesign\.css"/);
 });
+
+test("lê idade (ou calcula pela data de nascimento) e Cartão SUS, sem levar o cabeçalho 'Nome do paciente'", async () => {
+  await import("../assets/record-parser.js");
+  const p = globalThis.scirParseRecordMessage;
+  let r = p("NOME DO PACIENTE: JOSE SILVA\nDN: 10/05/1970\nCNS: 700 5021 3456 7890");
+  assert.equal(r.patient, "JOSE SILVA");
+  assert.ok(Number(r.age) >= 55);
+  assert.equal(r.cns, "700502134567890");
+  r = p("NOME DO PACIENTE JOSÉ DA SILVA\nIDADE 45");
+  assert.equal(r.patient, "JOSÉ DA SILVA");
+  assert.equal(r.age, "45");
+  r = p("Nome do paciente e idade: JOSE DA SILVA 45 anos");
+  assert.equal(r.patient, "JOSE DA SILVA");
+  r = p("Paciente: MARIA SOUZA\nUnidade: UPA SUL");
+  assert.equal(r.cns, "");
+});

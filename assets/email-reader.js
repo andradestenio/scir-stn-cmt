@@ -250,7 +250,7 @@
     if(button.hasAttribute("data-reader-create-record") && detail){
       const target = {...currentTarget};
       window.scirCreateRecordFromEmail({eventKey:target.eventKey || "", target,
-        subject:detail.subject, from:detail.from, receivedAt:detail.receivedAt});
+        subject:detail.subject, from:detail.from, receivedAt:detail.receivedAt, text:String(detail.text || "").slice(0, 20000)});
       return;
     }
     if(button.dataset.readerCompose){ openCompose(button.dataset.readerCompose); return; }
