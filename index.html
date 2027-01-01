@@ -11127,8 +11127,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   }
   function timelineCountsMarkup(records){
     if(!records.length) return "";
-    const profile = new Map(), origin = new Map();
+    const profile = new Map(), origin = new Map(), source = new Map();
     records.forEach(record => {
+      const src = normalizeRequestSource(record.requestSource);
+      source.set(src, (source.get(src) || 0) + 1);
       patientProfileKeys(record.patientProfile).forEach(key => profile.set(key, (profile.get(key) || 0) + 1));
       const o = canonicalOriginName(String(record.origin || "").trim()) || "Não informada";
       origin.set(o, (origin.get(o) || 0) + 1);
@@ -11143,12 +11145,17 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       ? `<div class="tl-stack">${profEntries.map(([key, n]) => `<button type="button" class="${isOn("profile", key) ? "on" : ""}" ${attrs("profile", key)} style="flex:${n};background:${profColor(key)}" title="${escapeHtml(patientProfileLabel([key]))}: ${n}"></button>`).join("")}</div>
         <div class="tl-legend">${profEntries.map(([key, n]) => `<button type="button" class="${isOn("profile", key) ? "on" : ""}" ${attrs("profile", key)}><i style="background:${profColor(key)}"></i>${escapeHtml(patientProfileLabel([key]))} <b>${n}</b></button>`).join("")}</div>`
       : '<p class="tl-count-empty">Nenhum perfil marcado.</p>';
+    const SOURCE_COLORS = {crue:"#0ea5e9", cerel:"#8b5cf6", interna:"#64748b", direta:"#f97316", na:"#cbd5e1"};
+    const srcEntries = sorted(source);
+    const srcTotal = srcEntries.reduce((t, e) => t + e[1], 0);
+    const sourceHtml = `<div class="tl-stack">${srcEntries.map(([key, n]) => `<button type="button" class="${isOn("source", key) ? "on" : ""}" ${attrs("source", key)} style="flex:${n};background:${SOURCE_COLORS[key] || "#94a3b8"}" title="${escapeHtml(requestSourceLabel(key))}: ${n}"></button>`).join("")}</div>
+        <div class="tl-legend">${srcEntries.map(([key, n]) => `<button type="button" class="${isOn("source", key) ? "on" : ""}" ${attrs("source", key)}><i style="background:${SOURCE_COLORS[key] || "#94a3b8"}"></i>${escapeHtml(requestSourceLabel(key))} <b>${n}</b></button>`).join("")}</div>`;
     const originEntries = sorted(origin);
     const originTotal = originEntries.reduce((t, e) => t + e[1], 0);
     const originHtml = `<div class="tl-rank">${originEntries.map(([key, n], i) => { const c = timelineOriginColor(key); return `<button type="button" class="${isOn("origin", key) ? "on" : ""}" ${attrs("origin", key)}><small>${i + 1}º</small><span>${escapeHtml(key)}</span><em style="background:${c}22;color:${c}">${n}</em></button>`; }).join("")}</div>`;
     let open = true; try{ open = localStorage.getItem("meunir-tl-counts") !== "0"; }catch(error){}
     return `<details class="tl-counts"${open ? " open" : ""}><summary><span>Contagem do plantão</span>${timelineCountFilter ? '<span class="tl-count-clear" data-tl-count-clear>limpar filtro</span>' : ""}</summary>
-      <div class="tl-counts-body"><div class="tl-counts-sec"><h5>Perfil do paciente<span>${profTotal} marcaç${profTotal === 1 ? "ão" : "ões"}</span></h5>${profileHtml}</div><div class="tl-counts-sec"><h5>Unidade de origem<span>${originTotal} solicitaç${originTotal === 1 ? "ão" : "ões"}</span></h5>${originHtml}</div></div></details>`;
+      <div class="tl-counts-body"><div class="tl-counts-sec"><h5>Perfil do paciente<span>${profTotal} marcaç${profTotal === 1 ? "ão" : "ões"}</span></h5>${profileHtml}</div><div class="tl-counts-sec"><h5>Via de solicitação<span>${srcTotal} solicitaç${srcTotal === 1 ? "ão" : "ões"}</span></h5>${sourceHtml}</div><div class="tl-counts-sec"><h5>Unidade de origem<span>${originTotal} solicitaç${originTotal === 1 ? "ão" : "ões"}</span></h5>${originHtml}</div></div></details>`;
   }
   const TIMELINE_FILTERS = [["all","Tudo"],["yellow","Pendências"],["green","Autorizações"],["red","Negativas"],["blue","Avaliações"],["transfer","Transferências"]];
   function timelineTag(record){
@@ -11171,6 +11178,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     if(!filters.some(([k]) => k === timelineFilter)) timelineFilter = "all";
     const countMatch = record => !timelineCountFilter ? true : timelineCountFilter.type === "profile"
       ? patientProfileKeys(record.patientProfile).includes(timelineCountFilter.key)
+      : timelineCountFilter.type === "source" ? normalizeRequestSource(record.requestSource) === timelineCountFilter.key
       : (canonicalOriginName(String(record.origin || "").trim()) || "Não informada") === timelineCountFilter.key;
     const shown = items.filter(item => (timelineFilter === "all" || item.record.module === timelineFilter) && countMatch(item.record));
     const label = {yellow:"Pendência", transfer:"Transferência externa", blue:"Avaliação / Exame", green:"Autorização", red:"Negativa"};

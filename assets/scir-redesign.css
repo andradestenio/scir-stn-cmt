@@ -447,7 +447,7 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .tl-stack{display:flex;gap:2px;height:12px;border-radius:999px;overflow:hidden;margin-bottom:9px}
 .tl-stack button{min-width:6px;height:100%;padding:0;border:0;cursor:pointer;opacity:.95}
 .tl-stack button:hover{opacity:1;filter:brightness(1.05)}
-.tl-counts:has(.tl-stack button.on) .tl-stack button:not(.on){opacity:.3}
+.tl-stack:has(button.on) button:not(.on){opacity:.3}
 .tl-legend{display:flex;flex-wrap:wrap;gap:4px 12px}
 .tl-legend button{display:inline-flex;align-items:center;gap:6px;padding:2px 4px;border:0;border-radius:6px;background:none;font:inherit;font-size:12px;color:#334155;cursor:pointer}
 .tl-legend button:hover{background:#eef2f7}
