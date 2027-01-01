@@ -576,3 +576,16 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .sign-pending-card ul{margin:0 0 10px;padding-left:18px;font-size:13px;color:#0f2747;line-height:1.6}
 .sign-pending-note{font-size:12.5px!important;color:#64748b!important}
 .sign-pending-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.sign-pending-all{display:flex;align-items:center;gap:8px;margin:4px 0 6px;font-size:12.5px;font-weight:700;color:#475569}
+.sign-pending-list{display:grid;gap:2px;max-height:240px;overflow:auto;margin:0 0 8px;padding:6px 8px;border:1px solid #e8edf3;border-radius:10px;background:#f8fafc}
+.sign-pending-list label{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:13px;color:#0f2747;cursor:pointer}
+.sign-pending-actions{flex-wrap:wrap}
+.sign-pending-list label{display:flex!important;align-items:center;gap:8px;margin:0;padding:4px 2px;font-size:13px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important;color:#0f2747!important;cursor:pointer;text-align:left}
+.sign-pending-list input[type=checkbox]{width:16px!important;height:16px;min-height:0!important;margin:0!important;padding:0!important;flex:none;box-shadow:none!important;border:0}
+.sign-pending-list label.sign-pending-all{font-weight:700!important;color:#475569!important;border-bottom:1px solid #e8edf3;padding-bottom:6px;margin-bottom:2px}
+.sign-pending-card:not(.picking) .sign-pending-list input,.sign-pending-card:not(.picking) .sign-pending-all{display:none!important}
+.sign-pending-card:not(.picking) .sign-pending-list label{cursor:default}
+.sign-pending-card:not(.picking) .sign-pending-list label::before{content:"•";color:#94a3b8}
+.sign-pending-card .step-pick{display:none}
+.sign-pending-card.picking .step-pick{display:flex}
+.sign-pending-card.picking .step-ask{display:none}

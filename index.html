@@ -3615,6 +3615,10 @@
           </div>
         </div>
 
+        <div id="historyTimelineReport"></div>
+
+        <details class="shift-report-table">
+        <summary>Ver em tabela — registros, e-mails e censo</summary>
         <div class="shift-productivity-summary" aria-label="Produtividade do plantão encerrado">
           <div class="shift-productivity-card"><span>E-mails recebidos</span><strong id="historyEmailReceived">—</strong></div>
           <div class="shift-productivity-card"><span>E-mails respondidos</span><strong id="historyEmailResponded">—</strong></div>
@@ -3652,6 +3656,7 @@
             <tbody id="historyReportBody"></tbody>
           </table>
         </div>
+        </details>
       </div>
     </section>
 
@@ -9352,17 +9357,20 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     return (Array.isArray(list) ? list : []).slice().sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0));
   }
   function incidentTime(incident){ const d = new Date(incident.at || 0); return Number.isFinite(d.getTime()) ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : ""; }
-  function shiftTimelineReportHtml(censusUpdates, emailSummary, archived, forPrint=false, incidents=null){
-    incidents = Array.isArray(incidents) ? incidents : (archived ? (state.history.find(item => item.id === state.shift?.id)?.shiftIncidents || []) : (state.shiftIncidents || []));
-    const records = Array.isArray(state.records) ? state.records : [];
+  // src (opcional) = plantão do Histórico: {shift, records, sbar}. Sem src, usa o plantão atual.
+  function shiftTimelineReportHtml(censusUpdates, emailSummary, archived, forPrint=false, incidents=null, src=null){
+    const S = src ? {...state, shift:src.shift, records:src.records || [], sbar:src.sbar || {}} : state;
+    const staticMode = forPrint || Boolean(src);
+    incidents = Array.isArray(incidents) ? incidents : (archived ? (state.history.find(item => item.id === S.shift?.id)?.shiftIncidents || []) : (state.shiftIncidents || []));
+    const records = Array.isArray(S.records) ? S.records : [];
     const refMs = Date.now();
-    const open = !archived && !isShiftClosed();
-    const canEdit = open && !viewingUser && !forPrint;
-    const reportModuleFilter = forPrint ? "all" : reportModuleFilterState;
-    const reportCountFilter = forPrint ? null : reportCountFilterState;
+    const open = !src && !archived && !isShiftClosed();
+    const canEdit = open && !viewingUser && !staticMode;
+    const reportModuleFilter = staticMode ? "all" : reportModuleFilterState;
+    const reportCountFilter = staticMode ? null : reportCountFilterState;
     const KINDS = [["all","Solicitações","#0f2747"],["yellow","Pendências","#d4a20a"],["green","Autorizações","#16a34a"],["red","Negativas","#dc2626"],["blue","Avaliações/Exames","#0ea5e9"],["transfer","Transferências","#8b5cf6"]];
     const countOf = key => key === "all" ? records.length : records.filter(r => r.module === key).length;
-    const kpis = `<div class="rx-kpis">${KINDS.map(([key, label, color]) => `<button type="button" class="rx-kpi${reportModuleFilter === key ? " on" : ""}" data-rp-module="${key}" style="--c:${color}"><span>${label}</span><b>${countOf(key)}</b></button>`).join("")}</div>`;
+    const kpis = `<div class="rx-kpis">${KINDS.map(([key, label, color]) => `<button type="button" class="rx-kpi${reportModuleFilter === key ? " on" : ""}" ${staticMode ? "" : `data-rp-module="${key}"`} style="--c:${color}"><span>${label}</span><b>${countOf(key)}</b></button>`).join("")}</div>`;
     const matchCount = record => !reportCountFilter ? true : reportCountFilter.type === "profile"
       ? patientProfileKeys(record.patientProfile).includes(reportCountFilter.key)
       : reportCountFilter.type === "source" ? normalizeRequestSource(record.requestSource) === reportCountFilter.key
@@ -9372,9 +9380,9 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     const color = {yellow:"#d4a20a", transfer:"#8b5cf6", blue:"#0ea5e9", green:"#16a34a", red:"#dc2626"};
     const hhmm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
     const events = records.filter(r => (reportModuleFilter === "all" || r.module === reportModuleFilter) && matchCount(r)).map(record => {
-      const at = typeof sbarRequestTimestamp === "function" ? sbarRequestTimestamp(record, state, refMs) : null;
+      const at = typeof sbarRequestTimestamp === "function" ? sbarRequestTimestamp(record, S, refMs) : null;
       const tag = timelineTag(record).text;
-      const decision = typeof recordDecisionMinutes === "function" ? recordDecisionMinutes(record, state) : null;
+      const decision = typeof recordDecisionMinutes === "function" ? recordDecisionMinutes(record, S) : null;
       const waiting = open && at && (record.module === "yellow" || (record.module === "transfer" && record.externalTransferStatus !== "autorizada")) ? Math.round((refMs - at) / 60000) : null;
       const extra = [record.age ? `${record.age} a` : "", record.sex === "F" ? "F" : record.sex === "M" ? "M" : ""].filter(Boolean).join(" · ");
       const detail = [requestSourceLabel(record.requestSource) !== "N/A" ? requestSourceLabel(record.requestSource) : "", record.origin, record.hd].map(v => String(v || "").trim()).filter(Boolean).join(" · ");
@@ -9417,7 +9425,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
         const del = canEdit && !imported && census.id ? `<button type="button" class="rx-del" data-census-delete="${escapeHtml(census.id)}" title="Excluir esta atualização do censo (por exemplo, salva em duplicidade)">Excluir</button>` : "";
         events.push({at, html:`<div class="rx-it" style="--c:#0f766e"><time>${escapeHtml(census.censusTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Censo atualizado</b> · ${escapeHtml(censusUpdateDateTime(census))} · ${escapeHtml(census.performedBy || "Não informado")}${imported ? ' <span class="rx-imp">importado do HOSPUB</span>' : ""}<br><small><b>Vagas:</b> ${escapeHtml(censusAvailabilitySummary(census))}</small>${census.observations ? `<br><small><b>Observações:</b> ${escapeHtml(census.observations)}</small>` : ""}</span>${del}</div></div>`});
       });
-      if(!archived && typeof combinedShiftEmails === "function"){
+      if(!archived && !src && typeof combinedShiftEmails === "function"){
         try{
           combinedShiftEmails().forEach(mail => {
             const at = new Date(mail.receivedAt || 0).getTime(); if(!at) return;
@@ -9428,17 +9436,17 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
           });
         }catch(error){}
       }
-      if(state.shift.startedAt){
-        const from = String(state.sbar?.receivedFrom || "").trim();
-        events.push({at:new Date(state.shift.startedAt).getTime() - 1, html:`<div class="rx-it" style="--c:#475569"><time>${hhmm(new Date(state.shift.startedAt).getTime())}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Plantão iniciado</b>${from ? ` · Recebido de ${escapeHtml(from)}` : ""}</span></div></div>`});
+      if(S.shift.startedAt){
+        const from = String(S.sbar?.receivedFrom || "").trim();
+        events.push({at:new Date(S.shift.startedAt).getTime() - 1, html:`<div class="rx-it" style="--c:#475569"><time>${hhmm(new Date(S.shift.startedAt).getTime())}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Plantão iniciado</b>${from ? ` · Recebido de ${escapeHtml(from)}` : ""}</span></div></div>`});
       }
-      if(state.shift.endedAt){
-        events.push({at:new Date(state.shift.endedAt).getTime() + 1, html:`<div class="rx-it" style="--c:#475569"><time>${hhmm(new Date(state.shift.endedAt).getTime())}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Plantão encerrado</b></span></div></div>`});
+      if(S.shift.endedAt){
+        events.push({at:new Date(S.shift.endedAt).getTime() + 1, html:`<div class="rx-it" style="--c:#475569"><time>${hhmm(new Date(S.shift.endedAt).getTime())}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Plantão encerrado</b></span></div></div>`});
       }
     }
     events.sort((a, b) => b.at - a.at);
     const e = emailSummary || {};
-    const side = `<aside class="rx-side">${records.length ? timelineCountsMarkup(records, {scope:"rp", filter:reportCountFilter, bodyOnly:true}) : '<p class="tl-count-empty" style="padding:10px 12px">Sem registros neste plantão.</p>'}
+    const side = `<aside class="rx-side">${records.length ? timelineCountsMarkup(records, {scope:staticMode ? "rpx" : "rp", filter:reportCountFilter, bodyOnly:true}) : '<p class="tl-count-empty" style="padding:10px 12px">Sem registros neste plantão.</p>'}
       <div class="tl-counts-body rx-side-extra"><div class="tl-counts-sec"><h5>E-mails e censo</h5><p>${Number(e.received || 0)} e-mail${Number(e.received || 0) === 1 ? "" : "s"} recebido${Number(e.received || 0) === 1 ? "" : "s"} · ${Number(e.responded || 0)} respondido${Number(e.responded || 0) === 1 ? "" : "s"} · ${Number(e.acknowledged || 0)} com ciência<br>Tempo médio de resposta <b>${Number.isFinite(e.averageResponseMinutes) ? escapeHtml(formatMinutesLabel(e.averageResponseMinutes)) : "—"}</b><br>${(censusUpdates || []).length} atualizaç${(censusUpdates || []).length === 1 ? "ão" : "ões"} do censo</p></div></div></aside>`;
     const nowHm = (() => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; })();
     const incidentForm = canEdit ? `<div class="rx-incident-form"><span>Ocorrência</span><input type="time" id="incidentTime" value="${nowHm}" aria-label="Hora da ocorrência"><input type="text" id="incidentText" placeholder="Ex.: o e-mail parou de funcionar; sistema HOSPUB fora do ar…" aria-label="Descrição da ocorrência"><button type="button" class="btn btn-primary" id="incidentAdd">Registrar</button></div>` : "";
@@ -9855,6 +9863,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     const emailSummary = item.emailSummary || null;
     const censusUpdates = Array.isArray(item.censusUpdates) ? item.censusUpdates : [];
 
+    if($("historyTimelineReport")) $("historyTimelineReport").innerHTML = shiftTimelineReportHtml(censusUpdates, emailSummary, true, false, item.shiftIncidents || [], {shift:item.shift, records, sbar:item.sbar});
     $("historyEmailReceived").textContent = emailSummary ? String(emailSummary.received || 0) : "—";
     $("historyEmailResponded").textContent = emailSummary ? String(emailSummary.responded || 0) : "—";
     $("historyEmailAcknowledged").textContent = emailSummary ? String(emailSummary.acknowledged || 0) : "—";
@@ -9909,6 +9918,16 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       alert("Selecione um plantão encerrado.");
       return;
     }
+    // Mesmo formato do Relatório do plantão (linha do tempo completa).
+    const historyItem = state.history.find(entry => entry.id === selectedHistoryId);
+    const timelineWindow = window.open("", "_blank", "width=1200,height=800");
+    if(!timelineWindow){ alert("O navegador bloqueou a janela de impressão. Autorize pop-ups para este arquivo."); return; }
+    timelineWindow.document.open();
+    timelineWindow.document.write(createPrintableReport(historyItem));
+    timelineWindow.document.close();
+    timelineWindow.focus();
+    setTimeout(() => { try{ timelineWindow.print(); }catch(error){} }, 350);
+    return;
     const emailSummary = data.emailSummary;
     const censusRows = censusHistoryRowsMarkup(
       data.censusUpdates,
@@ -12442,16 +12461,32 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     let pending = [];
     try{ pending = v.pendingDocuments(shiftDocumentJobs()); }catch(error){ return; }
     if(!pending.length) return;
-    const list = pending.slice(0, 8).map(p => `<li>${escapeHtml(p.label)}</li>`).join("") + (pending.length > 8 ? `<li>e mais ${pending.length - 8}…</li>` : "");
-    const yes = await new Promise(resolve => {
+    const chosen = await new Promise(resolve => {
       const box = document.createElement("div");
       box.className = "sign-pending-dialog";
-      box.innerHTML = `<div class="sign-pending-card" role="dialog" aria-modal="true"><h3>Documentos sem assinatura</h3><p>${moment === "logout" ? "Antes de sair" : "O plantão foi encerrado"}: ${pending.length === 1 ? "1 documento do plantão ainda não foi assinado" : `${pending.length} documentos do plantão ainda não foram assinados`}.</p><ul>${list}</ul><p class="sign-pending-note">Assinar todas as pendências agora com VIDaaS? Basta uma aprovação no celular; os PDFs assinados ficam guardados e abrem pelo “Gerar PDF” de cada documento.</p><div class="sign-pending-actions"><button type="button" class="btn btn-secondary" data-ans="0">Agora não</button><button type="button" class="btn btn-primary" data-ans="1">Assinar todas</button></div></div>`;
-      box.addEventListener("click", event => { const b = event.target.closest("[data-ans]"); if(!b) return; box.remove(); resolve(b.dataset.ans === "1"); });
+      box.innerHTML = `<div class="sign-pending-card" role="dialog" aria-modal="true"><h3>Documentos sem assinatura</h3><p>${moment === "logout" ? "Antes de sair" : "O plantão foi encerrado"}: ${pending.length === 1 ? "1 documento do plantão ainda não foi assinado" : `${pending.length} documentos do plantão ainda não foram assinados`}. Deve assinar todas as pendências?</p>
+        <div class="sign-pending-list">
+          <label class="sign-pending-all"><input type="checkbox" data-all> Marcar todos</label>
+          ${pending.map((p, i) => `<label><input type="checkbox" data-i="${i}"> <span>${escapeHtml(p.label)}</span></label>`).join("")}
+        </div>
+        <p class="sign-pending-note">Basta uma aprovação do VIDaaS no celular; os PDFs assinados ficam guardados e abrem pelo “Gerar PDF” de cada documento.</p>
+        <div class="sign-pending-actions step-ask"><button type="button" class="btn btn-secondary" data-ans="none">Agora não</button><button type="button" class="btn btn-secondary" data-step="pick">Selecionar</button><button type="button" class="btn btn-primary" data-ans="all">Assinar todas</button></div>
+        <div class="sign-pending-actions step-pick"><button type="button" class="btn btn-secondary" data-step="ask">Voltar</button><button type="button" class="btn btn-primary" data-ans="sel" disabled>Assinar selecionadas (0)</button></div></div>`;
+      const card = () => box.querySelector(".sign-pending-card");
+      const boxes = () => [...box.querySelectorAll("input[data-i]")];
+      const sync = () => { const n = boxes().filter(b => b.checked).length; box.querySelector('[data-ans="sel"]').textContent = `Assinar selecionadas (${n})`; box.querySelector("[data-all]").checked = n === pending.length; box.querySelector('[data-ans="sel"]').disabled = !n; };
+      box.addEventListener("change", event => { if(event.target.matches("[data-all]")) boxes().forEach(b => { b.checked = event.target.checked; }); sync(); });
+      box.addEventListener("click", event => {
+        const step = event.target.closest("[data-step]");
+        if(step){ card().classList.toggle("picking", step.dataset.step === "pick"); return; }
+        const b = event.target.closest("[data-ans]"); if(!b || b.disabled) return;
+        box.remove();
+        resolve(b.dataset.ans === "all" ? pending : b.dataset.ans === "sel" ? boxes().filter(x => x.checked).map(x => pending[Number(x.dataset.i)]) : []);
+      });
       document.body.appendChild(box);
-      box.querySelector('[data-ans="1"]').focus();
+      box.querySelector('[data-ans="all"]').focus();
     });
-    return yes ? v.signBatch(pending) : null;
+    return chosen.length ? v.signBatch(chosen) : null;
   }
 
   async function closeCurrentShift(){
@@ -12486,10 +12521,12 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     else showShiftReminder("Ponto de saída", "Lembre-se de registrar o ponto de saída.");
   }
 
-  function createPrintableReport(){
-    const data = buildShiftReportData();
-    const archived = Boolean(state.shift?.id && state.history.find(item => item.id === state.shift.id));
-    const body = shiftTimelineReportHtml(data.censusUpdates, data.emailSummary, archived, true);
+  function createPrintableReport(historyItem=null){
+    const data = historyItem ? {...getSelectedHistoricalData(), status:"ENCERRADO"} : buildShiftReportData();
+    const archived = historyItem ? true : Boolean(state.shift?.id && state.history.find(item => item.id === state.shift.id));
+    const body = historyItem
+      ? shiftTimelineReportHtml(data.censusUpdates, data.emailSummary, true, true, historyItem.shiftIncidents || [], {shift:historyItem.shift, records:Array.isArray(historyItem.records) ? historyItem.records : [], sbar:historyItem.sbar})
+      : shiftTimelineReportHtml(data.censusUpdates, data.emailSummary, archived, true);
     return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
