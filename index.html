@@ -12545,7 +12545,8 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
   // sem intercorrências (e sem texto próprio), fica a frase padrão.
   function sbarManualBackground(reportState){
     const text = String(reportState?.sbar?.background || "").trim();
-    return text && text !== SBAR_DEFAULT_BACKGROUND ? text : "";
+    // "Sem intercorrências…" escrito à mão vira a frase padrão (ou some, quando há intercorrências).
+    return text && text !== SBAR_DEFAULT_BACKGROUND && !/sem intercorr/i.test(text) ? text : "";
   }
   function sbarBackgroundText(reportState){
     const incidents = shiftIncidentsFor(reportState);
