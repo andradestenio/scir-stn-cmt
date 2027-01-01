@@ -10367,7 +10367,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     }).join("");
     const total = rows.length;
     const sex = {F:0, M:0, "":0};
-    const bands = [["0–17 anos",0,17],["18–39 anos",18,39],["40–59 anos",40,59],["60–79 anos",60,79],["80 anos ou mais",80,200]];
+    const bands = [["0 a 12a11m29d",0,12],["13–18 anos",13,18],["19–39 anos",19,39],["40–59 anos",40,59],["60–79 anos",60,79],["80 anos ou mais",80,200]];
     const bandCounts = bands.map(() => 0); let noAge = 0; const ages = [];
     rows.forEach(({record}) => {
       sex[record?.sex === "F" || record?.sex === "M" ? record.sex : ""]++;
@@ -10375,7 +10375,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       if(record?.age !== undefined && record?.age !== "" && Number.isFinite(age)){ ages.push(age); const i = bands.findIndex(([, a, b]) => age >= a && age <= b); if(i >= 0) bandCounts[i]++; }
       else noAge++;
     });
-    $("statisticsSexChart").innerHTML = total ? bars([["Feminino", sex.F, "blue"], ["Masculino", sex.M, "green"], ["Não informado", sex[""], "muted"]], total) : '<div class="statistics-empty">Sem registros no período.</div>';
+    $("statisticsSexChart").innerHTML = total ? bars([["Feminino", sex.F, "sex-f"], ["Masculino", sex.M, "sex-m"], ["Não informado", sex[""], "muted"]], total) : '<div class="statistics-empty">Sem registros no período.</div>';
     $("statisticsAgeChart").innerHTML = total ? bars([...bands.map(([label], i) => [label, bandCounts[i], "yellow"]), ["Não informado", noAge, "muted"]], total) : "";
     const withData = rows.filter(({record}) => record?.sex || (record?.age !== undefined && record?.age !== "")).length;
     $("statisticsDemoTag").textContent = `${withData} COM DADO`;

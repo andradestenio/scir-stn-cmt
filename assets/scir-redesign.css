@@ -416,3 +416,5 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .statistics-demo-grid .statistics-bars{align-content:start;grid-auto-rows:max-content}
 @media(max-width:760px){.statistics-demo-grid{grid-template-columns:1fr}}
 .statistics-bar-fill.muted{background:#cbd5e1}
+.statistics-bar-fill.sex-f{background:#ec4899}
+.statistics-bar-fill.sex-m{background:#3b82f6}
