@@ -10378,7 +10378,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     }).join("");
     const total = rows.length;
     const sex = {F:0, M:0, "":0};
-    const bands = [["0 a 12a11m29d",0,12],["13–18 anos",13,18],["19–39 anos",19,39],["40–59 anos",40,59],["60–79 anos",60,79],["80 anos ou mais",80,200]];
+    const bands = [["0–12 anos",0,12],["13–18 anos",13,18],["19–39 anos",19,39],["40–59 anos",40,59],["60–79 anos",60,79],["80 anos ou mais",80,200]];
     const bandCounts = bands.map(() => 0); let noAge = 0; const ages = [];
     rows.forEach(({record}) => {
       sex[record?.sex === "F" || record?.sex === "M" ? record.sex : ""]++;
