@@ -10392,6 +10392,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     const box = $("statisticsOriginOutcome"); if(!box) return;
     const KINDS = [["green","Autorizações","#22c55e"],["red","Negativas","#ef4444"],["yellow","Pendências","#f59e0b"],["blue","Avaliações/Exames","#3b82f6"],["transfer","Transferências","#8b5cf6"]];
     const units = new Map();
+    const sources = new Map(Object.keys(REQUEST_SOURCE_META).map(k => [k, {green:0, red:0, yellow:0, blue:0, transfer:0}]));
     const INTERNAL = "CEMETRON · Solicitações internas";
     rows.forEach(({record}) => {
       const rawOrigin = String(record?.origin || "").trim();
@@ -10400,6 +10401,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       const kind = KINDS.some(([k]) => k === record?.module) ? record.module : null; if(!kind) return;
       const u = units.get(name) || {green:0, red:0, yellow:0, blue:0, transfer:0};
       u[kind]++; units.set(name, u);
+      sources.get(normalizeRequestSource(record?.requestSource))[kind]++;
     });
     const total = u => KINDS.reduce((t, [k]) => t + u[k], 0);
     const internalUnit = units.get(INTERNAL); units.delete(INTERNAL);
@@ -10414,7 +10416,10 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     box.innerHTML = `<div class="ou-leg">${KINDS.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>
       <div class="ou-row h"><span>Unidade</span><span>Desfecho das solicitações</span><span class="ou-right">Total</span><span class="ou-right">Autorização</span></div>
       ${list.length ? list.map(rowHtml).join("") : '<div class="statistics-empty">Sem solicitações de unidades externas no período.</div>'}${units.size > 12 ? `<p class="statistics-legend-note">Mostrando as 12 unidades com mais registros de ${units.size}.</p>` : ""}
-      ${internalUnit ? `<div class="ou-internal"><p class="ou-internal-title">Solicitações internas <span>separadas do ranking de unidades externas · CEMETRON ou origem "Interna"</span></p>${rowHtml(["CEMETRON", internalUnit])}</div>` : ""}`;
+      ${internalUnit ? `<div class="ou-internal"><p class="ou-internal-title">Solicitações internas <span>separadas do ranking de unidades externas · CEMETRON ou origem "Interna"</span></p>${rowHtml(["CEMETRON", internalUnit])}</div>` : ""}
+      <div class="ou-sub"><h5>Desfecho por via de solicitação</h5><p>CRUE, CEREL, interna, direta e sem via informada (N/A).</p></div>
+      <div class="ou-row h"><span>Via</span><span>Desfecho das solicitações</span><span class="ou-right">Total</span><span class="ou-right">Autorização</span></div>
+      ${[...sources.entries()].filter(([, u]) => total(u)).sort((a, b) => total(b[1]) - total(a[1])).map(([k, u]) => rowHtml([REQUEST_SOURCE_META[k].label, u])).join("") || '<div class="statistics-empty">Sem registros no período.</div>'}`;
   }
 
   // Sexo e faixa etária (dados captados a partir de 01/01/2027).
