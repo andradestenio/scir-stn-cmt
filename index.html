@@ -11062,6 +11062,28 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   // Linha do plantão: tudo o que aconteceu, do mais recente ao início do plantão.
   let timelineFilter = "all";
+  let timelineCountFilter = null; // {type:"profile"|"origin", key}
+  function timelineCountsMarkup(records){
+    if(!records.length) return "";
+    const profile = new Map(), origin = new Map();
+    records.forEach(record => {
+      patientProfileKeys(record.patientProfile).forEach(key => profile.set(key, (profile.get(key) || 0) + 1));
+      const o = canonicalOriginName(String(record.origin || "").trim()) || "Não informada";
+      origin.set(o, (origin.get(o) || 0) + 1);
+    });
+    const list = (map, type, label) => {
+      const entries = [...map.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+      const max = Math.max(1, ...entries.map(e => e[1]));
+      const rows = entries.length ? entries.map(([key, n]) => {
+        const on = timelineCountFilter?.type === type && timelineCountFilter.key === key;
+        return `<button type="button" class="tl-count-row${on ? " on" : ""}" data-tl-count="${type}" data-tl-count-key="${escapeHtml(key)}"><span>${escapeHtml(label(key))}</span><b>${n}</b><span class="tl-count-bar"><i style="width:${Math.round(n / max * 100)}%"></i></span></button>`;
+      }).join("") : '<p class="tl-count-empty">Nenhum perfil marcado.</p>';
+      return rows;
+    };
+    let open = true; try{ open = localStorage.getItem("meunir-tl-counts") !== "0"; }catch(error){}
+    return `<details class="tl-counts"${open ? " open" : ""}><summary><span>Contagem do plantão</span>${timelineCountFilter ? '<span class="tl-count-clear" data-tl-count-clear>limpar filtro</span>' : ""}</summary>
+      <div class="tl-counts-grid"><div class="tl-counts-col"><h5>Perfil do paciente</h5>${list(profile, "profile", key => patientProfileLabel([key]))}</div><div class="tl-counts-col origin"><h5>Unidade de origem</h5>${list(origin, "origin", key => key)}</div></div></details>`;
+  }
   const TIMELINE_FILTERS = [["all","Tudo"],["yellow","Pendências"],["green","Autorizações"],["red","Negativas"],["blue","Avaliações"],["transfer","Transferências"]];
   function timelineTag(record){
     if(record.module === "red") return {text:denialReasonKeys(record).map(k => ({sem_leito:"Sem leito", fora_carta:"Incompatibilidade assistencial", especialidade:"Especialidade", elucidacao:"Elucidação diagnóstica", sem_criterio:"Sem critérios", outra_unidade:"Unidade de referência"}[k])).filter(Boolean).join(" · ") || "Negado"};
@@ -11081,7 +11103,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const present = new Set(records.map(r => r.module));
     const filters = TIMELINE_FILTERS.filter(([key]) => key === "all" || ["yellow","green","red"].includes(key) || present.has(key));
     if(!filters.some(([k]) => k === timelineFilter)) timelineFilter = "all";
-    const shown = items.filter(item => timelineFilter === "all" || item.record.module === timelineFilter);
+    const countMatch = record => !timelineCountFilter ? true : timelineCountFilter.type === "profile"
+      ? patientProfileKeys(record.patientProfile).includes(timelineCountFilter.key)
+      : (canonicalOriginName(String(record.origin || "").trim()) || "Não informada") === timelineCountFilter.key;
+    const shown = items.filter(item => (timelineFilter === "all" || item.record.module === timelineFilter) && countMatch(item.record));
     const label = {yellow:"Pendência", transfer:"Transferência externa", blue:"Avaliação / Exame", green:"Autorização", red:"Negativa"};
     const rows = shown.slice(0, 12).map(({record}) => {
       const tag = timelineTag(record);
@@ -11092,7 +11117,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }).join("");
     const started = state.shift?.startedAt ? new Date(state.shift.startedAt) : null;
     const from = String(state.sbar?.receivedFrom || "").trim();
-    const start = started && timelineFilter === "all" ? `<div class="tl-item start"><span class="tl-dot"></span><span class="tl-body"><span class="tl-head"><b>Plantão iniciado</b><time>${String(started.getHours()).padStart(2,"0")}:${String(started.getMinutes()).padStart(2,"0")}</time></span>${from ? `<span class="tl-detail">Recebido de ${escapeHtml(from)}</span>` : ""}</span></div>` : "";
+    const start = started && timelineFilter === "all" && !timelineCountFilter ? `<div class="tl-item start"><span class="tl-dot"></span><span class="tl-body"><span class="tl-head"><b>Plantão iniciado</b><time>${String(started.getHours()).padStart(2,"0")}:${String(started.getMinutes()).padStart(2,"0")}</time></span>${from ? `<span class="tl-detail">Recebido de ${escapeHtml(from)}</span>` : ""}</span></div>` : "";
     const more = shown.length > 12 ? `<button type="button" class="tl-more" data-goto-view="relatorioPlantao">Ver todos os ${shown.length} registros</button>` : "";
     // Atenção imediata no topo da linha do plantão: amarelo a partir de 1h, vermelho a partir de 4h.
     let attention = "";
@@ -11111,11 +11136,21 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       }
     }catch(error){ attention = ""; }
     box.innerHTML = `<div class="dash-card-head"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><strong>Resumo do plantão</strong><span class="tl-filters">${filters.map(([key, text]) => { const n = key === "all" ? records.length : records.filter(r => r.module === key).length; return `<button type="button" data-tl-filter="${key}" class="tl-f-${key}${timelineFilter === key ? " on" : ""}">${text}<span class="tl-count">${n}</span></button>`; }).join("")}</span></div>
-      ${typeof window.nirHandoffMarkup === "function" ? window.nirHandoffMarkup() : ""}${typeof window.nirVacancyMarkup === "function" ? window.nirVacancyMarkup() : ""}${attention}<div class="tl-list">${rows || start ? rows + start : `<p class="tl-empty">${state.shift?.startedAt ? "Nenhum registro neste plantão ainda." : "Inicie o plantão para acompanhar a linha do tempo."}</p>`}${!rows && start ? "" : ""}</div>${more}`;
+      ${timelineCountsMarkup(records)}${typeof window.nirHandoffMarkup === "function" ? window.nirHandoffMarkup() : ""}${typeof window.nirVacancyMarkup === "function" ? window.nirVacancyMarkup() : ""}${attention}<div class="tl-list">${rows || start ? rows + start : `<p class="tl-empty">${state.shift?.startedAt ? "Nenhum registro neste plantão ainda." : "Inicie o plantão para acompanhar a linha do tempo."}</p>`}${!rows && start ? "" : ""}</div>${more}`;
   }
+  document.addEventListener("toggle", event => {
+    if(event.target?.classList?.contains("tl-counts")) try{ localStorage.setItem("meunir-tl-counts", event.target.open ? "1" : "0"); }catch(error){}
+  }, true);
   document.addEventListener("click", event => {
     const f = event.target.closest("[data-tl-filter]");
     if(f){ timelineFilter = f.dataset.tlFilter; renderDashboardTimeline(); return; }
+    if(event.target.closest("[data-tl-count-clear]")){ event.preventDefault(); timelineCountFilter = null; renderDashboardTimeline(); return; }
+    const c = event.target.closest("[data-tl-count]");
+    if(c){
+      const next = {type:c.dataset.tlCount, key:c.dataset.tlCountKey};
+      timelineCountFilter = timelineCountFilter && timelineCountFilter.type === next.type && timelineCountFilter.key === next.key ? null : next;
+      renderDashboardTimeline(); return;
+    }
     const item = event.target.closest("[data-tl-record]");
     if(item){
       if(!isShiftClosed() && typeof editRecord === "function"){ document.querySelector('nav button[data-view="registros"]')?.click(); editRecord(item.dataset.tlRecord); }
