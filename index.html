@@ -9294,6 +9294,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
 
   // Relatório do plantão em linha do tempo: números, contagem e tudo o que aconteceu, hora a hora.
   let reportModuleFilterState = "all";
+  let editingIncidentId = null;
   let reportCountFilterState = null;
   function censusIsImported(census){ return Boolean(census?.hospubSectors) || /hospub/i.test(String(census?.performedBy || "")); }
   function renderShiftTimelineReport(censusUpdates, emailSummary, archived, incidents){
@@ -9359,8 +9360,12 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     if(!filtering){
       incidents.forEach(incident => {
         const at = new Date(incident.at || 0).getTime() || 0;
-        const del = canEdit && incident.id ? `<button type="button" class="rx-del" data-incident-delete="${escapeHtml(incident.id)}">Excluir</button>` : "";
-        events.push({at, html:`<div class="rx-it" style="--c:#ea580c"><time>${escapeHtml(incidentTime(incident))}</time><span class="rx-dot"></span><div class="rx-ev rx-incident"><span><b>Ocorrência</b>${incident.author ? ` · <small>${escapeHtml(incident.author)}</small>` : ""}<br>${escapeHtml(incident.text || "")}</span>${del}</div></div>`});
+        const del = canEdit && incident.id ? `<span class="rx-ev-actions"><button type="button" class="rx-edit" data-incident-edit="${escapeHtml(incident.id)}">Editar</button><button type="button" class="rx-del" data-incident-delete="${escapeHtml(incident.id)}">Excluir</button></span>` : "";
+        const editing = canEdit && editingIncidentId === incident.id;
+        const inner = editing
+          ? `<span class="rx-incident-edit"><input type="time" id="incidentEditTime" value="${escapeHtml(incidentTime(incident))}" aria-label="Hora da ocorrência"><input type="text" id="incidentEditText" value="${escapeHtml(incident.text || "")}" aria-label="Descrição da ocorrência"><button type="button" class="btn btn-primary" data-incident-save="${escapeHtml(incident.id)}">Salvar</button><button type="button" class="btn btn-secondary" data-incident-cancel>Cancelar</button></span>`
+          : `<span><b>Ocorrência</b>${incident.author ? ` · <small>${escapeHtml(incident.author)}</small>` : ""}${incident.updatedAt ? ` · <small>editada</small>` : ""}<br>${escapeHtml(incident.text || "")}</span>${del}`;
+        events.push({at, html:`<div class="rx-it" style="--c:#ea580c"><time>${escapeHtml(incidentTime(incident))}</time><span class="rx-dot"></span><div class="rx-ev rx-incident">${inner}</div></div>`});
       });
       (Array.isArray(censusUpdates) ? censusUpdates : []).forEach(census => {
         const at = new Date(census.recordedAt || census.updatedAt || 0).getTime() || 0;
@@ -9427,6 +9432,22 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       toast("Ocorrência registrada (vai para o SBAR).");
       return;
     }
+    const incEdit = event.target.closest("[data-incident-edit]");
+    if(incEdit){ editingIncidentId = incEdit.dataset.incidentEdit; renderShiftReportTable(); $("incidentEditText")?.focus(); return; }
+    if(event.target.closest("[data-incident-cancel]")){ editingIncidentId = null; renderShiftReportTable(); return; }
+    const incSave = event.target.closest("[data-incident-save]");
+    if(incSave){
+      const inc = (state.shiftIncidents || []).find(i => i.id === incSave.dataset.incidentSave);
+      const text = String($("incidentEditText")?.value || "").trim();
+      if(!inc || !text || isShiftClosed() || viewingUser){ $("incidentEditText")?.focus(); return; }
+      const [h, m] = String($("incidentEditTime")?.value || "").split(":").map(Number);
+      if(Number.isFinite(h) && Number.isFinite(m)){ const when = new Date(inc.at || Date.now()); when.setHours(h, m, 0, 0); inc.at = when.toISOString(); }
+      inc.text = text; inc.updatedAt = new Date().toISOString();
+      editingIncidentId = null;
+      saveState(); renderShiftReportTable();
+      toast("Ocorrência atualizada (o SBAR também).");
+      return;
+    }
     const incDel = event.target.closest("[data-incident-delete]");
     if(incDel){
       const inc = (state.shiftIncidents || []).find(i => i.id === incDel.dataset.incidentDelete);
@@ -9450,7 +9471,11 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     }
   });
 
-  document.addEventListener("keydown", event => { if(event.key === "Enter" && event.target?.id === "incidentText"){ event.preventDefault(); $("incidentAdd")?.click(); } });
+  document.addEventListener("keydown", event => {
+    if(event.key === "Enter" && event.target?.id === "incidentText"){ event.preventDefault(); $("incidentAdd")?.click(); }
+    if(event.key === "Enter" && event.target?.id === "incidentEditText"){ event.preventDefault(); document.querySelector("[data-incident-save]")?.click(); }
+    if(event.key === "Escape" && event.target?.id === "incidentEditText"){ document.querySelector("[data-incident-cancel]")?.click(); }
+  });
 
   function buildAuthorizationText(record){
     const issued = getIssueDateTime();

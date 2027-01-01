@@ -548,3 +548,10 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .rx-ev.rx-incident b{color:#c2410c}
 .sbar-incidents{margin:4px 0 0;padding-left:18px}.sbar-incidents li{margin:2px 0}
 @media(max-width:600px){.rx-incident-form{margin-left:0;flex-wrap:wrap}}
+.rx-ev-actions{display:flex;gap:6px;flex:none}
+.rx-ev-actions .rx-edit{margin-left:0}
+.rx-incident-edit{display:flex;gap:6px;align-items:center;flex:1;flex-wrap:wrap}
+.rx-incident-edit input{padding:6px 8px;border:1px solid #fdba74;border-radius:8px;font:inherit;font-size:12.5px;background:#fff}
+.rx-incident-edit input[type=time]{width:112px}
+.rx-incident-edit input[type=text]{flex:1;min-width:180px}
+.rx-incident-edit .btn{padding:6px 12px;font-size:12px}
