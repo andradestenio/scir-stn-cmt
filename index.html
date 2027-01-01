@@ -11180,15 +11180,13 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       : timelineCountFilter.type === "source" ? normalizeRequestSource(record.requestSource) === timelineCountFilter.key
       : (canonicalOriginName(String(record.origin || "").trim()) || "Não informada") === timelineCountFilter.key;
     const shown = items.filter(item => (timelineFilter === "all" || item.record.module === timelineFilter) && countMatch(item.record));
-    // Número da ordem no plantão (1 = primeira solicitação); não muda com os filtros.
-    const orderOf = new Map(items.map((item, i) => [item.record.id, items.length - i]));
     const label = {yellow:"Pendência", transfer:"Transferência externa", blue:"Avaliação / Exame", green:"Autorização", red:"Negativa"};
     const rows = shown.slice(0, 12).map(({record}) => {
       const tag = timelineTag(record);
       const decision = typeof recordDecisionMinutes === "function" ? recordDecisionMinutes(record, state) : null;
       const profileText = patientProfileKeys(record.patientProfile).length ? `Perfil: ${patientProfileLabel(record.patientProfile)}` : "";
       const detail = [requestSourceLabel(record.requestSource) !== "N/A" ? requestSourceLabel(record.requestSource) : "", record.origin, profileText, record.hd].map(v => String(v || "").trim()).filter(Boolean).join(" · ");
-      return `<button type="button" class="tl-item ${record.module}" data-tl-record="${escapeHtml(record.id)}"><span class="tl-dot tl-dot-num" title="${orderOf.get(record.id)}ª solicitação do plantão">${orderOf.get(record.id) || ""}</span><span class="tl-body"><span class="tl-head"><b>${escapeHtml(record.patient || "Paciente não informado")}</b><span class="tl-kind">${label[record.module] || "Registro"}</span><time>${escapeHtml(record.requestTime || "")}</time></span>${detail ? `<span class="tl-detail">${escapeHtml(detail)}</span>` : ""}${tag.text || decision !== null ? `<span class="tl-tags">${tag.text ? `<span class="tl-tag">${escapeHtml(tag.text)}</span>` : ""}${decision !== null ? `<span class="tl-decision">decisão em ${escapeHtml(formatMinutesLabel(decision))}</span>` : ""}</span>` : ""}</span></button>`;
+      return `<button type="button" class="tl-item ${record.module}" data-tl-record="${escapeHtml(record.id)}"><span class="tl-dot"></span><span class="tl-body"><span class="tl-head"><b>${escapeHtml(record.patient || "Paciente não informado")}</b><span class="tl-kind">${label[record.module] || "Registro"}</span><time>${escapeHtml(record.requestTime || "")}</time></span>${detail ? `<span class="tl-detail">${escapeHtml(detail)}</span>` : ""}${tag.text || decision !== null ? `<span class="tl-tags">${tag.text ? `<span class="tl-tag">${escapeHtml(tag.text)}</span>` : ""}${decision !== null ? `<span class="tl-decision">decisão em ${escapeHtml(formatMinutesLabel(decision))}</span>` : ""}</span>` : ""}</span></button>`;
     }).join("");
     const started = state.shift?.startedAt ? new Date(state.shift.startedAt) : null;
     const from = String(state.sbar?.receivedFrom || "").trim();
