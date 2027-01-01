@@ -3834,6 +3834,13 @@
         </div>
       </div>
 
+      <div class="panel">
+        <div class="statistics-card">
+          <div class="statistics-card-header"><div><h4>Desfecho por unidade de origem</h4><p class="statistics-card-subtitle">Percentual de autorizações, negativas, pendências e demais registros de cada unidade no período. Taxa de autorização = autorizações ÷ (autorizações + negativas).</p></div><span class="statistics-card-tag">POR UNIDADE</span></div>
+          <div id="statisticsOriginOutcome"></div>
+        </div>
+      </div>
+
       <details class="panel statistics-section" id="statisticsDetailSection">
         <summary><h3>Detalhamento por tipo, origem e destino</h3><span>Distribuição dos registros, transferências, avaliações, unidades de origem, destinos e perfis</span></summary>
         <div class="statistics-triple-grid">
@@ -10380,6 +10387,30 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       : "Sem horários de solicitação no período.";
   }
 
+  // Desfecho (autorização, negativa, pendência...) de cada unidade de origem no período.
+  function renderStatisticsOriginOutcome(rows){
+    const box = $("statisticsOriginOutcome"); if(!box) return;
+    const KINDS = [["green","Autorizações","#22c55e"],["red","Negativas","#ef4444"],["yellow","Pendências","#f59e0b"],["blue","Avaliações/Exames","#3b82f6"],["transfer","Transferências","#8b5cf6"]];
+    const units = new Map();
+    rows.forEach(({record}) => {
+      const name = canonicalOriginName(String(record?.origin || "").trim()) || "Não informada";
+      const kind = KINDS.some(([k]) => k === record?.module) ? record.module : null; if(!kind) return;
+      const u = units.get(name) || {green:0, red:0, yellow:0, blue:0, transfer:0};
+      u[kind]++; units.set(name, u);
+    });
+    const total = u => KINDS.reduce((t, [k]) => t + u[k], 0);
+    const list = [...units.entries()].sort((a, b) => total(b[1]) - total(a[1]) || a[0].localeCompare(b[0])).slice(0, 12);
+    if(!list.length){ box.innerHTML = '<div class="statistics-empty">Sem registros com unidade de origem no período.</div>'; return; }
+    const rateStyle = r => r === null ? "background:#f1f5f9;color:#64748b" : r >= 70 ? "background:#dcfce7;color:#166534" : r >= 50 ? "background:#fef3c7;color:#92400e" : "background:#fee2e2;color:#b91c1c";
+    box.innerHTML = `<div class="ou-leg">${KINDS.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>
+      <div class="ou-row h"><span>Unidade</span><span>Desfecho das solicitações</span><span class="ou-right">Total</span><span class="ou-right">Autorização</span></div>
+      ${list.map(([name, u]) => {
+        const t = total(u); const decided = u.green + u.red; const rate = decided ? Math.round(u.green / decided * 100) : null;
+        const parts = KINDS.filter(([k]) => u[k]);
+        return `<div class="ou-row"><span class="ou-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span><div><div class="ou-stack">${parts.map(([k, n, c]) => `<i style="flex:${u[k]};background:${c}" title="${n}: ${u[k]}"></i>`).join("")}</div><div class="ou-pct">${parts.map(([k, n, c]) => `<span><b style="color:${c}">${Math.round(u[k] / t * 100)}%</b> ${n.toLowerCase()}</span>`).join("")}</div></div><span class="ou-tot">${t}</span><span class="ou-rate" style="${rateStyle(rate)}" title="${decided ? `${u.green} de ${decided} decisões` : "Sem autorizações ou negativas"}">${rate === null ? "—" : `${rate}%`}</span></div>`;
+      }).join("")}${units.size > 12 ? `<p class="statistics-legend-note">Mostrando as 12 unidades com mais registros de ${units.size}.</p>` : ""}`;
+  }
+
   // Sexo e faixa etária (dados captados a partir de 01/01/2027).
   function renderStatisticsDemographics(rows){
     if(!$("statisticsSexChart")) return;
@@ -10484,6 +10515,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     $("statisticsFilterSummary").textContent = statisticsFilterSummary(filters);
     renderStatisticsExtraKpis(shifts, rows);
     renderStatisticsDemographics(rows);
+    renderStatisticsOriginOutcome(rows);
     renderStatisticsHeadline(data);
     renderStatisticsLivePanel();
 

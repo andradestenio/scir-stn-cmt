@@ -461,3 +461,19 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .tl-rank small{font-size:11px;font-weight:800;color:#94a3b8}
 .tl-rank span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl-rank em{font-style:normal;font-weight:800;min-width:22px;height:20px;padding:0 6px;border-radius:6px;display:inline-grid;place-items:center;font-size:11.5px}
+
+/* Estatísticas: desfecho por unidade de origem */
+.ou-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 12px}
+.ou-leg span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#334155}
+.ou-leg i{width:10px;height:10px;border-radius:3px}
+.ou-row{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr) 56px 96px;gap:14px;align-items:center;padding:9px 0;border-top:1px solid #f1f5f9;font-size:13px;color:#0f2747}
+.ou-row.h{border-top:0;padding:0 0 6px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
+.ou-right{text-align:right}
+.ou-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ou-stack{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;background:#eef2f7}
+.ou-stack i{display:block;height:100%;min-width:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ou-tot{text-align:right;font-weight:700}
+.ou-rate{justify-self:end;font-weight:800;font-size:12px;padding:3px 8px;border-radius:999px}
+.ou-pct{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:#64748b;margin-top:4px}
+.ou-pct b{font-weight:700}
+@media(max-width:700px){.ou-row{grid-template-columns:1fr 48px 64px}.ou-row>div{grid-column:1/-1;grid-row:2}.ou-row.h>span:nth-child(2){display:none}}
