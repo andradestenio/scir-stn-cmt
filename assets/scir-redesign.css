@@ -438,3 +438,26 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .tl-count-empty{margin:0;font-size:11.5px;color:#94a3b8}
 @media(max-width:520px){.tl-counts-grid{grid-template-columns:1fr}}
 .tl-count-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+
+/* Contagem do plantão v2: perfil em barra proporcional, unidade em ranking */
+.tl-counts-body{padding:2px 12px 12px}
+.tl-counts-sec+.tl-counts-sec{margin-top:14px}
+.tl-counts-sec h5{display:flex;justify-content:space-between;margin:0 0 8px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
+.tl-counts-sec h5 span{color:#94a3b8;font-weight:600;letter-spacing:0;text-transform:none}
+.tl-stack{display:flex;gap:2px;height:12px;border-radius:999px;overflow:hidden;margin-bottom:9px}
+.tl-stack button{min-width:6px;height:100%;padding:0;border:0;cursor:pointer;opacity:.95}
+.tl-stack button:hover{opacity:1;filter:brightness(1.05)}
+.tl-counts:has(.tl-stack button.on) .tl-stack button:not(.on){opacity:.3}
+.tl-legend{display:flex;flex-wrap:wrap;gap:4px 12px}
+.tl-legend button{display:inline-flex;align-items:center;gap:6px;padding:2px 4px;border:0;border-radius:6px;background:none;font:inherit;font-size:12px;color:#334155;cursor:pointer}
+.tl-legend button:hover{background:#eef2f7}
+.tl-legend button.on{background:#e8effd;box-shadow:inset 0 0 0 1px #bfd3f6}
+.tl-legend b{color:#0f2747}
+.tl-legend i{width:9px;height:9px;border-radius:3px}
+.tl-rank{display:grid;gap:4px}
+.tl-rank button{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 1px #eef2f7;font:inherit;font-size:12px;color:#0f2747;text-align:left;cursor:pointer}
+.tl-rank button:hover{box-shadow:inset 0 0 0 1px #cbd5e1}
+.tl-rank button.on{background:#f0f5ff;box-shadow:inset 0 0 0 1px #bfd3f6}
+.tl-rank small{font-size:11px;font-weight:800;color:#94a3b8}
+.tl-rank span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-rank em{font-style:normal;font-weight:800;min-width:22px;height:20px;padding:0 6px;border-radius:6px;display:inline-grid;place-items:center;font-size:11.5px}
