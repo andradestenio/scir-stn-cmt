@@ -230,6 +230,66 @@
     return html;
   }
 
+  // Gera o documento chamando a função que abre a janela dele (sem abrir janela de verdade).
+  function captureCall(fn){
+    let html = "";
+    const fake = {closed:false, opener:window, document:{open(){}, write(c){ html += c; }, writeln(c){ html += `${c}\n`; }, close(){}, querySelectorAll(){ return []; }, getElementById(){ return null; }, title:""}, focus(){}, print(){}, close(){}, prompt(){}, addEventListener(){}, setTimeout(){}};
+    const realAlert = window.alert;
+    capturing = true; window.open = () => fake; window.alert = () => {};
+    try{ fn(); }catch{}finally{ window.open = wrappedOpen; window.alert = realAlert; capturing = false; }
+    return html;
+  }
+  // Documentos do plantão ainda sem assinatura (jobs = [{label, run}]).
+  function pendingDocuments(jobs){
+    return (jobs || []).map(job => {
+      const html = captureCall(job.run);
+      if(!html) return null;
+      const info = documentKey(html);
+      if(signedFor(info)) return null;
+      const title = (/<title>([^<]*)<\/title>/i.exec(html) || [])[1] || job.label;
+      return {label:job.label, html, title, info};
+    }).filter(Boolean);
+  }
+  async function isReady(){ if(!status) await refresh(); return Boolean(status?.configured); }
+  // Assina em lote (uma autorização no celular vale para todos); os PDFs ficam guardados, sem baixar um por um.
+  async function signBatch(items){
+    if(!items?.length) return {signed:0, failed:0};
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(15,39,71,.35);display:grid;place-items:center;font-family:Arial,sans-serif";
+    const paint = (text) => { overlay.innerHTML = `<div style="width:min(420px,92vw);background:#fff;border-radius:16px;padding:20px;color:#0f2747;box-shadow:0 20px 50px rgba(15,39,71,.3)"><h3 style="margin:0 0 6px;font-size:16px">Assinando documentos do plantão</h3><p style="margin:0;font-size:13.5px;color:#475569">${esc(text)}</p></div>`; };
+    const runAll = async () => {
+      document.body.appendChild(overlay);
+      let signed = 0, failed = 0;
+      try{
+        for(let i = 0; i < items.length; i++){
+          const item = items[i];
+          paint(`${i + 1} de ${items.length}: ${item.label}`);
+          try{
+            const body = await standaloneHtml(item.html);
+            const filename = safeFileName(item.title);
+            const result = await post("signHtml", {html:body, filename, role:signerRole()});
+            await saveSigned(item.info, result.pdf, filename);
+            signed++;
+          }catch(error){
+            if(error.code === "not_authorized" || error.code === "vidaas_expired"){
+              overlay.remove(); await refresh();
+              const rest = items.slice(i);
+              pendingJob = () => signBatch(rest);
+              openLoginDialog("A autorização expirou. Autorize de novo para terminar de assinar os documentos do plantão.");
+              return {signed, failed, waiting:true};
+            }
+            failed++;
+          }
+        }
+      }finally{ overlay.remove(); }
+      const msg = failed ? `${signed} documento(s) assinado(s); ${failed} não foi(ram) assinado(s) — tente pelo botão do documento.` : `${signed} documento(s) do plantão assinado(s) e guardado(s). Para abrir, use “Gerar PDF” do documento.`;
+      if(typeof window.toast === "function") window.toast(msg); else alert(msg);
+      return {signed, failed};
+    };
+    if(!(await ensureAuthorized(() => runAll()))) return {signed:0, failed:0, waiting:true};
+    return runAll();
+  }
+
   function download(base64, filename){
     const blob = new Blob([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], {type:"application/pdf"});
     const url = URL.createObjectURL(blob);
@@ -443,5 +503,5 @@
     return {base64:result.pdf, filename:`${base}.pdf`, signed:false};
   }
 
-  window.scirVidaas = {signedIndex, documentKey, loadSignedIndex, afterLogin, refresh, signDocument, addMainButtons, pdfForEmail, get authorized(){ return Boolean(status?.authorized); }};
+  window.scirVidaas = {pendingDocuments, signBatch, isReady, signedIndex, documentKey, loadSignedIndex, afterLogin, refresh, signDocument, addMainButtons, pdfForEmail, get authorized(){ return Boolean(status?.authorized); }};
 })();

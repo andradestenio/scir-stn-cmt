@@ -12418,6 +12418,42 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     }
   }
 
+  // Documentos do plantão que podem ser assinados (os mesmos dos botões "Gerar PDF").
+  function shiftDocumentJobs(){
+    const jobs = [];
+    (state.records || []).forEach(record => {
+      const who = record.patient || "paciente";
+      if(isEvaluationRecord(record)) jobs.push({label:`Informe de avaliação — ${who}`, run:() => window.printEvaluationReport(record.id)});
+      if(isExamRecord(record)) jobs.push({label:`Informe de exame — ${who}`, run:() => window.printExamReport(record.id)});
+      if(isExternalTransferRecord(record)) jobs.push({label:`Transferência — ${who}`, run:() => window.printExternalTransferReport(record.id)});
+      if(record.module === "green") jobs.push({label:`Autorização — ${who}`, run:() => window.printAuthorization(record.id)});
+      if(record.module === "red") jobs.push({label:`Negativa — ${who}`, run:() => window.printNegativeReport(record.id)});
+    });
+    if(state.shift){
+      jobs.push({label:"Relatório SBAR", run:() => { if(!$("sbarOutput")?.querySelector(".sbar-report")) $("sbarOutput").innerHTML = buildSbarReport(state, {vacanciesFromCensus:sbarVacanciesFromCensus}).html; printSbarReport(); }});
+      jobs.push({label:"Relatório do plantão", run:() => exportReportToPdf()});
+    }
+    return jobs;
+  }
+  // Pergunta se assina tudo o que ficou sem assinatura (ao encerrar o plantão e ao sair do Meu NIR).
+  async function askSignPendingDocuments(moment){
+    const v = window.scirVidaas;
+    if(!v || viewingUser || !state.shift || !(await v.isReady().catch(() => false))) return;
+    let pending = [];
+    try{ pending = v.pendingDocuments(shiftDocumentJobs()); }catch(error){ return; }
+    if(!pending.length) return;
+    const list = pending.slice(0, 8).map(p => `<li>${escapeHtml(p.label)}</li>`).join("") + (pending.length > 8 ? `<li>e mais ${pending.length - 8}…</li>` : "");
+    const yes = await new Promise(resolve => {
+      const box = document.createElement("div");
+      box.className = "sign-pending-dialog";
+      box.innerHTML = `<div class="sign-pending-card" role="dialog" aria-modal="true"><h3>Documentos sem assinatura</h3><p>${moment === "logout" ? "Antes de sair" : "O plantão foi encerrado"}: ${pending.length === 1 ? "1 documento do plantão ainda não foi assinado" : `${pending.length} documentos do plantão ainda não foram assinados`}.</p><ul>${list}</ul><p class="sign-pending-note">Assinar todas as pendências agora com VIDaaS? Basta uma aprovação no celular; os PDFs assinados ficam guardados e abrem pelo “Gerar PDF” de cada documento.</p><div class="sign-pending-actions"><button type="button" class="btn btn-secondary" data-ans="0">Agora não</button><button type="button" class="btn btn-primary" data-ans="1">Assinar todas</button></div></div>`;
+      box.addEventListener("click", event => { const b = event.target.closest("[data-ans]"); if(!b) return; box.remove(); resolve(b.dataset.ans === "1"); });
+      document.body.appendChild(box);
+      box.querySelector('[data-ans="1"]').focus();
+    });
+    return yes ? v.signBatch(pending) : null;
+  }
+
   async function closeCurrentShift(){
     if(!state.shift){
       alert("Nenhum plantão foi iniciado.");
@@ -12445,6 +12481,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     stopEmailNotificationPolling();
     stopHospubCensusPolling();
     toast("Plantão encerrado e arquivado no histórico integrado.");
+    await askSignPendingDocuments("close");
     if(typeof window.nirPontoPrompt === "function") window.nirPontoPrompt("saida", pontoShift, {openPortal:false});
     else showShiftReminder("Ponto de saída", "Lembre-se de registrar o ponto de saída.");
   }
@@ -15678,7 +15715,10 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
     input?.focus();
   });
   $("logoutButton")?.addEventListener("click",() => {
-    if(confirm("Deseja sair do Meu NIR? Os dados salvos permanecerão preservados.")) logoutApplication();
+    if(confirm("Deseja sair do Meu NIR? Os dados salvos permanecerão preservados.")) askSignPendingDocuments("logout").catch(() => null).then(result => {
+      if(result?.waiting){ toast("Aprove a assinatura no celular; depois que os documentos forem assinados, saia do Meu NIR."); return; }
+      logoutApplication();
+    });
   });
 
   checkAuthenticatedSession();
