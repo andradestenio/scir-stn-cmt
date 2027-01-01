@@ -9288,16 +9288,20 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
   }
 
   // Relatório do plantão em linha do tempo: números, contagem e tudo o que aconteceu, hora a hora.
-  let reportModuleFilter = "all";
-  let reportCountFilter = null;
+  let reportModuleFilterState = "all";
+  let reportCountFilterState = null;
   function censusIsImported(census){ return Boolean(census?.hospubSectors) || /hospub/i.test(String(census?.performedBy || "")); }
   function renderShiftTimelineReport(censusUpdates, emailSummary, archived){
     const box = $("shiftTimelineReport"); if(!box) return;
-    if(!state.shift){ box.innerHTML = ""; return; }
+    box.innerHTML = state.shift ? shiftTimelineReportHtml(censusUpdates, emailSummary, archived) : "";
+  }
+  function shiftTimelineReportHtml(censusUpdates, emailSummary, archived, forPrint=false){
     const records = Array.isArray(state.records) ? state.records : [];
     const refMs = Date.now();
     const open = !archived && !isShiftClosed();
-    const canEdit = open && !viewingUser;
+    const canEdit = open && !viewingUser && !forPrint;
+    const reportModuleFilter = forPrint ? "all" : reportModuleFilterState;
+    const reportCountFilter = forPrint ? null : reportCountFilterState;
     const KINDS = [["all","Solicitações","#0f2747"],["yellow","Pendências","#d4a20a"],["green","Autorizações","#16a34a"],["red","Negativas","#dc2626"],["blue","Avaliações/Exames","#0ea5e9"],["transfer","Transferências","#8b5cf6"]];
     const countOf = key => key === "all" ? records.length : records.filter(r => r.module === key).length;
     const kpis = `<div class="rx-kpis">${KINDS.map(([key, label, color]) => `<button type="button" class="rx-kpi${reportModuleFilter === key ? " on" : ""}" data-rp-module="${key}" style="--c:${color}"><span>${label}</span><b>${countOf(key)}</b></button>`).join("")}</div>`;
@@ -9338,14 +9342,26 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     const side = `<aside class="rx-side">${records.length ? timelineCountsMarkup(records, {scope:"rp", filter:reportCountFilter, bodyOnly:true}) : '<p class="tl-count-empty" style="padding:10px 12px">Sem registros neste plantão.</p>'}
       <div class="tl-counts-body rx-side-extra"><div class="tl-counts-sec"><h5>E-mails e censo</h5><p>${Number(e.received || 0)} e-mail${Number(e.received || 0) === 1 ? "" : "s"} recebido${Number(e.received || 0) === 1 ? "" : "s"} · ${Number(e.responded || 0)} respondido${Number(e.responded || 0) === 1 ? "" : "s"} · ${Number(e.acknowledged || 0)} com ciência<br>Tempo médio de resposta <b>${Number.isFinite(e.averageResponseMinutes) ? escapeHtml(formatMinutesLabel(e.averageResponseMinutes)) : "—"}</b><br>${(censusUpdates || []).length} atualizaç${(censusUpdates || []).length === 1 ? "ão" : "ões"} do censo</p></div></div></aside>`;
     const filterNote = filtering ? `<div class="rx-filter">Mostrando só parte dos registros. <button type="button" data-rp-clear>Limpar filtro</button></div>` : "";
-    box.innerHTML = `${kpis}<div class="rx-grid">${side}<div>${filterNote}<div class="rx-tl">${events.map(x => x.html).join("") || '<p class="tl-empty">Nada registrado ainda.</p>'}</div></div></div>`;
+    return `${kpis}<div class="rx-grid">${side}<div>${filterNote}<div class="rx-tl">${events.map(x => x.html).join("") || '<p class="tl-empty">Nada registrado ainda.</p>'}</div></div></div>`;
+  }
+  // CSS da tela do relatório, levado junto para o PDF (assim o PDF fica igual ao que se vê).
+  function shiftTimelineReportCss(){
+    const wanted = /(^|[\s,>])\.(rx-|tl-counts|tl-count|tl-stack|tl-legend|tl-via|tl-rank|tl-empty)/;
+    const out = [];
+    for(const sheet of document.styleSheets){
+      let rules; try{ rules = sheet.cssRules; }catch{ continue; }
+      for(const rule of rules || []){
+        if(rule.selectorText && wanted.test(rule.selectorText)) out.push(rule.cssText);
+      }
+    }
+    return out.join("\n");
   }
   document.addEventListener("click", event => {
     const m = event.target.closest("[data-rp-module]");
-    if(m){ reportModuleFilter = reportModuleFilter === m.dataset.rpModule ? "all" : m.dataset.rpModule; renderShiftReportTable(); return; }
+    if(m){ reportModuleFilterState = reportModuleFilterState === m.dataset.rpModule ? "all" : m.dataset.rpModule; renderShiftReportTable(); return; }
     const c = event.target.closest("[data-rp-count]");
-    if(c){ const next = {type:c.dataset.rpCount, key:c.dataset.rpCountKey}; reportCountFilter = reportCountFilter && reportCountFilter.type === next.type && reportCountFilter.key === next.key ? null : next; renderShiftReportTable(); return; }
-    if(event.target.closest("[data-rp-clear]")){ reportModuleFilter = "all"; reportCountFilter = null; renderShiftReportTable(); return; }
+    if(c){ const next = {type:c.dataset.rpCount, key:c.dataset.rpCountKey}; reportCountFilterState = reportCountFilterState && reportCountFilterState.type === next.type && reportCountFilterState.key === next.key ? null : next; renderShiftReportTable(); return; }
+    if(event.target.closest("[data-rp-clear]")){ reportModuleFilterState = "all"; reportCountFilterState = null; renderShiftReportTable(); return; }
     const del = event.target.closest("[data-census-delete]");
     if(del){
       const id = del.dataset.censusDelete;
@@ -12276,76 +12292,37 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
 
   function createPrintableReport(){
     const data = buildShiftReportData();
-    const emailSummary = data.emailSummary || {received:0,responded:0,acknowledged:0};
-    const censusRows = censusHistoryRowsMarkup(data.censusUpdates);
-    const rows = data.records.length
-      ? data.records.map(record => {
-          const meta = moduleMeta[record.module] || {title:"REGISTRO"};
-          return `<tr>
-            <td>${escapeHtml(record.requestTime || "")}</td>
-            <td>${moduleMeta[record.module] ? moduleLabelHtml(record.module, 14) : escapeHtml(meta.title)}${blueOutcomeOf(record) ? ` (${BLUE_OUTCOMES[record.blueOutcome]})` : ""}</td>
-            <td>${escapeHtml(requestSourceLabel(record.requestSource))}</td>
-            <td>${escapeHtml(patientProfileLabel(record.patientProfile))}</td>
-            <td>${escapeHtml(record.patient)}</td>
-            <td>${escapeHtml(record.origin)}</td>
-            <td>${escapeHtml(record.hd)}</td>
-            <td>${escapeHtml(recordDestinationText(record))}</td>
-            <td>${recordStatusDocumentHtml(record)}</td>
-          </tr>`;
-        }).join("")
-      : `<tr><td colspan="9">Sem registros neste plantão.</td></tr>`;
-
+    const archived = Boolean(state.shift?.id && state.history.find(item => item.id === state.shift.id));
+    const body = shiftTimelineReportHtml(data.censusUpdates, data.emailSummary, archived, true);
     return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <title>${escapeHtml(data.title)}</title>
 <style>
-  @page{size:A4 landscape;margin:12mm}
-  body{font-family:Arial,sans-serif;color:#111827;margin:0}
-  h1{font-size:20px;margin:0 0 12px;color:#0f2747}
-  .meta{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 18px;margin-bottom:16px;font-size:12px}
-  .productivity{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
-  .metric{padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:11px}.metric strong{display:block;margin-top:3px;font-size:17px;color:#0f2747}
-  h2{margin:14px 0 7px;color:#0f2747;font-size:13px}
-  table{width:100%;border-collapse:collapse;font-size:10px}
-  th{background:#0f2747;color:white;text-align:left;padding:7px;border:1px solid #cbd5e1}
-  td{padding:7px;border:1px solid #cbd5e1;vertical-align:top}
-  .footer{margin-top:12px;font-size:10px;color:#6b7280}
-
-    ${recordStatusDocumentCss()}
-    @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+  @page{size:A4 landscape;margin:10mm}
+  *{box-sizing:border-box}
+  body{font-family:"IBM Plex Sans",Arial,sans-serif;color:#0f2747;margin:0;padding:18px 22px;font-size:13px}
+  ${documentHeaderCss()}
+  .rp-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px}
+  .rp-meta div{border:1px solid #e8edf3;border-radius:10px;padding:7px 10px}
+  .rp-meta span{display:block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
+  .rp-meta b{font-size:12.5px}
+  button{font:inherit;cursor:default}
+  .screen-actions{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}
+  .screen-actions button{padding:9px 14px;border:0;border-radius:8px;background:#b91c1c;color:#fff;font-weight:700;cursor:pointer}
+  ${shiftTimelineReportCss()}
+  .rx-side{position:static}
+  .rx-it,.rx-kpis{break-inside:avoid;page-break-inside:avoid}
+  .rx-grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+  @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.screen-actions{display:none}}
 </style>
 </head>
 <body>
-  <h1>${escapeHtml(data.title)}</h1>
-  <div class="meta">
-    <div><strong>Data:</strong> ${escapeHtml(data.date)}</div>
-    <div><strong>Plantão:</strong> ${escapeHtml(data.type)}</div>
-    <div><strong>Plantonista:</strong> ${escapeHtml(data.professional)}</div>
-    <div><strong>Status:</strong> ${escapeHtml(data.status)}</div>
-    <div><strong>Início:</strong> ${escapeHtml(data.startedAt || "-")}</div>
-    <div><strong>Encerramento:</strong> ${escapeHtml(data.endedAt || "-")}</div>
-  </div>
-  <div class="productivity">
-    <div class="metric">E-mails recebidos<strong>${emailSummary.received || 0}</strong></div>
-    <div class="metric">E-mails respondidos<strong>${emailSummary.responded || 0}</strong></div>
-    <div class="metric">E-mails com ciência<strong>${emailSummary.acknowledged || 0}</strong></div>
-    <div class="metric">Atualizações do censo<strong>${data.censusUpdates.length}</strong></div>
-  </div>
-  <h2>ATUALIZAÇÕES DO CENSO NO PLANTÃO</h2>
-  <table>
-    <thead><tr><th>Data e hora</th><th>Responsável</th><th>Resumo do censo</th><th>Observações</th></tr></thead>
-    <tbody>${censusRows}</tbody>
-  </table>
-  <h2>REGISTROS DE REGULAÇÃO DO PLANTÃO</h2>
-  <table>
-    <thead><tr>
-      <th>Hora</th><th>Tipo</th><th>Origem da solicitação</th><th>Perfil</th><th>Paciente</th><th>Origem</th><th>HD</th><th>Destino</th><th>Status</th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-  </table>
-  <div class="footer">Documento gerado localmente em ${escapeHtml(new Date().toLocaleString("pt-BR"))}.</div>
+  <div class="screen-actions"><button type="button" onclick="window.print()">Gerar PDF</button></div>
+  ${documentHeaderHtml("RELATÓRIO DO PLANTÃO", "#0f2747", "Linha do tempo · NIR CEMETRON")}
+  <div class="rp-meta"><div><span>Data</span><b>${escapeHtml(data.date)}</b></div><div><span>Plantão</span><b>${escapeHtml(data.type)}</b></div><div><span>Plantonista</span><b>${escapeHtml(data.professional)}</b></div><div><span>Situação</span><b>${escapeHtml(data.status)}${data.endedAt ? ` · encerrado em ${escapeHtml(data.endedAt)}` : ""}</b></div></div>
+  ${body}
 ${systemFooterHtml(documentNumberForEmission())}<\/body>
 </html>`;
   }
