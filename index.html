@@ -2858,7 +2858,7 @@
       <div class="dash-channels">
         <div class="panel dashboard-email-summary dash-channel email">
           <span class="dash-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-          <div class="dashboard-email-summary-head"><strong>E-mails no plantão</strong><button class="dash-channel-link" type="button" data-open-inbox>Abrir caixa de entrada →</button></div>
+          <div class="dashboard-email-summary-head"><strong>E-mails no plantão</strong><button class="dash-channel-link" type="button" data-open-inbox>Abrir caixa de entrada →</button><span class="dash-channel-avg hidden" id="dashboardEmailAverage"></span></div>
           <div class="email-status-summary" id="dashboardEmailSummary"></div>
         </div>
         <div class="panel dashboard-email-summary dash-channel whatsapp" id="dashboardGroupPanel">
@@ -5757,6 +5757,13 @@
     }
 
     if($("dashboardEmailSummary") && summary){ $("dashboardEmailSummary").innerHTML = summary.innerHTML; markZeroSummaryTags($("dashboardEmailSummary")); }
+    // Tempo médio de resposta também no Dashboard, embaixo do título do card de e-mails.
+    const dashAvg = $("dashboardEmailAverage");
+    if(dashAvg){
+      dashAvg.innerHTML = averageHandled !== null ? `${uiIcon("timer")} Tempo médio de resposta: <strong>${formatMinutesLabel(averageHandled)}</strong>` : "";
+      dashAvg.classList.toggle("hidden", averageHandled === null);
+      dashAvg.title = "Do recebimento até marcar como respondido ou ciente";
+    }
 
     const activeTab = $("emailActiveTab");
     const historyTab = $("emailHistoryTab");
