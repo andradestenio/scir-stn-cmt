@@ -147,10 +147,10 @@
       box.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,39,71,.35);display:grid;place-items:center;font-family:Arial,sans-serif";
       box.innerHTML = `<div style="width:min(440px,92vw);background:#fff;border-radius:16px;padding:20px 20px 16px;box-shadow:0 20px 50px rgba(15,39,71,.3);color:#0f2747">
         <h3 style="margin:0 0 6px;font-size:17px">Documento já assinado</h3>
-        <p style="margin:0 0 14px;font-size:13.5px;line-height:1.45;color:#475569">Este documento foi assinado com VIDaaS em <b>${esc(timeLabel(item.signedAt))}</b>. Para manter a fidedignidade da emissão, o Meu NIR entrega o último PDF assinado. Re-assinar invalida a assinatura anterior e gera um novo PDF.</p>
+        <p style="margin:0 0 14px;font-size:13.5px;line-height:1.45;color:#475569">Este documento foi assinado com VIDaaS em <b>${esc(timeLabel(item.signedAt))}</b>. Para manter a fidedignidade da emissão, o Meu NIR entrega o último PDF assinado. "Atualizar assinatura" substitui a assinatura anterior por uma nova, com o documento atual.</p>
         <div style="display:grid;gap:8px">
           <button type="button" data-act="open" style="padding:11px 14px;border:0;border-radius:10px;background:#0f2747;color:#fff;font-weight:700;font-size:14px;cursor:pointer">Abrir o PDF assinado</button>
-          <button type="button" data-act="resign" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f2747;font-weight:700;font-size:13.5px;cursor:pointer">Re-assinar (atualizar assinatura)</button>
+          <button type="button" data-act="resign" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f2747;font-weight:700;font-size:13.5px;cursor:pointer">Atualizar assinatura</button>
           ${allowPlain ? `<button type="button" data-act="plain" style="padding:9px 14px;border:0;background:none;color:#64748b;font-weight:600;font-size:12.5px;cursor:pointer">Gerar cópia sem assinatura</button>` : ""}
           <button type="button" data-act="" style="padding:6px;border:0;background:none;color:#94a3b8;font-size:12.5px;cursor:pointer">Cancelar</button>
         </div></div>`;
