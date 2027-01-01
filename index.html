@@ -9320,15 +9320,47 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       const waiting = open && at && (record.module === "yellow" || (record.module === "transfer" && record.externalTransferStatus !== "autorizada")) ? Math.round((refMs - at) / 60000) : null;
       const extra = [record.age ? `${record.age} a` : "", record.sex === "F" ? "F" : record.sex === "M" ? "M" : ""].filter(Boolean).join(" · ");
       const detail = [requestSourceLabel(record.requestSource) !== "N/A" ? requestSourceLabel(record.requestSource) : "", record.origin, record.hd].map(v => String(v || "").trim()).filter(Boolean).join(" · ");
-      return {at:at ?? 0, html:`<div class="rx-it" style="--c:${color[record.module] || "#64748b"}"><time>${escapeHtml(record.requestTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><button type="button" class="rx-card" data-tl-record="${escapeHtml(record.id)}"><span class="rx-h"><b>${escapeHtml(record.patient || "Paciente não informado")}</b>${extra ? `<span class="rx-age">${escapeHtml(extra)}</span>` : ""}<span class="rx-k">${label[record.module] || "Registro"}</span>${waiting !== null && waiting >= 0 ? `<span class="rx-w${waiting >= 240 ? " crit" : ""}">há ${escapeHtml(formatMinutesLabel(waiting))}</span>` : ""}</span>${detail ? `<span class="rx-d">${escapeHtml(detail)}</span>` : ""}<span class="rx-f">${patientProfileKeys(record.patientProfile).map(k => { const c = TL_PROFILE_COLORS[k] || "#64748b"; return `<span class="rx-pf" style="color:${c};border-color:${c}66;background:${c}14">${escapeHtml(patientProfileLabel([k]))}</span>`; }).join("")}${tag ? `<span class="rx-tag">${escapeHtml(tag)}</span>` : ""}${decision !== null ? `<span class="rx-dec">decisão em ${escapeHtml(formatMinutesLabel(decision))}</span>` : ""}</span></button></div>`};
+      const rows = [
+        ["Horário da solicitação", escapeHtml(record.requestTime || "Não informado")],
+        ["Via de solicitação", escapeHtml(requestSourceLabel(record.requestSource))],
+        ["Perfil do paciente", escapeHtml(patientProfileLabel(record.patientProfile))],
+        ["Paciente", `${escapeHtml(record.patient || "Não informado")}${record.sex ? ` · ${sexLabel(record.sex)}` : ""}${record.age ? ` · ${escapeHtml(record.age)} anos` : ""}`],
+        record.cns ? ["Cartão SUS", escapeHtml(record.cns)] : null,
+        ["Unidade de origem", escapeHtml(record.origin || "Não informada")],
+        ["HD", escapeHtml(record.hd || "Não informado")],
+        ["Destino", escapeHtml(recordDestinationText(record) || "—")],
+        record.module === "red" ? ["Motivo da negativa", escapeHtml(tag || "Não informado")] : null,
+        record.module === "yellow" && pendingStatusKeys(record).length ? ["Situação", escapeHtml(pendingStatusText(record))] : null,
+        record.module === "yellow" && record.reevaluateAt ? ["Reavaliar", escapeHtml(formatDateTime(record.reevaluateAt))] : null,
+        record.module === "blue" && record.blueRecordType ? ["Tipo", `${escapeHtml(blueRecordTypeLabel(record.blueRecordType))}${BLUE_OUTCOMES[blueOutcomeOf(record)] ? ` · ${escapeHtml(BLUE_OUTCOMES[blueOutcomeOf(record)])}` : ""}`] : null,
+        isEvaluationRecord(record) ? ["Avaliação", escapeHtml([record.evaluationSpecialty || "Especialidade não informada", record.evaluationSpecialist ? `Profissional: ${record.evaluationSpecialist}` : "", record.destination || record.evaluationLocation ? `Local: ${record.destination || record.evaluationLocation}` : "", record.evaluationDate ? `${formatEvaluationDate(record.evaluationDate)}${record.evaluationTime ? ` às ${record.evaluationTime}` : ""}` : ""].filter(Boolean).join(" · "))] : null,
+        isExamRecord(record) ? ["Exame", escapeHtml([record.examName || "Não informado", record.destination || record.examLocation ? `Local: ${record.destination || record.examLocation}` : "", record.examDate ? `${formatEvaluationDate(record.examDate)}${record.examTime ? ` às ${record.examTime}` : ""}` : ""].filter(Boolean).join(" · "))] : null,
+        isExternalTransferRecord(record) ? ["Transferência", escapeHtml([externalTransferStatusLabel(record.externalTransferStatus), (record.externalTransferStatus === "aguardando" || record.externalTransferStatus === "solicitada") ? `Meio: ${externalTransferChannelLabel(record.externalTransferRequestChannel)}` : "", record.externalTransferRequestChannel === "regularo" && record.externalTransferProtocol ? `Protocolo RegulaRO: ${record.externalTransferProtocol}` : "", record.externalTransferStatus === "autorizada" && record.externalTransferWardBed ? `Enfermaria/Leito: ${record.externalTransferWardBed}` : ""].filter(Boolean).join(" · "))] : null,
+        record.decidedAt ? ["Decisão", `${escapeHtml(formatDateTime(record.decidedAt))}${decision !== null ? ` · ${escapeHtml(formatMinutesLabel(decision))} após a solicitação` : ""}`] : null,
+        record.sourceEmail?.subject ? ["E-mail de origem", escapeHtml(record.sourceEmail.subject)] : null,
+        record.createdBy || record.updatedBy ? ["Registro", [record.createdBy ? `por ${escapeHtml(record.createdBy)}${record.createdAt ? ` em ${escapeHtml(formatDateTime(record.createdAt))}` : ""}` : "", record.updatedBy ? `alterado por ${escapeHtml(record.updatedBy)}${record.updatedAt ? ` em ${escapeHtml(formatDateTime(record.updatedAt))}` : ""}` : ""].filter(Boolean).join(" · ")] : null
+      ].filter(Boolean);
+      const statusHtml = recordStatusDocumentHtml(record);
+      return {at:at ?? 0, html:`<div class="rx-it" style="--c:${color[record.module] || "#64748b"}"><time>${escapeHtml(record.requestTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><div class="rx-card"><div class="rx-h"><b>${escapeHtml(record.patient || "Paciente não informado")}</b>${extra ? `<span class="rx-age">${escapeHtml(extra)}</span>` : ""}<span class="rx-k">${label[record.module] || "Registro"}</span>${waiting !== null && waiting >= 0 ? `<span class="rx-w${waiting >= 240 ? " crit" : ""}">há ${escapeHtml(formatMinutesLabel(waiting))}</span>` : ""}${canEdit ? `<button type="button" class="rx-edit" data-tl-record="${escapeHtml(record.id)}">Editar</button>` : ""}</div><div class="rx-f">${patientProfileKeys(record.patientProfile).map(k => { const c = TL_PROFILE_COLORS[k] || "#64748b"; return `<span class="rx-pf" style="color:${c};border-color:${c}66;background:${c}14">${escapeHtml(patientProfileLabel([k]))}</span>`; }).join("")}${tag ? `<span class="rx-tag">${escapeHtml(tag)}</span>` : ""}${decision !== null ? `<span class="rx-dec">decisão em ${escapeHtml(formatMinutesLabel(decision))}</span>` : ""}</div><dl class="rx-dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}${statusHtml ? `<dt>Status</dt><dd class="rx-status status-rich-output">${statusHtml}</dd>` : ""}</dl></div></div>`};
     });
     if(!filtering){
       (Array.isArray(censusUpdates) ? censusUpdates : []).forEach(census => {
         const at = new Date(census.recordedAt || census.updatedAt || 0).getTime() || 0;
         const imported = censusIsImported(census);
         const del = canEdit && !imported && census.id ? `<button type="button" class="rx-del" data-census-delete="${escapeHtml(census.id)}" title="Excluir esta atualização do censo (por exemplo, salva em duplicidade)">Excluir</button>` : "";
-        events.push({at, html:`<div class="rx-it" style="--c:#0f766e"><time>${escapeHtml(census.censusTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Censo atualizado</b> · ${escapeHtml(census.performedBy || "Não informado")}${imported ? ' <span class="rx-imp">importado do HOSPUB</span>' : ""}<br><small>${escapeHtml(censusAvailabilitySummary(census))}</small></span>${del}</div></div>`});
+        events.push({at, html:`<div class="rx-it" style="--c:#0f766e"><time>${escapeHtml(census.censusTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Censo atualizado</b> · ${escapeHtml(censusUpdateDateTime(census))} · ${escapeHtml(census.performedBy || "Não informado")}${imported ? ' <span class="rx-imp">importado do HOSPUB</span>' : ""}<br><small><b>Vagas:</b> ${escapeHtml(censusAvailabilitySummary(census))}</small>${census.observations ? `<br><small><b>Observações:</b> ${escapeHtml(census.observations)}</small>` : ""}</span>${del}</div></div>`});
       });
+      if(!archived && typeof combinedShiftEmails === "function"){
+        try{
+          combinedShiftEmails().forEach(mail => {
+            const at = new Date(mail.receivedAt || 0).getTime(); if(!at) return;
+            const done = mail.respondedAt || mail.acknowledgedAt;
+            const mins = done ? Math.round((new Date(done).getTime() - at) / 60000) : null;
+            const stateText = mail.respondedAt ? `respondido às ${hhmm(new Date(mail.respondedAt).getTime())}${mins !== null && mins >= 0 ? ` (em ${formatMinutesLabel(mins)})` : ""}` : mail.acknowledgedAt ? `ciente às ${hhmm(new Date(mail.acknowledgedAt).getTime())}${mins !== null && mins >= 0 ? ` (em ${formatMinutesLabel(mins)})` : ""}` : mail.readAt ? "lido, sem resposta" : "não lido";
+            events.push({at, html:`<div class="rx-it" style="--c:#3b6fd8"><time>${hhmm(at)}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>E-mail recebido</b> · ${escapeHtml(mail.subject || "Sem assunto")}${mail.from ? ` · <small>${escapeHtml(String(mail.from).replace(/<[^>]*>/g, "").trim())}</small>` : ""}<br><small>${escapeHtml(stateText)}</small></span></div></div>`});
+          });
+        }catch(error){}
+      }
       if(state.shift.startedAt){
         const from = String(state.sbar?.receivedFrom || "").trim();
         events.push({at:new Date(state.shift.startedAt).getTime() - 1, html:`<div class="rx-it" style="--c:#475569"><time>${hhmm(new Date(state.shift.startedAt).getTime())}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Plantão iniciado</b>${from ? ` · Recebido de ${escapeHtml(from)}` : ""}</span></div></div>`});
@@ -12311,8 +12343,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   button{font:inherit;cursor:default}
   .screen-actions{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}
   .screen-actions button{padding:9px 14px;border:0;border-radius:8px;background:#b91c1c;color:#fff;font-weight:700;cursor:pointer}
+  ${recordStatusDocumentCss()}
   ${shiftTimelineReportCss()}
   .rx-side{position:static}
+  .rx-edit,.rx-del{display:none}
   .rx-it,.rx-kpis{break-inside:avoid;page-break-inside:avoid}
   .rx-grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
   @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.screen-actions{display:none}}

@@ -505,7 +505,7 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .rx-it{--c:#64748b;position:relative;margin:0 0 10px}
 .rx-it>time{position:absolute;left:-78px;top:11px;width:56px;text-align:right;font-weight:800;font-size:12.5px;color:#0f2747}
 .rx-dot{position:absolute;left:-14px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff}
-.rx-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e8edf3;border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;font:inherit;color:#0f2747;cursor:pointer}
+.rx-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e8edf3;border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;font:inherit;color:#0f2747}
 .rx-card:hover{box-shadow:0 3px 10px rgba(15,39,71,.07)}
 .rx-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rx-h b{font-size:13.5px}
@@ -531,3 +531,10 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 @media(max-width:1100px){.rx-kpis{grid-template-columns:repeat(3,1fr)}.rx-grid{grid-template-columns:1fr}.rx-side{position:static}}
 @media(max-width:600px){.rx-tl{padding-left:58px}.rx-tl:before{left:50px}.rx-it>time{left:-58px;width:44px;font-size:11.5px}.rx-filter{margin-left:0}}
 .rx-pf{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid;filter:saturate(1.1) brightness(.85)}
+.rx-edit{margin-left:auto;padding:3px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f2747;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.rx-w+.rx-edit{margin-left:0}
+.rx-dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:3px 12px;margin:9px 0 0;padding-top:8px;border-top:1px dashed #eef2f7;font-size:12px}
+.rx-dl dt{color:#64748b;font-weight:700}
+.rx-dl dd{margin:0;color:#1e293b;overflow-wrap:anywhere}
+.rx-status p{margin:0 0 4px}.rx-status p:last-child{margin:0}
+@media(max-width:600px){.rx-dl{grid-template-columns:1fr}.rx-dl dt{margin-top:4px}}
