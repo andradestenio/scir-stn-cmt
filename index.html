@@ -4039,6 +4039,50 @@
       <div class="panel tutorial-panel">
         <h3>Tutorial do Meu NIR</h3>
         <p class="note">Um passo a passo de cada parte do sistema, na ordem do plantão, com imagens de exemplo (dados fictícios). Clique na imagem para ampliar e use “Ir para esta tela” para abrir o lugar certo.</p>
+        <article class="tutorial-card tutorial-connector" id="tutorialConnector">
+          <div class="tutorial-num">⬇</div>
+          <div>
+            <h4>Conector do Chrome (HOSPUB, e-mail e WhatsApp)</h4>
+            <p class="tutorial-lead">O conector é a extensão do Google Chrome que traz o censo do Visual Hospub, lê e responde os e-mails do NIR pelo webmail e lê os grupos do WhatsApp Web. Instale no Chrome do computador do plantão.</p>
+            <div class="connector-download">
+              <a class="btn btn-primary" id="connectorDownload" href="/assets/downloads/meu-nir-conector-chrome.zip" download>Baixar o conector</a>
+              <span id="connectorVersion">Versão mais recente</span>
+            </div>
+            <div class="connector-steps">
+              <section>
+                <h5>Instalar pela primeira vez</h5>
+                <ol>
+                  <li><b>Baixe</b> o conector no botão acima (arquivo <i>meu-nir-conector-chrome.zip</i>).</li>
+                  <li><b>Extraia</b> o arquivo: no Windows, botão direito → <b>Extrair tudo…</b> (no Mac, clique duas vezes). Vai aparecer a pasta <b>conector-hospub</b>. Guarde essa pasta num lugar fixo, por exemplo <i>Documentos\Meu NIR</i>, porque o Chrome usa a pasta daí em diante e ela não pode ser apagada.</li>
+                </ol>
+                <a class="tutorial-shot" href="/assets/tutorial/conector-0-extrair.webp" target="_blank" rel="noopener"><img src="/assets/tutorial/conector-0-extrair.webp" loading="lazy" alt="Extrair o arquivo do conector"></a>
+                <ol start="3">
+                  <li>No Chrome, digite na barra de endereço <b>chrome://extensions</b> e ative <b>Modo do desenvolvedor</b> (canto superior direito).</li>
+                </ol>
+                <a class="tutorial-shot" href="/assets/tutorial/conector-1-modo-dev.webp" target="_blank" rel="noopener"><img src="/assets/tutorial/conector-1-modo-dev.webp" loading="lazy" alt="Ativar o modo do desenvolvedor"></a>
+                <ol start="4">
+                  <li>Clique em <b>Carregar sem compactação</b> e escolha a pasta <b>conector-hospub</b> (a pasta que tem o arquivo <i>manifest.json</i> dentro).</li>
+                </ol>
+                <a class="tutorial-shot" href="/assets/tutorial/conector-2-carregar.webp" target="_blank" rel="noopener"><img src="/assets/tutorial/conector-2-carregar.webp" loading="lazy" alt="Carregar sem compactação"></a>
+                <ol start="5">
+                  <li>Confira o cartão <b>Meu NIR — Conector Hospub, E-mail e WhatsApp</b> e a <b>versão</b>, que deve ser a mesma do botão de download.</li>
+                  <li>Abra (ou recarregue) o <b>Meu NIR</b>, o <b>Visual Hospub</b>, o <b>webmail</b> e o <b>WhatsApp Web</b> neste Chrome. Se o Chrome pedir permissão, aceite.</li>
+                </ol>
+                <a class="tutorial-shot" href="/assets/tutorial/conector-3-versao.webp" target="_blank" rel="noopener"><img src="/assets/tutorial/conector-3-versao.webp" loading="lazy" alt="Conferir a versão do conector"></a>
+              </section>
+              <section class="connector-update">
+                <h5>Atualizar sem perder nada</h5>
+                <ol>
+                  <li>Baixe o conector de novo no botão acima.</li>
+                  <li>Extraia o arquivo e <b>copie o conteúdo da nova pasta conector-hospub por cima da pasta que você já usa</b> (a mesma do passo 2). Quando o Windows perguntar, escolha <b>Substituir os arquivos no destino</b>.</li>
+                  <li>Em <b>chrome://extensions</b>, no cartão do conector, clique no botão de <b>recarregar ↻</b> (marcado na última imagem acima) e confira se a versão mudou.</li>
+                  <li>Recarregue o Meu NIR, o Visual Hospub, o webmail e o WhatsApp Web.</li>
+                </ol>
+                <p class="connector-warn"><b>Não clique em “Remover”</b> e não carregue a pasta nova de outro lugar. Assim o Chrome mantém a mesma extensão, com as permissões e a conexão com o webmail e o WhatsApp. Os dados do Meu NIR (registros, censo, plantões) ficam na nuvem e não são afetados pela atualização.</p>
+              </section>
+            </div>
+          </div>
+        </article>
         <div class="tutorial-grid">
           <article class="tutorial-card"><div class="tutorial-num">1</div><div><h4>Iniciar o plantão e registrar o ponto</h4><ul><li>No topo, clique na tag do plantão e depois em <b>Iniciar plantão</b>. Confira data, turno e plantonista (vêm da sua escala) e salve.</li><li>Ao iniciar, o Meu NIR abre o <b>Portal do Servidor</b> em outra janela e pergunta se você registrou o <b>ponto de entrada</b>. Confirmando, aparece o selo <b>✓ Entrada</b> no seu plantão em <i>Meus plantões</i>.</li><li>Ao encerrar o plantão acontece o mesmo com o <b>ponto de saída</b> (✓ Saída). Se o navegador bloquear a janela, use <b>Abrir o Portal do Servidor de novo</b>.</li></ul><a class="tutorial-shot" href="/assets/tutorial/ponto.webp" target="_blank" rel="noopener" title="Abrir a imagem maior"><img src="/assets/tutorial/ponto.webp" loading="lazy" alt="Exemplo: Iniciar o plantão e registrar o ponto"></a><button type="button" class="tutorial-go" data-goto-view="dashboard">Ir para esta tela →</button></div></article>
           <article class="tutorial-card"><div class="tutorial-num">2</div><div><h4>Aviso do plantão para o grupo</h4><ul><li>Na tag do plantão, use o botão de copiar ao lado de <b>Editar plantão</b>.</li><li>O Meu NIR pergunta se o censo de leitos entra no aviso. Com o censo, a imagem mostra os leitos livres por setor, com os números dos leitos; setor sem vaga aparece como <b>Ocupação máxima</b>. Se o Pronto Atendimento não foi preenchido, ele sai do aviso.</li><li>Escolha <b>Copiar imagem</b> (cole direto no WhatsApp), <b>Copiar texto</b> ou <b>Baixar imagem</b>.</li></ul><a class="tutorial-shot" href="/assets/tutorial/aviso.webp" target="_blank" rel="noopener" title="Abrir a imagem maior"><img src="/assets/tutorial/aviso.webp" loading="lazy" alt="Exemplo: Aviso do plantão para o grupo"></a><button type="button" class="tutorial-go" data-goto-view="dashboard">Ir para esta tela →</button></div></article>
@@ -9475,6 +9519,17 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     if(event.key === "Enter" && event.target?.id === "incidentText"){ event.preventDefault(); $("incidentAdd")?.click(); }
     if(event.key === "Enter" && event.target?.id === "incidentEditText"){ event.preventDefault(); document.querySelector("[data-incident-save]")?.click(); }
     if(event.key === "Escape" && event.target?.id === "incidentEditText"){ document.querySelector("[data-incident-cancel]")?.click(); }
+  });
+
+  // Tutorial: mostra a versão do conector disponível para download (sempre a mais recente do Meu NIR).
+  document.addEventListener("click", event => {
+    if(!event.target.closest?.('nav button[data-view="tutorial"]') || window.__connectorVersionLoaded) return;
+    window.__connectorVersionLoaded = true;
+    fetch("/assets/downloads/conector-chrome.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(info => {
+      if(!info?.version) return;
+      if($("connectorVersion")) $("connectorVersion").textContent = `Versão ${info.version} (a mais recente)${info.size ? ` · ${Math.round(info.size / 1024)} KB` : ""}`;
+      if($("connectorDownload")) $("connectorDownload").href = `${info.file || "/assets/downloads/meu-nir-conector-chrome.zip"}?v=${encodeURIComponent(info.version)}`;
+    }).catch(() => {});
   });
 
   function buildAuthorizationText(record){
