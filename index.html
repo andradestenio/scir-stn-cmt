@@ -10392,23 +10392,29 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
     const box = $("statisticsOriginOutcome"); if(!box) return;
     const KINDS = [["green","Autorizações","#22c55e"],["red","Negativas","#ef4444"],["yellow","Pendências","#f59e0b"],["blue","Avaliações/Exames","#3b82f6"],["transfer","Transferências","#8b5cf6"]];
     const units = new Map();
+    const INTERNAL = "CEMETRON · Solicitações internas";
     rows.forEach(({record}) => {
-      const name = canonicalOriginName(String(record?.origin || "").trim()) || "Não informada";
+      const rawOrigin = String(record?.origin || "").trim();
+      const internal = /cemetron/i.test(rawOrigin) || normalizeRequestSource(record?.requestSource) === "interna";
+      const name = internal ? INTERNAL : canonicalOriginName(rawOrigin) || "Não informada";
       const kind = KINDS.some(([k]) => k === record?.module) ? record.module : null; if(!kind) return;
       const u = units.get(name) || {green:0, red:0, yellow:0, blue:0, transfer:0};
       u[kind]++; units.set(name, u);
     });
     const total = u => KINDS.reduce((t, [k]) => t + u[k], 0);
+    const internalUnit = units.get(INTERNAL); units.delete(INTERNAL);
     const list = [...units.entries()].sort((a, b) => total(b[1]) - total(a[1]) || a[0].localeCompare(b[0])).slice(0, 12);
-    if(!list.length){ box.innerHTML = '<div class="statistics-empty">Sem registros com unidade de origem no período.</div>'; return; }
+    if(!list.length && !internalUnit){ box.innerHTML = '<div class="statistics-empty">Sem registros com unidade de origem no período.</div>'; return; }
     const rateStyle = r => r === null ? "background:#f1f5f9;color:#64748b" : r >= 70 ? "background:#dcfce7;color:#166534" : r >= 50 ? "background:#fef3c7;color:#92400e" : "background:#fee2e2;color:#b91c1c";
-    box.innerHTML = `<div class="ou-leg">${KINDS.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>
-      <div class="ou-row h"><span>Unidade</span><span>Desfecho das solicitações</span><span class="ou-right">Total</span><span class="ou-right">Autorização</span></div>
-      ${list.map(([name, u]) => {
+    const rowHtml = ([name, u]) => {
         const t = total(u); const decided = u.green + u.red; const rate = decided ? Math.round(u.green / decided * 100) : null;
         const parts = KINDS.filter(([k]) => u[k]);
         return `<div class="ou-row"><span class="ou-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span><div><div class="ou-stack">${parts.map(([k, n, c]) => `<i style="flex:${u[k]};background:${c}" title="${n}: ${u[k]}"></i>`).join("")}</div><div class="ou-pct">${parts.map(([k, n, c]) => `<span><b style="color:${c}">${Math.round(u[k] / t * 100)}%</b> ${n.toLowerCase()}</span>`).join("")}</div></div><span class="ou-tot">${t}</span><span class="ou-rate" style="${rateStyle(rate)}" title="${decided ? `${u.green} de ${decided} decisões` : "Sem autorizações ou negativas"}">${rate === null ? "—" : `${rate}%`}</span></div>`;
-      }).join("")}${units.size > 12 ? `<p class="statistics-legend-note">Mostrando as 12 unidades com mais registros de ${units.size}.</p>` : ""}`;
+    };
+    box.innerHTML = `<div class="ou-leg">${KINDS.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>
+      <div class="ou-row h"><span>Unidade</span><span>Desfecho das solicitações</span><span class="ou-right">Total</span><span class="ou-right">Autorização</span></div>
+      ${list.length ? list.map(rowHtml).join("") : '<div class="statistics-empty">Sem solicitações de unidades externas no período.</div>'}${units.size > 12 ? `<p class="statistics-legend-note">Mostrando as 12 unidades com mais registros de ${units.size}.</p>` : ""}
+      ${internalUnit ? `<div class="ou-internal"><p class="ou-internal-title">Solicitações internas <span>separadas do ranking de unidades externas · CEMETRON ou origem "Interna"</span></p>${rowHtml(["CEMETRON", internalUnit])}</div>` : ""}`;
   }
 
   // Sexo e faixa etária (dados captados a partir de 01/01/2027).
