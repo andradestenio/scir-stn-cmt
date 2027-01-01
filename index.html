@@ -11145,11 +11145,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       ? `<div class="tl-stack">${profEntries.map(([key, n]) => `<button type="button" class="${isOn("profile", key) ? "on" : ""}" ${attrs("profile", key)} style="flex:${n};background:${profColor(key)}" title="${escapeHtml(patientProfileLabel([key]))}: ${n}"></button>`).join("")}</div>
         <div class="tl-legend">${profEntries.map(([key, n]) => `<button type="button" class="${isOn("profile", key) ? "on" : ""}" ${attrs("profile", key)}><i style="background:${profColor(key)}"></i>${escapeHtml(patientProfileLabel([key]))} <b>${n}</b></button>`).join("")}</div>`
       : '<p class="tl-count-empty">Nenhum perfil marcado.</p>';
-    const SOURCE_COLORS = {crue:"#0ea5e9", cerel:"#8b5cf6", interna:"#64748b", direta:"#f97316", na:"#cbd5e1"};
+    const SOURCE_COLORS = {crue:"#0ea5e9", cerel:"#8b5cf6", interna:"#64748b", direta:"#f97316", na:"#94a3b8"};
     const srcEntries = sorted(source);
     const srcTotal = srcEntries.reduce((t, e) => t + e[1], 0);
-    const sourceHtml = `<div class="tl-stack">${srcEntries.map(([key, n]) => `<button type="button" class="${isOn("source", key) ? "on" : ""}" ${attrs("source", key)} style="flex:${n};background:${SOURCE_COLORS[key] || "#94a3b8"}" title="${escapeHtml(requestSourceLabel(key))}: ${n}"></button>`).join("")}</div>
-        <div class="tl-legend">${srcEntries.map(([key, n]) => `<button type="button" class="${isOn("source", key) ? "on" : ""}" ${attrs("source", key)}><i style="background:${SOURCE_COLORS[key] || "#94a3b8"}"></i>${escapeHtml(requestSourceLabel(key))} <b>${n}</b></button>`).join("")}</div>`;
+    const sourceHtml = `<div class="tl-via">${srcEntries.map(([key, n]) => { const c = SOURCE_COLORS[key] || "#94a3b8"; return `<button type="button" class="${isOn("source", key) ? "on" : ""}" ${attrs("source", key)} style="border-color:${c}66;background:${c}14">${escapeHtml(requestSourceLabel(key))}<em style="background:${c}">${n}</em></button>`; }).join("")}</div>`;
     const originEntries = sorted(origin);
     const originTotal = originEntries.reduce((t, e) => t + e[1], 0);
     const originHtml = `<div class="tl-rank">${originEntries.map(([key, n], i) => { const c = timelineOriginColor(key); return `<button type="button" class="${isOn("origin", key) ? "on" : ""}" ${attrs("origin", key)}><small>${i + 1}º</small><span>${escapeHtml(key)}</span><em style="background:${c}22;color:${c}">${n}</em></button>`; }).join("")}</div>`;
