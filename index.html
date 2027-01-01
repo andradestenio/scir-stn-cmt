@@ -6132,11 +6132,17 @@
     });
     return out;
   }
-  function mergeById(a, b){
+  function mergeById(a, b, deleted = new Set()){
     const out = new Map();
     (Array.isArray(b) ? b : []).forEach(x => x?.id ? out.set(x.id, x) : null);
     (Array.isArray(a) ? a : []).forEach(x => x?.id ? out.set(x.id, {...(out.get(x.id) || {}), ...x}) : null);
-    return [...out.values()];
+    return [...out.values()].filter(x => !deleted.has(String(x.id)));
+  }
+  // Itens excluídos (anotações, plantões do calendário) não voltam quando outro aparelho ainda tem a cópia antiga.
+  function rememberDeletedItem(list, id){
+    if(!id) return;
+    const key = list === "notes" ? "deletedNoteIds" : "deletedCalendarIds";
+    state[key] = [...new Set([...(Array.isArray(state[key]) ? state[key] : []), String(id)])].slice(-500);
   }
   function mergeCloudStates(local, remote){
     if(!remote || typeof remote !== "object") return local;
@@ -6160,8 +6166,12 @@
       if(i >= 0) base.history[i] = {...base.history[i], records:mergeRecordLists(base.history[i].records, other.records, deleted)};
       else base.history.push({shift:{...other.shift}, records:[...other.records], recoveredFromOtherDevice:true});
     }
-    base.stickyNotes = mergeById(local.stickyNotes, remote.stickyNotes);
-    base.calendarShifts = mergeById(local.calendarShifts, remote.calendarShifts);
+    const deletedNotes = new Set([...(local.deletedNoteIds || []), ...(remote.deletedNoteIds || [])].map(String));
+    const deletedCalendar = new Set([...(local.deletedCalendarIds || []), ...(remote.deletedCalendarIds || [])].map(String));
+    base.stickyNotes = mergeById(local.stickyNotes, remote.stickyNotes, deletedNotes);
+    base.calendarShifts = mergeById(local.calendarShifts, remote.calendarShifts, deletedCalendar);
+    base.deletedNoteIds = [...deletedNotes].slice(-500);
+    base.deletedCalendarIds = [...deletedCalendar].slice(-500);
     base.deletedRecordIds = [...deleted].slice(-1000);
     return base;
   }
@@ -6195,7 +6205,8 @@
     const theirs = [...(snap?.records || []), ...(snap?.history || []).flatMap(h => h.records || [])].filter(r => r?.id && !deleted.has(r.id));
     const missing = theirs.filter(r => !allCurrent.has(r.id));
     const newer = theirs.filter(r => allCurrent.has(r.id) && recordTime(r) > recordTime(allCurrent.get(r.id)));
-    const notes = (snap?.stickyNotes || []).filter(n => n?.id && !(state.stickyNotes || []).some(x => x.id === n.id));
+    const deletedNotes = new Set((state.deletedNoteIds || []).map(String));
+    const notes = (snap?.stickyNotes || []).filter(n => n?.id && !deletedNotes.has(String(n.id)) && !(state.stickyNotes || []).some(x => x.id === n.id));
     return {missing, newer, notes};
   }
   async function loadRecoveryCopies(){
@@ -10751,7 +10762,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       : '<tr><td colspan="8" class="empty-table">Nenhum plantão cadastrado neste mês.</td></tr>';
   }
   window.editCalendarShift=function(id){const x=state.calendarShifts.find(v=>v.id===id);if(!x)return;calendarEditingId=id;$("calendarShiftDate").value=x.date;$("calendarShiftTurn").value=x.turn;$("calendarShiftSector").value=x.sector||"NIR";$("calendarShiftStart").value=x.start||"";$("calendarShiftHours").value=x.hours;$("calendarShiftEnd").value=x.end||calculateShiftEnd(x.start,x.hours);$("saveCalendarShift").textContent="Atualizar plantão";if(window.matchMedia("(max-width:700px)").matches)window.scrollTo({top:0,behavior:"smooth"});};
-  window.deleteCalendarShift=function(id){if(!confirm("Deseja excluir este plantão do calendário?"))return;state.calendarShifts=state.calendarShifts.filter(x=>x.id!==id);saveState();toast("Plantão removido do calendário.");};
+  window.deleteCalendarShift=function(id){if(!confirm("Deseja excluir este plantão do calendário?"))return;rememberDeletedItem("calendar", id);state.calendarShifts=state.calendarShifts.filter(x=>x.id!==id);saveState();toast("Plantão removido do calendário.");};
   function clearCalendarShiftForm(){$("calendarShiftDate").value="";$("calendarShiftTurn").value="";$("calendarShiftSector").value="";$("calendarShiftStart").value="";$("calendarShiftHours").value="";$("calendarShiftEnd").value="";calendarEditingId=null;$("saveCalendarShift").textContent="Cadastrar plantão";}
 
 
@@ -11063,6 +11074,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   // Linha do plantão: tudo o que aconteceu, do mais recente ao início do plantão.
   let timelineFilter = "all";
   let timelineCountFilter = null; // {type:"profile"|"origin", key}
+  const TL_PROFILE_COLORS = {enfermaria:"#4ade80", isolamento:"#c084fc", uti:"#f87171", pronto_atendimento:"#fb923c", infectologia:"#2dd4bf", clinica_medica:"#60a5fa"};
+  const TL_ORIGIN_COLORS = {"UPA · Zona Sul":"#6366f1", "UPA · Zona Leste":"#f59e0b", "Policlínica Ana Adelaide":"#10b981", "Policlínica José Adelino":"#0ea5e9", "Não informada":"#cbd5e1"};
+  const TL_ORIGIN_PALETTE = ["#ec4899","#a855f7","#84cc16","#ef4444","#14b8a6","#eab308","#8b5cf6","#f97316"];
+  function timelineOriginColor(name){
+    if(TL_ORIGIN_COLORS[name]) return TL_ORIGIN_COLORS[name];
+    let h = 0; for(const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return TL_ORIGIN_PALETTE[h % TL_ORIGIN_PALETTE.length];
+  }
   function timelineCountsMarkup(records){
     if(!records.length) return "";
     const profile = new Map(), origin = new Map();
@@ -11071,18 +11090,18 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       const o = canonicalOriginName(String(record.origin || "").trim()) || "Não informada";
       origin.set(o, (origin.get(o) || 0) + 1);
     });
-    const list = (map, type, label) => {
+    const list = (map, type, label, color) => {
       const entries = [...map.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
       const max = Math.max(1, ...entries.map(e => e[1]));
       const rows = entries.length ? entries.map(([key, n]) => {
         const on = timelineCountFilter?.type === type && timelineCountFilter.key === key;
-        return `<button type="button" class="tl-count-row${on ? " on" : ""}" data-tl-count="${type}" data-tl-count-key="${escapeHtml(key)}"><span>${escapeHtml(label(key))}</span><b>${n}</b><span class="tl-count-bar"><i style="width:${Math.round(n / max * 100)}%"></i></span></button>`;
+        return `<button type="button" class="tl-count-row${on ? " on" : ""}" data-tl-count="${type}" data-tl-count-key="${escapeHtml(key)}"><span><i class="tl-count-dot" style="background:${color(key)}"></i>${escapeHtml(label(key))}</span><b>${n}</b><span class="tl-count-bar"><i style="width:${Math.round(n / max * 100)}%;background:${color(key)}"></i></span></button>`;
       }).join("") : '<p class="tl-count-empty">Nenhum perfil marcado.</p>';
       return rows;
     };
     let open = true; try{ open = localStorage.getItem("meunir-tl-counts") !== "0"; }catch(error){}
     return `<details class="tl-counts"${open ? " open" : ""}><summary><span>Contagem do plantão</span>${timelineCountFilter ? '<span class="tl-count-clear" data-tl-count-clear>limpar filtro</span>' : ""}</summary>
-      <div class="tl-counts-grid"><div class="tl-counts-col"><h5>Perfil do paciente</h5>${list(profile, "profile", key => patientProfileLabel([key]))}</div><div class="tl-counts-col origin"><h5>Unidade de origem</h5>${list(origin, "origin", key => key)}</div></div></details>`;
+      <div class="tl-counts-grid"><div class="tl-counts-col"><h5>Perfil do paciente</h5>${list(profile, "profile", key => patientProfileLabel([key]), key => TL_PROFILE_COLORS[key] || "#94a3b8")}</div><div class="tl-counts-col origin"><h5>Unidade de origem</h5>${list(origin, "origin", key => key, timelineOriginColor)}</div></div></details>`;
   }
   const TIMELINE_FILTERS = [["all","Tudo"],["yellow","Pendências"],["green","Autorizações"],["red","Negativas"],["blue","Avaliações"],["transfer","Transferências"]];
   function timelineTag(record){
@@ -11188,14 +11207,14 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const note = (state.stickyNotes || []).find(n => n.id === item.dataset.note);
     if(!note) return;
     if(event.target.closest("[data-note-toggle]")){ note.done = !note.done; saveNotes(); renderDashboardNotes(); }
-    if(event.target.closest("[data-note-del]")){ state.stickyNotes = state.stickyNotes.filter(n => n.id !== note.id); saveNotes(); renderDashboardNotes(); }
+    if(event.target.closest("[data-note-del]")){ rememberDeletedItem("notes", note.id); state.stickyNotes = state.stickyNotes.filter(n => n.id !== note.id); saveNotes(); renderDashboardNotes(); }
   });
   document.addEventListener("focusout", event => {
     const text = event.target.closest?.("[data-note-text]"); if(!text) return;
     const item = text.closest("[data-note]");
     const note = (state.stickyNotes || []).find(n => n.id === item?.dataset.note); if(!note) return;
     const value = text.innerText.trim();
-    if(!value){ state.stickyNotes = state.stickyNotes.filter(n => n.id !== note.id); saveNotes(); renderDashboardNotes(); return; }
+    if(!value){ rememberDeletedItem("notes", note.id); state.stickyNotes = state.stickyNotes.filter(n => n.id !== note.id); saveNotes(); renderDashboardNotes(); return; }
     if(value !== note.text){ note.text = value; saveNotes(); }
   });
   document.addEventListener("keydown", event => {
