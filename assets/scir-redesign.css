@@ -489,3 +489,45 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .tl-via button:hover{filter:brightness(.97)}
 .tl-via button.on{box-shadow:0 0 0 2px #0f2747}
 .tl-via em{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:#fff}
+
+/* Relatório do plantão em linha do tempo */
+.rx-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 16px}
+.rx-kpi{--c:#0f2747;display:block;text-align:left;background:#fff;border:1px solid #e8edf3;border-top:3px solid var(--c);border-radius:12px;padding:9px 12px;font:inherit;cursor:pointer;color:#0f2747}
+.rx-kpi span{display:block;font-size:11px;color:#64748b;font-weight:600}
+.rx-kpi b{font-size:22px;color:var(--c)}
+.rx-kpi:hover{box-shadow:0 2px 8px rgba(15,39,71,.08)}
+.rx-kpi.on{background:color-mix(in srgb,var(--c) 8%,#fff);box-shadow:inset 0 0 0 1px var(--c)}
+.rx-grid{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:16px}
+.rx-side{position:sticky;top:10px;border:1px solid #eef2f7;border-radius:14px;background:#f8fafc;padding-top:10px}
+.rx-side-extra p{margin:0;font-size:12px;color:#475569;line-height:1.7}
+.rx-tl{position:relative;padding-left:78px}
+.rx-tl:before{content:"";position:absolute;left:70px;top:8px;bottom:8px;width:2px;background:#e5eaf1}
+.rx-it{--c:#64748b;position:relative;margin:0 0 10px}
+.rx-it>time{position:absolute;left:-78px;top:11px;width:56px;text-align:right;font-weight:800;font-size:12.5px;color:#0f2747}
+.rx-dot{position:absolute;left:-14px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff}
+.rx-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e8edf3;border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;font:inherit;color:#0f2747;cursor:pointer}
+.rx-card:hover{box-shadow:0 3px 10px rgba(15,39,71,.07)}
+.rx-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rx-h b{font-size:13.5px}
+.rx-age{font-size:11.5px;color:#64748b}
+.rx-k{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--c)}
+.rx-w{margin-left:auto;font-size:11px;font-weight:800;color:#c2410c;background:#fff7ed;border-radius:999px;padding:2px 8px}
+.rx-w.crit{color:#b91c1c;background:#fef2f2}
+.rx-d{display:block;margin-top:4px;color:#475569;font-size:12px}
+.rx-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}
+.rx-f:empty{display:none}
+.rx-tag{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 35%,#fff)}
+.rx-dec{font-size:11px;color:#64748b;font-weight:700}
+.rx-ev{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #dbe3ee;font-size:12px;color:#475569}
+.rx-ev b{color:#0f2747}
+.rx-ev small{font-size:11.5px;color:#64748b}
+.rx-imp{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:#ecfeff;color:#0e7490;font-size:10.5px;font-weight:700}
+.rx-del{flex:none;padding:4px 10px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#b91c1c;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.rx-del:hover{background:#fef2f2}
+.rx-filter{margin:0 0 10px 78px;font-size:12px;color:#475569}
+.rx-filter button{border:0;background:none;color:#2563eb;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.shift-report-table{margin-top:6px;border-top:1px solid #e8edf3;padding-top:10px}
+.shift-report-table>summary{cursor:pointer;font-size:13px;font-weight:700;color:#0f2747;padding:6px 0}
+@media(max-width:1100px){.rx-kpis{grid-template-columns:repeat(3,1fr)}.rx-grid{grid-template-columns:1fr}.rx-side{position:static}}
+@media(max-width:600px){.rx-tl{padding-left:58px}.rx-tl:before{left:50px}.rx-it>time{left:-58px;width:44px;font-size:11.5px}.rx-filter{margin-left:0}}
+.rx-pf{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid;filter:saturate(1.1) brightness(.85)}

@@ -3482,7 +3482,7 @@
       <div class="panel">
         <div class="report-header">
           <div>
-            <h3>Registros do plantão selecionado</h3>
+            <h3>Relatório do plantão</h3>
             <div id="selectedShiftSummary" class="report-subtitle">Nenhum plantão selecionado.</div>
           </div>
           <div class="actions" style="margin-top:0">
@@ -3493,6 +3493,10 @@
           </div>
         </div>
 
+        <div id="shiftTimelineReport"></div>
+
+        <details class="shift-report-table">
+        <summary>Ver em tabela — registros, e-mails e censo</summary>
         <div class="shift-productivity-summary" aria-label="Produtividade do plantão">
           <div class="shift-productivity-card"><span>E-mails recebidos</span><strong id="shiftEmailReceived">0</strong></div>
           <div class="shift-productivity-card"><span>E-mails respondidos</span><strong id="shiftEmailResponded">0</strong></div>
@@ -3532,6 +3536,7 @@
             <tbody id="shiftReportTableBody"></tbody>
           </table>
         </div>
+        </details>
       </div>
     </section>
 
@@ -6148,7 +6153,7 @@
   // Itens excluídos (anotações, plantões do calendário) não voltam quando outro aparelho ainda tem a cópia antiga.
   function rememberDeletedItem(list, id){
     if(!id) return;
-    const key = list === "notes" ? "deletedNoteIds" : "deletedCalendarIds";
+    const key = list === "notes" ? "deletedNoteIds" : list === "census" ? "deletedCensusIds" : "deletedCalendarIds";
     state[key] = [...new Set([...(Array.isArray(state[key]) ? state[key] : []), String(id)])].slice(-500);
   }
   function mergeCloudStates(local, remote){
@@ -6178,6 +6183,12 @@
     base.stickyNotes = mergeById(local.stickyNotes, remote.stickyNotes, deletedNotes);
     base.calendarShifts = mergeById(local.calendarShifts, remote.calendarShifts, deletedCalendar);
     base.deletedNoteIds = [...deletedNotes].slice(-500);
+    const deletedCensus = new Set([...(local.deletedCensusIds || []), ...(remote.deletedCensusIds || [])].map(String));
+    if(lid === rid && (local.shiftCensusUpdates || remote.shiftCensusUpdates)){
+      base.shiftCensusUpdates = mergeById(local.shiftCensusUpdates, remote.shiftCensusUpdates, deletedCensus)
+        .sort((a, b) => new Date(a.recordedAt || a.updatedAt || 0) - new Date(b.recordedAt || b.updatedAt || 0));
+    }
+    base.deletedCensusIds = [...deletedCensus].slice(-500);
     base.deletedCalendarIds = [...deletedCalendar].slice(-500);
     base.deletedRecordIds = [...deleted].slice(-1000);
     return base;
@@ -9243,6 +9254,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     if($("shiftCensusUpdateCount")) $("shiftCensusUpdateCount").textContent = String(censusUpdates.length);
     if($("shiftCensusHistoryBody")) $("shiftCensusHistoryBody").innerHTML = censusHistoryRowsMarkup(censusUpdates);
 
+    renderShiftTimelineReport(censusUpdates, emailSummary, Boolean(archivedItem));
     if(!state.records.length){
       body.innerHTML = `<tr><td colspan="11" class="empty-table">Nenhum registro cadastrado neste plantão.</td></tr>`;
       return;
@@ -9274,6 +9286,78 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
           </tr>`;
       }).join("");
   }
+
+  // Relatório do plantão em linha do tempo: números, contagem e tudo o que aconteceu, hora a hora.
+  let reportModuleFilter = "all";
+  let reportCountFilter = null;
+  function censusIsImported(census){ return Boolean(census?.hospubSectors) || /hospub/i.test(String(census?.performedBy || "")); }
+  function renderShiftTimelineReport(censusUpdates, emailSummary, archived){
+    const box = $("shiftTimelineReport"); if(!box) return;
+    if(!state.shift){ box.innerHTML = ""; return; }
+    const records = Array.isArray(state.records) ? state.records : [];
+    const refMs = Date.now();
+    const open = !archived && !isShiftClosed();
+    const canEdit = open && !viewingUser;
+    const KINDS = [["all","Solicitações","#0f2747"],["yellow","Pendências","#d4a20a"],["green","Autorizações","#16a34a"],["red","Negativas","#dc2626"],["blue","Avaliações/Exames","#0ea5e9"],["transfer","Transferências","#8b5cf6"]];
+    const countOf = key => key === "all" ? records.length : records.filter(r => r.module === key).length;
+    const kpis = `<div class="rx-kpis">${KINDS.map(([key, label, color]) => `<button type="button" class="rx-kpi${reportModuleFilter === key ? " on" : ""}" data-rp-module="${key}" style="--c:${color}"><span>${label}</span><b>${countOf(key)}</b></button>`).join("")}</div>`;
+    const matchCount = record => !reportCountFilter ? true : reportCountFilter.type === "profile"
+      ? patientProfileKeys(record.patientProfile).includes(reportCountFilter.key)
+      : reportCountFilter.type === "source" ? normalizeRequestSource(record.requestSource) === reportCountFilter.key
+      : (canonicalOriginName(String(record.origin || "").trim()) || "Não informada") === reportCountFilter.key;
+    const filtering = reportModuleFilter !== "all" || reportCountFilter;
+    const label = {yellow:"Pendência", transfer:"Transferência externa", blue:"Avaliação / Exame", green:"Autorização", red:"Negativa"};
+    const color = {yellow:"#d4a20a", transfer:"#8b5cf6", blue:"#0ea5e9", green:"#16a34a", red:"#dc2626"};
+    const hhmm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+    const events = records.filter(r => (reportModuleFilter === "all" || r.module === reportModuleFilter) && matchCount(r)).map(record => {
+      const at = typeof sbarRequestTimestamp === "function" ? sbarRequestTimestamp(record, state, refMs) : null;
+      const tag = timelineTag(record).text;
+      const decision = typeof recordDecisionMinutes === "function" ? recordDecisionMinutes(record, state) : null;
+      const waiting = open && at && (record.module === "yellow" || (record.module === "transfer" && record.externalTransferStatus !== "autorizada")) ? Math.round((refMs - at) / 60000) : null;
+      const extra = [record.age ? `${record.age} a` : "", record.sex === "F" ? "F" : record.sex === "M" ? "M" : ""].filter(Boolean).join(" · ");
+      const detail = [requestSourceLabel(record.requestSource) !== "N/A" ? requestSourceLabel(record.requestSource) : "", record.origin, record.hd].map(v => String(v || "").trim()).filter(Boolean).join(" · ");
+      return {at:at ?? 0, html:`<div class="rx-it" style="--c:${color[record.module] || "#64748b"}"><time>${escapeHtml(record.requestTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><button type="button" class="rx-card" data-tl-record="${escapeHtml(record.id)}"><span class="rx-h"><b>${escapeHtml(record.patient || "Paciente não informado")}</b>${extra ? `<span class="rx-age">${escapeHtml(extra)}</span>` : ""}<span class="rx-k">${label[record.module] || "Registro"}</span>${waiting !== null && waiting >= 0 ? `<span class="rx-w${waiting >= 240 ? " crit" : ""}">há ${escapeHtml(formatMinutesLabel(waiting))}</span>` : ""}</span>${detail ? `<span class="rx-d">${escapeHtml(detail)}</span>` : ""}<span class="rx-f">${patientProfileKeys(record.patientProfile).map(k => { const c = TL_PROFILE_COLORS[k] || "#64748b"; return `<span class="rx-pf" style="color:${c};border-color:${c}66;background:${c}14">${escapeHtml(patientProfileLabel([k]))}</span>`; }).join("")}${tag ? `<span class="rx-tag">${escapeHtml(tag)}</span>` : ""}${decision !== null ? `<span class="rx-dec">decisão em ${escapeHtml(formatMinutesLabel(decision))}</span>` : ""}</span></button></div>`};
+    });
+    if(!filtering){
+      (Array.isArray(censusUpdates) ? censusUpdates : []).forEach(census => {
+        const at = new Date(census.recordedAt || census.updatedAt || 0).getTime() || 0;
+        const imported = censusIsImported(census);
+        const del = canEdit && !imported && census.id ? `<button type="button" class="rx-del" data-census-delete="${escapeHtml(census.id)}" title="Excluir esta atualização do censo (por exemplo, salva em duplicidade)">Excluir</button>` : "";
+        events.push({at, html:`<div class="rx-it" style="--c:#0f766e"><time>${escapeHtml(census.censusTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Censo atualizado</b> · ${escapeHtml(census.performedBy || "Não informado")}${imported ? ' <span class="rx-imp">importado do HOSPUB</span>' : ""}<br><small>${escapeHtml(censusAvailabilitySummary(census))}</small></span>${del}</div></div>`});
+      });
+      if(state.shift.startedAt){
+        const from = String(state.sbar?.receivedFrom || "").trim();
+        events.push({at:new Date(state.shift.startedAt).getTime() - 1, html:`<div class="rx-it" style="--c:#475569"><time>${hhmm(new Date(state.shift.startedAt).getTime())}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Plantão iniciado</b>${from ? ` · Recebido de ${escapeHtml(from)}` : ""}</span></div></div>`});
+      }
+      if(state.shift.endedAt){
+        events.push({at:new Date(state.shift.endedAt).getTime() + 1, html:`<div class="rx-it" style="--c:#475569"><time>${hhmm(new Date(state.shift.endedAt).getTime())}</time><span class="rx-dot"></span><div class="rx-ev"><span><b>Plantão encerrado</b></span></div></div>`});
+      }
+    }
+    events.sort((a, b) => b.at - a.at);
+    const e = emailSummary || {};
+    const side = `<aside class="rx-side">${records.length ? timelineCountsMarkup(records, {scope:"rp", filter:reportCountFilter, bodyOnly:true}) : '<p class="tl-count-empty" style="padding:10px 12px">Sem registros neste plantão.</p>'}
+      <div class="tl-counts-body rx-side-extra"><div class="tl-counts-sec"><h5>E-mails e censo</h5><p>${Number(e.received || 0)} e-mail${Number(e.received || 0) === 1 ? "" : "s"} recebido${Number(e.received || 0) === 1 ? "" : "s"} · ${Number(e.responded || 0)} respondido${Number(e.responded || 0) === 1 ? "" : "s"} · ${Number(e.acknowledged || 0)} com ciência<br>Tempo médio de resposta <b>${Number.isFinite(e.averageResponseMinutes) ? escapeHtml(formatMinutesLabel(e.averageResponseMinutes)) : "—"}</b><br>${(censusUpdates || []).length} atualizaç${(censusUpdates || []).length === 1 ? "ão" : "ões"} do censo</p></div></div></aside>`;
+    const filterNote = filtering ? `<div class="rx-filter">Mostrando só parte dos registros. <button type="button" data-rp-clear>Limpar filtro</button></div>` : "";
+    box.innerHTML = `${kpis}<div class="rx-grid">${side}<div>${filterNote}<div class="rx-tl">${events.map(x => x.html).join("") || '<p class="tl-empty">Nada registrado ainda.</p>'}</div></div></div>`;
+  }
+  document.addEventListener("click", event => {
+    const m = event.target.closest("[data-rp-module]");
+    if(m){ reportModuleFilter = reportModuleFilter === m.dataset.rpModule ? "all" : m.dataset.rpModule; renderShiftReportTable(); return; }
+    const c = event.target.closest("[data-rp-count]");
+    if(c){ const next = {type:c.dataset.rpCount, key:c.dataset.rpCountKey}; reportCountFilter = reportCountFilter && reportCountFilter.type === next.type && reportCountFilter.key === next.key ? null : next; renderShiftReportTable(); return; }
+    if(event.target.closest("[data-rp-clear]")){ reportModuleFilter = "all"; reportCountFilter = null; renderShiftReportTable(); return; }
+    const del = event.target.closest("[data-census-delete]");
+    if(del){
+      const id = del.dataset.censusDelete;
+      const census = (state.shiftCensusUpdates || []).find(c => c.id === id);
+      if(!census || censusIsImported(census) || isShiftClosed() || viewingUser) return;
+      if(!confirm(`Excluir esta atualização do censo (${censusUpdateDateTime(census)} · ${census.performedBy || "sem responsável"})?`)) return;
+      rememberDeletedItem("census", id);
+      state.shiftCensusUpdates = state.shiftCensusUpdates.filter(c => c.id !== id);
+      saveState(); renderShiftReportTable();
+      toast("Atualização do censo excluída do plantão.");
+    }
+  });
 
   function buildAuthorizationText(record){
     const issued = getIssueDateTime();
@@ -11125,8 +11209,10 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     let h = 0; for(const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return TL_ORIGIN_PALETTE[h % TL_ORIGIN_PALETTE.length];
   }
-  function timelineCountsMarkup(records){
+  function timelineCountsMarkup(records, opts={}){
     if(!records.length) return "";
+    const scope = opts.scope || "tl";
+    const activeFilter = opts.scope ? opts.filter : timelineCountFilter;
     const profile = new Map(), origin = new Map(), source = new Map();
     records.forEach(record => {
       const src = normalizeRequestSource(record.requestSource);
@@ -11136,8 +11222,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       origin.set(o, (origin.get(o) || 0) + 1);
     });
     const sorted = map => [...map.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
-    const isOn = (type, key) => timelineCountFilter?.type === type && timelineCountFilter.key === key;
-    const attrs = (type, key) => `data-tl-count="${type}" data-tl-count-key="${escapeHtml(key)}"`;
+    const isOn = (type, key) => activeFilter?.type === type && activeFilter.key === key;
+    const attrs = (type, key) => `data-${scope}-count="${type}" data-${scope}-count-key="${escapeHtml(key)}"`;
     const profEntries = sorted(profile);
     const profTotal = profEntries.reduce((t, e) => t + e[1], 0);
     const profColor = key => TL_PROFILE_COLORS[key] || "#94a3b8";
@@ -11152,6 +11238,8 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     const originEntries = sorted(origin);
     const originTotal = originEntries.reduce((t, e) => t + e[1], 0);
     const originHtml = `<div class="tl-rank">${originEntries.map(([key, n], i) => { const c = timelineOriginColor(key); return `<button type="button" class="${isOn("origin", key) ? "on" : ""}" ${attrs("origin", key)}><small>${i + 1}º</small><span>${escapeHtml(key)}</span><em style="background:${c}22;color:${c}">${n}</em></button>`; }).join("")}</div>`;
+    const body = `<div class="tl-counts-body"><div class="tl-counts-sec"><h5>Perfil do paciente<span>${profTotal} marcaç${profTotal === 1 ? "ão" : "ões"}</span></h5>${profileHtml}</div><div class="tl-counts-sec"><h5>Via de solicitação<span>${srcTotal} solicitaç${srcTotal === 1 ? "ão" : "ões"}</span></h5>${sourceHtml}</div><div class="tl-counts-sec"><h5>Unidade de origem<span>${originTotal} solicitaç${originTotal === 1 ? "ão" : "ões"}</span></h5>${originHtml}</div></div>`;
+    if(opts.bodyOnly) return body;
     let open = true; try{ open = localStorage.getItem("meunir-tl-counts") !== "0"; }catch(error){}
     return `<details class="tl-counts"${open ? " open" : ""}><summary><span>Contagem do plantão</span>${timelineCountFilter ? '<span class="tl-count-clear" data-tl-count-clear>limpar filtro</span>' : ""}</summary>
       <div class="tl-counts-body"><div class="tl-counts-sec"><h5>Perfil do paciente<span>${profTotal} marcaç${profTotal === 1 ? "ão" : "ões"}</span></h5>${profileHtml}</div><div class="tl-counts-sec"><h5>Via de solicitação<span>${srcTotal} solicitaç${srcTotal === 1 ? "ão" : "ões"}</span></h5>${sourceHtml}</div><div class="tl-counts-sec"><h5>Unidade de origem<span>${originTotal} solicitaç${originTotal === 1 ? "ão" : "ões"}</span></h5>${originHtml}</div></div></details>`;

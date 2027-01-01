@@ -67,6 +67,9 @@ export function hourlyStamp(now=new Date()){
 }
 const timeOf = value => { const t = new Date(value || 0).getTime(); return Number.isFinite(t) ? t : 0; };
 
+const safeSignedHash = value => String(value || "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
+const signedIndexKey = ownKey => `signed-index:${ownKey || "principal"}`;
+const signedDocKey = (ownKey, hash) => `signed:${ownKey || "principal"}:${hash}`;
 export function createStateHandler({authorize=requireAuth, read=getState, write=putState, users=() => allUsernames(), keyFor=userStorageKey, drivePdf=fetchDrivePdf, backups=listStateBackups}={}){
   return async function handler(req, res){
   // Widget do iPhone (1) e Atalho do Apple Watch (texto): resumo público e somente leitura do plantão do login principal.
@@ -141,6 +144,17 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
         }
         return json(res, 200, findPreviousHandoff(states, {startedAt:params.get("startedAt"), excludeShiftId:params.get("shiftId")}));
       }
+      // Documentos assinados (VIDaaS): índice e o último PDF assinado de cada documento.
+      if(params.get("signedIndex") === "1"){
+        const row = await read(signedIndexKey(ownKey));
+        return json(res, 200, {items:Array.isArray(row?.state?.items) ? row.state.items : []});
+      }
+      if(params.get("signed")){
+        const hash = safeSignedHash(params.get("signed"));
+        const row = hash ? await read(signedDocKey(ownKey, hash)) : null;
+        if(!row?.state?.pdf) return json(res, 404, {error:"PDF assinado não encontrado."});
+        return json(res, 200, row.state);
+      }
       // Cópias de segurança do próprio login (para recuperar dados).
       if(params.get("backups") === "1") return json(res, 200, {backups:await backups(ownKey, 40)});
       if(params.get("backup")){
@@ -163,6 +177,19 @@ export function createStateHandler({authorize=requireAuth, read=getState, write=
       // Cada login grava somente a própria linha, sem exceção.
       if(params.get("user")) return json(res, 403, {error:"Os dados de outro login são somente leitura.", code:"READ_ONLY"});
       const body = await readJson(req);
+      if(params.get("signed") === "1"){
+        const hash = safeSignedHash(body.hash);
+        const pdf = String(body.pdf || "");
+        if(!hash || !pdf || pdf.length > 6_000_000) return json(res, 400, {error:"PDF assinado inválido."});
+        const signedAt = new Date().toISOString();
+        const item = {hash, key:String(body.key || "").slice(0, 400), title:String(body.title || "").slice(0, 300), filename:String(body.filename || "documento-assinado.pdf").slice(0, 200), signedAt};
+        await write({...item, pdf}, signedDocKey(ownKey, hash));
+        const indexRow = await read(signedIndexKey(ownKey));
+        const items = (Array.isArray(indexRow?.state?.items) ? indexRow.state.items : []).filter(x => x?.hash !== hash);
+        items.unshift(item);
+        await write({items:items.slice(0, 1000)}, signedIndexKey(ownKey));
+        return json(res, 200, {ok:true, item});
+      }
       if(!body.state || typeof body.state !== "object" || Array.isArray(body.state)) return json(res, 400, {error:"Estado inválido."});
       // Nunca grava num login os dados marcados como de outro login.
       if(body.state.owner && String(body.state.owner).trim().toLowerCase() !== String(session.username).trim().toLowerCase()){
