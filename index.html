@@ -6153,7 +6153,7 @@
   // Itens excluídos (anotações, plantões do calendário) não voltam quando outro aparelho ainda tem a cópia antiga.
   function rememberDeletedItem(list, id){
     if(!id) return;
-    const key = list === "notes" ? "deletedNoteIds" : list === "census" ? "deletedCensusIds" : "deletedCalendarIds";
+    const key = list === "notes" ? "deletedNoteIds" : list === "census" ? "deletedCensusIds" : list === "incidents" ? "deletedIncidentIds" : "deletedCalendarIds";
     state[key] = [...new Set([...(Array.isArray(state[key]) ? state[key] : []), String(id)])].slice(-500);
   }
   function mergeCloudStates(local, remote){
@@ -6189,6 +6189,11 @@
         .sort((a, b) => new Date(a.recordedAt || a.updatedAt || 0) - new Date(b.recordedAt || b.updatedAt || 0));
     }
     base.deletedCensusIds = [...deletedCensus].slice(-500);
+    const deletedIncidents = new Set([...(local.deletedIncidentIds || []), ...(remote.deletedIncidentIds || [])].map(String));
+    if(lid === rid && (local.shiftIncidents || remote.shiftIncidents)){
+      base.shiftIncidents = mergeById(local.shiftIncidents, remote.shiftIncidents, deletedIncidents).sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0));
+    }
+    base.deletedIncidentIds = [...deletedIncidents].slice(-500);
     base.deletedCalendarIds = [...deletedCalendar].slice(-500);
     base.deletedRecordIds = [...deleted].slice(-1000);
     return base;
@@ -9254,7 +9259,7 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     if($("shiftCensusUpdateCount")) $("shiftCensusUpdateCount").textContent = String(censusUpdates.length);
     if($("shiftCensusHistoryBody")) $("shiftCensusHistoryBody").innerHTML = censusHistoryRowsMarkup(censusUpdates);
 
-    renderShiftTimelineReport(censusUpdates, emailSummary, Boolean(archivedItem));
+    renderShiftTimelineReport(censusUpdates, emailSummary, Boolean(archivedItem), archivedItem ? (archivedItem.shiftIncidents || []) : (state.shiftIncidents || []));
     if(!state.records.length){
       body.innerHTML = `<tr><td colspan="11" class="empty-table">Nenhum registro cadastrado neste plantão.</td></tr>`;
       return;
@@ -9291,11 +9296,19 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
   let reportModuleFilterState = "all";
   let reportCountFilterState = null;
   function censusIsImported(census){ return Boolean(census?.hospubSectors) || /hospub/i.test(String(census?.performedBy || "")); }
-  function renderShiftTimelineReport(censusUpdates, emailSummary, archived){
+  function renderShiftTimelineReport(censusUpdates, emailSummary, archived, incidents){
     const box = $("shiftTimelineReport"); if(!box) return;
-    box.innerHTML = state.shift ? shiftTimelineReportHtml(censusUpdates, emailSummary, archived) : "";
+    const draft = box.querySelector("#incidentText")?.value || "";
+    box.innerHTML = state.shift ? shiftTimelineReportHtml(censusUpdates, emailSummary, archived, false, incidents) : "";
+    if(draft && $("incidentText")) $("incidentText").value = draft;
   }
-  function shiftTimelineReportHtml(censusUpdates, emailSummary, archived, forPrint=false){
+  function shiftIncidentsFor(reportState){
+    const list = reportState === state ? state.shiftIncidents : (reportState?.shiftIncidents || state.history.find(item => item.id && item.id === reportState?.shift?.id)?.shiftIncidents);
+    return (Array.isArray(list) ? list : []).slice().sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0));
+  }
+  function incidentTime(incident){ const d = new Date(incident.at || 0); return Number.isFinite(d.getTime()) ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : ""; }
+  function shiftTimelineReportHtml(censusUpdates, emailSummary, archived, forPrint=false, incidents=null){
+    incidents = Array.isArray(incidents) ? incidents : (archived ? (state.history.find(item => item.id === state.shift?.id)?.shiftIncidents || []) : (state.shiftIncidents || []));
     const records = Array.isArray(state.records) ? state.records : [];
     const refMs = Date.now();
     const open = !archived && !isShiftClosed();
@@ -9344,6 +9357,11 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       return {at:at ?? 0, html:`<div class="rx-it" style="--c:${color[record.module] || "#64748b"}"><time>${escapeHtml(record.requestTime || (at ? hhmm(at) : ""))}</time><span class="rx-dot"></span><div class="rx-card"><div class="rx-h"><b>${escapeHtml(record.patient || "Paciente não informado")}</b>${extra ? `<span class="rx-age">${escapeHtml(extra)}</span>` : ""}<span class="rx-k">${label[record.module] || "Registro"}</span>${waiting !== null && waiting >= 0 ? `<span class="rx-w${waiting >= 240 ? " crit" : ""}">há ${escapeHtml(formatMinutesLabel(waiting))}</span>` : ""}${canEdit ? `<button type="button" class="rx-edit" data-tl-record="${escapeHtml(record.id)}">Editar</button>` : ""}</div><div class="rx-f">${patientProfileKeys(record.patientProfile).map(k => { const c = TL_PROFILE_COLORS[k] || "#64748b"; return `<span class="rx-pf" style="color:${c};border-color:${c}66;background:${c}14">${escapeHtml(patientProfileLabel([k]))}</span>`; }).join("")}${tag ? `<span class="rx-tag">${escapeHtml(tag)}</span>` : ""}${decision !== null ? `<span class="rx-dec">decisão em ${escapeHtml(formatMinutesLabel(decision))}</span>` : ""}</div><dl class="rx-dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}${statusHtml ? `<dt>Status</dt><dd class="rx-status status-rich-output">${statusHtml}</dd>` : ""}</dl></div></div>`};
     });
     if(!filtering){
+      incidents.forEach(incident => {
+        const at = new Date(incident.at || 0).getTime() || 0;
+        const del = canEdit && incident.id ? `<button type="button" class="rx-del" data-incident-delete="${escapeHtml(incident.id)}">Excluir</button>` : "";
+        events.push({at, html:`<div class="rx-it" style="--c:#ea580c"><time>${escapeHtml(incidentTime(incident))}</time><span class="rx-dot"></span><div class="rx-ev rx-incident"><span><b>Intercorrência</b>${incident.author ? ` · <small>${escapeHtml(incident.author)}</small>` : ""}<br>${escapeHtml(incident.text || "")}</span>${del}</div></div>`});
+      });
       (Array.isArray(censusUpdates) ? censusUpdates : []).forEach(census => {
         const at = new Date(census.recordedAt || census.updatedAt || 0).getTime() || 0;
         const imported = censusIsImported(census);
@@ -9373,8 +9391,10 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     const e = emailSummary || {};
     const side = `<aside class="rx-side">${records.length ? timelineCountsMarkup(records, {scope:"rp", filter:reportCountFilter, bodyOnly:true}) : '<p class="tl-count-empty" style="padding:10px 12px">Sem registros neste plantão.</p>'}
       <div class="tl-counts-body rx-side-extra"><div class="tl-counts-sec"><h5>E-mails e censo</h5><p>${Number(e.received || 0)} e-mail${Number(e.received || 0) === 1 ? "" : "s"} recebido${Number(e.received || 0) === 1 ? "" : "s"} · ${Number(e.responded || 0)} respondido${Number(e.responded || 0) === 1 ? "" : "s"} · ${Number(e.acknowledged || 0)} com ciência<br>Tempo médio de resposta <b>${Number.isFinite(e.averageResponseMinutes) ? escapeHtml(formatMinutesLabel(e.averageResponseMinutes)) : "—"}</b><br>${(censusUpdates || []).length} atualizaç${(censusUpdates || []).length === 1 ? "ão" : "ões"} do censo</p></div></div></aside>`;
+    const nowHm = (() => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; })();
+    const incidentForm = canEdit ? `<div class="rx-incident-form"><span>Intercorrência</span><input type="time" id="incidentTime" value="${nowHm}" aria-label="Hora da intercorrência"><input type="text" id="incidentText" placeholder="Ex.: o e-mail parou de funcionar; sistema HOSPUB fora do ar…" aria-label="Descrição da intercorrência"><button type="button" class="btn btn-primary" id="incidentAdd">Registrar</button></div>` : "";
     const filterNote = filtering ? `<div class="rx-filter">Mostrando só parte dos registros. <button type="button" data-rp-clear>Limpar filtro</button></div>` : "";
-    return `${kpis}<div class="rx-grid">${side}<div>${filterNote}<div class="rx-tl">${events.map(x => x.html).join("") || '<p class="tl-empty">Nada registrado ainda.</p>'}</div></div></div>`;
+    return `${kpis}<div class="rx-grid">${side}<div>${incidentForm}${filterNote}<div class="rx-tl">${events.map(x => x.html).join("") || '<p class="tl-empty">Nada registrado ainda.</p>'}</div></div></div>`;
   }
   // CSS da tela do relatório, levado junto para o PDF (assim o PDF fica igual ao que se vê).
   function shiftTimelineReportCss(){
@@ -9394,6 +9414,29 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
     const c = event.target.closest("[data-rp-count]");
     if(c){ const next = {type:c.dataset.rpCount, key:c.dataset.rpCountKey}; reportCountFilterState = reportCountFilterState && reportCountFilterState.type === next.type && reportCountFilterState.key === next.key ? null : next; renderShiftReportTable(); return; }
     if(event.target.closest("[data-rp-clear]")){ reportModuleFilterState = "all"; reportCountFilterState = null; renderShiftReportTable(); return; }
+    if(event.target.closest("#incidentAdd")){
+      const text = String($("incidentText")?.value || "").trim();
+      if(!text){ $("incidentText")?.focus(); return; }
+      if(!state.shift || isShiftClosed() || viewingUser) return;
+      const [h, m] = String($("incidentTime")?.value || "").split(":").map(Number);
+      const when = new Date(); if(Number.isFinite(h) && Number.isFinite(m)){ when.setHours(h, m, 0, 0); if(when.getTime() - Date.now() > 3600000) when.setDate(when.getDate() - 1); }
+      state.shiftIncidents = Array.isArray(state.shiftIncidents) ? state.shiftIncidents : [];
+      state.shiftIncidents.push({id:crypto.randomUUID ? crypto.randomUUID() : `inc-${Date.now()}`, at:when.toISOString(), text, author:state.shift.professional || authenticatedUsername || "", createdAt:new Date().toISOString()});
+      $("incidentText").value = "";
+      saveState(); renderShiftReportTable();
+      toast("Intercorrência registrada (vai para o SBAR).");
+      return;
+    }
+    const incDel = event.target.closest("[data-incident-delete]");
+    if(incDel){
+      const inc = (state.shiftIncidents || []).find(i => i.id === incDel.dataset.incidentDelete);
+      if(!inc || isShiftClosed() || viewingUser) return;
+      if(!confirm(`Excluir a intercorrência das ${incidentTime(inc)}?\n\n${inc.text}`)) return;
+      rememberDeletedItem("incidents", inc.id);
+      state.shiftIncidents = state.shiftIncidents.filter(i => i.id !== inc.id);
+      saveState(); renderShiftReportTable();
+      return;
+    }
     const del = event.target.closest("[data-census-delete]");
     if(del){
       const id = del.dataset.censusDelete;
@@ -9406,6 +9449,8 @@ ${regulatorFooterHtml()}</div>${systemFooterHtml(documentNumberForRecord(record)
       toast("Atualização do censo excluída do plantão.");
     }
   });
+
+  document.addEventListener("keydown", event => { if(event.key === "Enter" && event.target?.id === "incidentText"){ event.preventDefault(); $("incidentAdd")?.click(); } });
 
   function buildAuthorizationText(record){
     const issued = getIssueDateTime();
@@ -11702,6 +11747,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       };
       state.records = [];
       state.shiftCensusUpdates = [];
+      state.shiftIncidents = [];
       state.hospubCensus = normalizeHospubCensus({...state.hospubCensus,sectors:[],capturedAt:null});
       state.sbar = {
         operationalStatus:"",
@@ -12279,6 +12325,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       },
       emailSummary:buildEmailProductivitySummary(),
       censusUpdates:JSON.parse(JSON.stringify(state.shiftCensusUpdates || [])),
+      shiftIncidents:JSON.parse(JSON.stringify(state.shiftIncidents || [])),
       owner:authenticatedUsername,
       archivedAt: new Date().toISOString()
     };
@@ -12494,6 +12541,26 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
   // B em branco: frases padrão nos dois campos (também editáveis).
   const SBAR_DEFAULT_BACKGROUND = "Plantão iniciado e encerrado sem intercorrências relevantes.";
   const SBAR_DEFAULT_ABSENCE = "Informação desconhecida.";
+  // Registro de ocorrências do SBAR: as intercorrências lançadas na linha do tempo do plantão entram aqui;
+  // sem intercorrências (e sem texto próprio), fica a frase padrão.
+  function sbarManualBackground(reportState){
+    const text = String(reportState?.sbar?.background || "").trim();
+    return text && text !== SBAR_DEFAULT_BACKGROUND ? text : "";
+  }
+  function sbarBackgroundText(reportState){
+    const incidents = shiftIncidentsFor(reportState);
+    let manual = sbarManualBackground(reportState);
+    if(!incidents.length) return manual || SBAR_DEFAULT_BACKGROUND;
+    if(/sem intercorr/i.test(manual)) manual = "";
+    return [manual, ...incidents.map(i => `${incidentTime(i)} — ${i.text}`)].filter(Boolean).join(" | ");
+  }
+  function sbarBackgroundHtml(reportState){
+    const incidents = shiftIncidentsFor(reportState);
+    let manual = sbarManualBackground(reportState);
+    if(incidents.length && /sem intercorr/i.test(manual)) manual = "";
+    if(!incidents.length) return richHtmlForOutput(reportState.sbar.richHtml?.background, manual || SBAR_DEFAULT_BACKGROUND);
+    return `${manual ? richHtmlForOutput(reportState.sbar.richHtml?.background, manual) : ""}<ul class="sbar-incidents">${incidents.map(i => `<li><strong>${escapeHtml(incidentTime(i))}</strong> — ${escapeHtml(i.text)}</li>`).join("")}</ul>`;
+  }
   function fillDefaultSbarReport(){
     [["recommendation", SBAR_DEFAULT_REPORT], ["background", SBAR_DEFAULT_BACKGROUND], ["professionalAbsence", SBAR_DEFAULT_ABSENCE]].forEach(([id, text]) => {
       syncRichSource(id);
@@ -14532,7 +14599,7 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
       `VAGAS DISPONÍVEIS: ${reportState.sbar.vacancies || "NÃO INFORMADO"}`,
       "",
       "B — BACKGROUND / CONTEXTO",
-      `REGISTRO DE OCORRÊNCIAS: ${reportState.sbar.background || SBAR_DEFAULT_BACKGROUND}`,
+      `REGISTRO DE OCORRÊNCIAS: ${sbarBackgroundText(reportState)}`,
       `AUSÊNCIA DE PROFISSIONAIS COM IMPACTO REGULATÓRIO: ${reportState.sbar.professionalAbsence || SBAR_DEFAULT_ABSENCE}`,
       "",
       "A — AVALIAÇÃO",
@@ -14624,7 +14691,7 @@ ${systemFooterHtml(documentNumberForEmission())}<\/body>
                 <div class="sbar-background-grid">
                   <div class="sbar-background-card">
                     <div class="sbar-background-card-title">Registro de ocorrências</div>
-                    <div class="sbar-background-card-text">${richHtmlForOutput(reportState.sbar.richHtml?.background, reportState.sbar.background || SBAR_DEFAULT_BACKGROUND)}</div>
+                    <div class="sbar-background-card-text">${sbarBackgroundHtml(reportState)}</div>
                   </div>
                   <div class="sbar-background-card">
                     <div class="sbar-background-card-title">Ausência de profissionais com impacto regulatório</div>

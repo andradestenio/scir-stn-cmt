@@ -538,3 +538,13 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .rx-dl dd{margin:0;color:#1e293b;overflow-wrap:anywhere}
 .rx-status p{margin:0 0 4px}.rx-status p:last-child{margin:0}
 @media(max-width:600px){.rx-dl{grid-template-columns:1fr}.rx-dl dt{margin-top:4px}}
+.rx-incident-form{display:flex;align-items:center;gap:8px;margin:0 0 14px 78px;padding:8px 10px;border:1px solid #fed7aa;border-radius:12px;background:#fff7ed}
+.rx-incident-form>span{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#c2410c}
+.rx-incident-form input[type=time]{width:112px;flex:none}
+.rx-incident-form input[type=text]{flex:1;min-width:0}
+.rx-incident-form input{padding:7px 9px;border:1px solid #e2e8f0;border-radius:8px;font:inherit;font-size:12.5px;background:#fff}
+.rx-incident-form .btn{padding:7px 14px;font-size:12.5px}
+.rx-ev.rx-incident{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12}
+.rx-ev.rx-incident b{color:#c2410c}
+.sbar-incidents{margin:4px 0 0;padding-left:18px}.sbar-incidents li{margin:2px 0}
+@media(max-width:600px){.rx-incident-form{margin-left:0;flex-wrap:wrap}}
