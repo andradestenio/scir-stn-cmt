@@ -5760,7 +5760,7 @@
     // Tempo médio de resposta também no Dashboard, embaixo do título do card de e-mails.
     const dashAvg = $("dashboardEmailAverage");
     if(dashAvg){
-      dashAvg.innerHTML = averageHandled !== null ? `· Tempo médio de resposta: <strong>${formatMinutesLabel(averageHandled)}</strong>` : "";
+      dashAvg.innerHTML = averageHandled !== null ? `Tempo médio de resposta: <strong>${formatMinutesLabel(averageHandled)}</strong>` : "";
       dashAvg.classList.toggle("hidden", averageHandled === null);
       dashAvg.title = "Do recebimento até marcar como respondido ou ciente";
     }

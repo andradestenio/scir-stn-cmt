@@ -185,9 +185,9 @@
 .dash-channel .email-summary-tag.average{display:none}
 .dash-channel .email-summary-tag.is-zero{border-color:#eef2f6;background:#f6f8fb;color:#a0aec0}
 .dash-channel .email-summary-tag.is-zero strong{color:#cbd5e1}
-@media(max-width:1640px){.dash-channel{flex-wrap:wrap;row-gap:10px}.dash-channel .email-status-summary{flex-basis:100%}}
+@media(max-width:1760px){.dash-channel{flex-wrap:wrap;row-gap:10px}.dash-channel .email-status-summary{flex-basis:100%}}
 @media(max-width:900px){.dash-channel .email-status-summary{flex-wrap:wrap}}
-.dash-channel-linkrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dash-channel-linkrow{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 .dash-channel-avg{font-size:11.5px;color:#64748b;white-space:nowrap}
 .dash-channel-avg.hidden{display:none}
 .dash-channel-avg strong{color:#0f2747!important;font-weight:700!important;font-size:11.5px!important}
