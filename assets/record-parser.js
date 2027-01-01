@@ -14,6 +14,7 @@
   const LABELS = [
     ["patient", /^(nome do paciente|nome do pcte|nome do pct|nome completo|nome completo do paciente|nome paciente|paciente|pcte|pct|pac|pte|nome|usuari[oa]|identificacao|identificacao do paciente|dados do paciente)$/],
     ["age", /^(idade|id)$/],
+    ["sex", /^(sexo|genero|sexo biologico)$/],
     ["cns", /^(cns|cartao sus|cartao do sus|cartao nacional de saude|n do cartao sus|numero do cartao sus|n cartao sus|n cns|numero cns|cartao|sus|carteira do sus)$/],
     ["birth", /^(dn|data de nascimento|data nascimento|nascimento|dt nasc|dt nascimento|d n)$/],
     ["origin", /^(unidade de origem|unidade solicitante|unidade de saude|unidade|origem|procedencia|proveniente|local de origem|local|hospital de origem|hospital solicitante|hospital|instituicao|estabelecimento|estabelecimento solicitante|servico de origem|onde esta|internado em|de)$/],
@@ -98,6 +99,21 @@
     return name.split(" ").length >= 2 ? name : "";
   }
 
+  // Sexo provável pelo primeiro nome (só quando está claro; na dúvida, fica em branco).
+  const MALE_A = new Set("luca lucca joshua nikita jonatha jonata elias isaias jeremias tobias matias josias ananias zacarias messias garcia andrea sasha ilya kaua".split(" "));
+  const FEMALE_NAMES = new Set("beatriz raquel isabel isabelle rachel ester esther ruth rute lais thais gabrielle gabriele michele michelle rafaele rafaelle daniele danielle denise alice aline cleide eliane elaine irene ines liz luz mirian miriam suelen suellen simone yasmin jasmin yasmim carmem carmen ivone yvone ingrid nicole noemi rose rosimeire rosemeire jaqueline jacqueline joice joyce kelly keli karen carol lourdes mercedes dolores socorro conceicao assuncao aparecida fatima graca lucimar marly marli neide nilce ivete elizabete elisabete elizete lizete marlene arlene darlene helen hellen ellen juliane jane janete rosilene cristiane viviane tatiane gislaine edilene adriene beth regiane josiane vivian lilian liliane marilene marinete janice clarice cleonice berenice eunice alcione eloise lorraine iris doris ketlen kethellen evelyn evelin abigail emily emilly sophie iasmin shirley stefany stephanie tifany isis luz solange rosane rosiane ivane geane jeane gleice gleyce".split(" "));
+  const MALE_NAMES = new Set("jose joao luiz luis rafael gabriel daniel manoel manuel samuel miguel ezequiel davi david levi lucas mateus matheus marcos thiago tiago jorge henrique felipe filipe andre alexandre vicente cesar wesley wellington washington junior ruan renan alan allan yuri juan ivan adriel abel isaac isaque jonas thomas tomas enzo noah benjamin artur arthur heitor william willian raul saul joel noel ariel nathan natan kevin edson nelson wilson gerson anderson jefferson emerson cleber kleber diogo hugo igor ygor vitor victor francisco antonio raimundo sebastiao cristiano luciano adriano juliano mariano jaime jaimes moises moisés aziz josue josué".split(" "));
+  function guessSexFromName(name){
+    const first = norm(String(name || "").trim().split(/\s+/)[0] || "").replace(/[^a-z]/g, "");
+    if(first.length < 3) return "";
+    if(FEMALE_NAMES.has(first)) return "F";
+    if(MALE_NAMES.has(first)) return "M";
+    if(MALE_A.has(first)) return "";
+    if(/a$/.test(first)) return "F";
+    if(/(o|son|el|or|ur|us)$/.test(first)) return "M";
+    return "";
+  }
+
   function ageFromBirth(value, today = new Date()){
     const m = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(value);
     if(!m) return "";
@@ -136,7 +152,7 @@
   }
 
   function parseRecordMessage(text){
-    const result = {patient:"", age:"", cns:"", origin:"", hd:"", destination:"", profile:[], source:"", time:"", notes:[], found:[]};
+    const result = {patient:"", sex:"", age:"", cns:"", origin:"", hd:"", destination:"", profile:[], source:"", time:"", notes:[], found:[]};
     const lines = [];
     for(const rawLine of String(text || "").split(/\r?\n/)){
       let line = rawLine;
@@ -162,6 +178,7 @@
         if(name && !NOT_NAME.test(norm(name))) result.patient = name; else result.notes.push(raw);
       }else if(field === "age"){ if(!result.age){ const a = /\d{1,3}/.exec(value); if(a) result.age = a[0]; } }
       else if(field === "birth"){ if(!result.age) result.age = ageFromBirth(value); result.notes.push(raw); }
+      else if(field === "sex"){ if(!result.sex){ const v = norm(value); if(/^(f|fem|feminino|mulher)\b/.test(v)) result.sex = "F"; else if(/^(m|masc|masculino|homem)\b/.test(v)) result.sex = "M"; } }
       else if(field === "cns"){ if(!result.cns){ const d = value.replace(/\D/g, ""); if(d.length === 15) result.cns = d; else result.notes.push(raw); } }
       else if(field === "origin"){ if(!result.origin) result.origin = originName(value); else result.notes.push(raw); }
       else if(field === "hd") result.hd = result.hd ? `${result.hd} / ${value}` : value;
@@ -231,6 +248,11 @@
       const birth = /\b(?:dn|d\.n\.|nasc\w*|data de nascimento)\b\s*[:\-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i.exec(tidy(text));
       if(birth) result.age = ageFromBirth(birth[1]);
     }
+    if(!result.sex){
+      const w = norm(text);
+      if(/\b(sexo\s*[:\-]?\s*f\b|feminino|gestante|puerpera)\b/.test(w)) result.sex = "F";
+      else if(/\b(sexo\s*[:\-]?\s*m\b|masculino)\b/.test(w)) result.sex = "M";
+    }
     if(!result.cns){
       const cns = /\b(?:cns|cart[aã]o\s*(?:do\s*)?sus|cart[aã]o nacional de sa[uú]de)\b[^0-9]{0,20}((?:\d[\s.-]?){15})/i.exec(tidy(text));
       if(cns){ const d = cns[1].replace(/\D/g, ""); if(d.length === 15) result.cns = d; }
@@ -240,14 +262,16 @@
       if(a) result.age = a[1];
     }
     if(result.patient) result.patient = stripNameHeader(result.patient).replace(/^(?:pct|pcte|pte|paciente|sr|sra)\.?\s+/i, "").toUpperCase() || "";
+    if(!result.sex && result.patient){ result.sex = guessSexFromName(result.patient); result.sexGuessed = Boolean(result.sex); }
     if(!result.profile.length) result.profile = profileKeys(result.notes.join(" ")).filter(key => key !== "clinica_medica");
     result.profile = [...new Set(result.profile)];
     result.notes = result.notes.filter(line => !/^(bom dia|boa tarde|boa noite|ola|olá|oi)[,!. ]*$/i.test(line));
-    ["patient","age","cns","origin","hd","destination","source","time"].forEach(key => { if(result[key]) result.found.push(key); });
+    ["patient","sex","age","cns","origin","hd","destination","source","time"].forEach(key => { if(result[key]) result.found.push(key); });
     if(result.profile.length) result.found.push("profile");
     return result;
   }
 
   root.scirParseRecordMessage = parseRecordMessage;
+  root.scirGuessSexFromName = guessSexFromName;
   if(typeof module !== "undefined" && module.exports) module.exports = {parseRecordMessage};
 })(typeof window !== "undefined" ? window : globalThis);

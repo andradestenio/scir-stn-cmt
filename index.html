@@ -3195,6 +3195,7 @@
             <input id="patient" placeholder="Nome do paciente">
           </div>
           <div class="record-id-extra">
+            <div><label for="patientSex">Sexo <small>(opcional)</small></label><select id="patientSex"><option value="">—</option><option value="F">Feminino</option><option value="M">Masculino</option></select></div>
             <div><label for="patientAge">Idade <small>(opcional)</small></label><input id="patientAge" inputmode="numeric" placeholder="Ex.: 45" maxlength="3"></div>
             <div><label for="patientCns">Cartão SUS <small>(opcional)</small></label><input id="patientCns" inputmode="numeric" placeholder="000 0000 0000 0000" maxlength="19"></div>
           </div>
@@ -3822,6 +3823,14 @@
               <div><div class="statistics-legend" id="statisticsDecisionLegend"></div><p class="statistics-legend-note">Pendências, transferências, avaliações e exames não entram no denominador desta taxa.</p></div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="statistics-card">
+          <div class="statistics-card-header"><div><h4>Sexo e idade dos pacientes</h4><p class="statistics-card-subtitle">Informações captadas a partir de 01/01/2027; registros anteriores ou sem o dado ficam em "Não informado".</p></div><span class="statistics-card-tag" id="statisticsDemoTag">0 COM DADO</span></div>
+          <div class="statistics-demo-grid"><div class="statistics-bars" id="statisticsSexChart"></div><div class="statistics-bars" id="statisticsAgeChart"></div></div>
+          <p class="statistics-legend-note" id="statisticsAgeNote"></p>
         </div>
       </div>
 
@@ -5560,6 +5569,8 @@
     const parsedBody = info.text && typeof window.scirParseRecordMessage === "function" ? window.scirParseRecordMessage(`${info.subject || ""}\n${info.text}`) : null;
     let patientName = typeof window.scirPatientFromSubject === "function" ? window.scirPatientFromSubject(info.subject) : "";
     if(!patientName && parsedBody?.patient) patientName = parsedBody.patient;
+    const sexGuess = parsedBody?.sex || (typeof window.scirGuessSexFromName === "function" ? window.scirGuessSexFromName(patientName) : "");
+    if(sexGuess && $("patientSex")){ $("patientSex").value = sexGuess; $("patientSex").dataset.auto = parsedBody?.sex && !parsedBody.sexGuessed ? "" : "1"; }
     if(parsedBody?.age && $("patientAge")) $("patientAge").value = parsedBody.age;
     if(parsedBody?.cns && $("patientCns")) $("patientCns").value = formatCns(parsedBody.cns);
     if(patientName && $("patient")){
@@ -7466,16 +7477,27 @@
     return `<div class="rich-output">${escapeHtml(plainValue || "").replace(/\n/g,"<br>")}</div>`;
   }
 
+  // Sexo provável pelo nome quando o campo está vazio (o usuário pode trocar).
+  document.addEventListener("change", event => {
+    if(event.target?.id !== "patient") return;
+    const sexField = $("patientSex");
+    if(!sexField || (sexField.value && sexField.dataset.auto !== "1")) return;
+    const guess = typeof window.scirGuessSexFromName === "function" ? window.scirGuessSexFromName(event.target.value) : "";
+    sexField.value = guess; sexField.dataset.auto = guess ? "1" : "";
+  });
+  document.addEventListener("change", event => { if(event.target?.id === "patientSex") event.target.dataset.auto = ""; });
+
   // Idade e Cartão SUS (opcionais): só aparecem nos documentos quando preenchidos.
   function formatCns(value){
     const d = String(value || "").replace(/\D/g, "").slice(0, 15);
     return d.length === 15 ? `${d.slice(0,3)} ${d.slice(3,7)} ${d.slice(7,11)} ${d.slice(11)}` : d;
   }
+  const sexLabel = sex => sex === "F" ? "Feminino" : sex === "M" ? "Masculino" : "";
   function patientExtraHtml(record){
-    return `${record?.age ? `<br><strong>Idade:</strong> ${escapeHtml(record.age)} anos` : ""}${record?.cns ? `<br><strong>Cartão SUS:</strong> ${escapeHtml(record.cns)}` : ""}`;
+    return `${record?.sex ? `<br><strong>Sexo:</strong> ${sexLabel(record.sex)}` : ""}${record?.age ? `<br><strong>Idade:</strong> ${escapeHtml(record.age)} anos` : ""}${record?.cns ? `<br><strong>Cartão SUS:</strong> ${escapeHtml(record.cns)}` : ""}`;
   }
   function patientExtraLines(record){
-    return [record?.age ? `Idade: ${record.age} anos` : "", record?.cns ? `Cartão SUS: ${record.cns}` : ""].filter(Boolean);
+    return [record?.sex ? `Sexo: ${sexLabel(record.sex)}` : "", record?.age ? `Idade: ${record.age} anos` : "", record?.cns ? `Cartão SUS: ${record.cns}` : ""].filter(Boolean);
   }
 
   // Tempo da solicitação até a decisão (autorização ou negativa), em minutos.
@@ -7764,7 +7786,7 @@
 
   // ───── Novo registro a partir de mensagem do WhatsApp ─────
   let recordPasteResult = null;
-  const RECORD_PASTE_LABELS = {patient:"Paciente", age:"Idade", cns:"Cartão SUS", origin:"Unidade de origem", hd:"HD / Problemas", destination:"Destino", profile:"Perfil do paciente", source:"Origem da solicitação", time:"Horário"};
+  const RECORD_PASTE_LABELS = {patient:"Paciente", sex:"Sexo", age:"Idade", cns:"Cartão SUS", origin:"Unidade de origem", hd:"HD / Problemas", destination:"Destino", profile:"Perfil do paciente", source:"Origem da solicitação", time:"Horário"};
   function recordPasteStatusText(r){
     const lines = [`Solicitação recebida por WhatsApp${r.time ? ` às ${r.time}` : ""}.`];
     return [...lines, ...r.notes].join("\n");
@@ -7776,8 +7798,9 @@
     if(!r){ box.hidden = true; return; }
     const value = key => key === "profile" ? patientProfileLabel(r.profile)
       : key === "source" ? requestSourceLabel(r.source)
-      : key === "age" ? `${r.age} anos` : r[key];
-    const rows = Object.keys(RECORD_PASTE_LABELS).filter(key => !["age","cns"].includes(key) || r.found.includes(key)).map(key => r.found.includes(key)
+      : key === "age" ? `${r.age} anos`
+      : key === "sex" ? `${sexLabel(r.sex)}${r.sexGuessed ? " (pelo nome, confira)" : ""}` : r[key];
+    const rows = Object.keys(RECORD_PASTE_LABELS).filter(key => !["sex","age","cns"].includes(key) || r.found.includes(key)).map(key => r.found.includes(key)
       ? `<li><span class="census-paste-sector">${escapeHtml(RECORD_PASTE_LABELS[key])}</span><span class="census-paste-count has">${uiIcon("tick")}</span><span>${escapeHtml(value(key))}</span></li>`
       : `<li class="missing"><span class="census-paste-sector">${escapeHtml(RECORD_PASTE_LABELS[key])}</span><span class="census-paste-count zero">—</span><span>não encontrado: preencha no formulário</span></li>`).join("");
     box.hidden = false;
@@ -7792,6 +7815,7 @@
     if(!state.shift){ alert("Inicie e salve o plantão antes de cadastrar registros."); return; }
     if(isShiftClosed()){ alert("O plantão está encerrado."); return; }
     if(r.patient) $("patient").value = r.patient;
+    if(r.sex && $("patientSex")){ $("patientSex").value = r.sex; $("patientSex").dataset.auto = r.sexGuessed ? "1" : ""; }
     if(r.age && $("patientAge")) $("patientAge").value = r.age;
     if(r.cns && $("patientCns")) $("patientCns").value = formatCns(r.cns);
     if(r.origin) $("origin").value = r.origin;
@@ -8191,7 +8215,7 @@
           <div><strong>Horário da solicitação:</strong> ${escapeHtml(record.requestTime)}</div>
           <div><strong>Origem da solicitação:</strong> ${requestSourceTagHtml(record.requestSource)}</div>
           <div><strong>Perfil do paciente:</strong> ${patientProfileTagHtml(record.patientProfile)}</div>
-          <div><strong>Paciente:</strong> ${escapeHtml(record.patient)}${record.age ? ` · ${escapeHtml(record.age)} anos` : ""}</div>${record.cns ? `<div><strong>Cartão SUS:</strong> ${escapeHtml(record.cns)}</div>` : ""}
+          <div><strong>Paciente:</strong> ${escapeHtml(record.patient)}${record.sex ? ` · ${sexLabel(record.sex)}` : ""}${record.age ? ` · ${escapeHtml(record.age)} anos` : ""}</div>${record.cns ? `<div><strong>Cartão SUS:</strong> ${escapeHtml(record.cns)}</div>` : ""}
           <div><strong>Unidade de origem:</strong> ${escapeHtml(record.origin)}</div>
           <div><strong>HD:</strong> ${escapeHtml(record.hd)}</div>
           <div><strong>Destino:</strong> ${escapeHtml(recordDestinationText(record))}</div>
@@ -10334,6 +10358,31 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       : "Sem horários de solicitação no período.";
   }
 
+  // Sexo e faixa etária (dados captados a partir de 01/01/2027).
+  function renderStatisticsDemographics(rows){
+    if(!$("statisticsSexChart")) return;
+    const bars = (entries, total) => entries.map(([label, count, cls]) => {
+      const percent = total ? (count / total) * 100 : 0;
+      return `<div class="statistics-bar-row"><div class="statistics-bar-heading"><span>${escapeHtml(label)}</span><strong>${count} (${percent.toLocaleString("pt-BR",{maximumFractionDigits:1})}%)</strong></div><div class="statistics-bar-track"><span class="statistics-bar-fill ${cls || ""}" style="width:${percent}%"></span></div></div>`;
+    }).join("");
+    const total = rows.length;
+    const sex = {F:0, M:0, "":0};
+    const bands = [["0–17 anos",0,17],["18–39 anos",18,39],["40–59 anos",40,59],["60–79 anos",60,79],["80 anos ou mais",80,200]];
+    const bandCounts = bands.map(() => 0); let noAge = 0; const ages = [];
+    rows.forEach(({record}) => {
+      sex[record?.sex === "F" || record?.sex === "M" ? record.sex : ""]++;
+      const age = Number(record?.age);
+      if(record?.age !== undefined && record?.age !== "" && Number.isFinite(age)){ ages.push(age); const i = bands.findIndex(([, a, b]) => age >= a && age <= b); if(i >= 0) bandCounts[i]++; }
+      else noAge++;
+    });
+    $("statisticsSexChart").innerHTML = total ? bars([["Feminino", sex.F, "blue"], ["Masculino", sex.M, "green"], ["Não informado", sex[""], "muted"]], total) : '<div class="statistics-empty">Sem registros no período.</div>';
+    $("statisticsAgeChart").innerHTML = total ? bars([...bands.map(([label], i) => [label, bandCounts[i], "yellow"]), ["Não informado", noAge, "muted"]], total) : "";
+    const withData = rows.filter(({record}) => record?.sex || (record?.age !== undefined && record?.age !== "")).length;
+    $("statisticsDemoTag").textContent = `${withData} COM DADO`;
+    const mean = ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : null;
+    $("statisticsAgeNote").textContent = mean === null ? "Ainda não há idades registradas no período." : `Idade média: ${mean} anos (${ages.length} registro${ages.length === 1 ? "" : "s"} com idade).`;
+  }
+
   function renderStatisticsLivePanel(){
     const panel = $("statisticsLivePanel");
     if(!panel) return;
@@ -10412,6 +10461,7 @@ ${systemFooterHtml(documentNumberForRecord(record))}<\/body>
       : "Sem censo completo no período.";
     $("statisticsFilterSummary").textContent = statisticsFilterSummary(filters);
     renderStatisticsExtraKpis(shifts, rows);
+    renderStatisticsDemographics(rows);
     renderStatisticsHeadline(data);
     renderStatisticsLivePanel();
 
@@ -11167,6 +11217,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     setSelectedRequestSource(record.requestSource || "");
     setSelectedPatientProfile(record.patientProfile || "");
     $("patient").value = record.patient || "";
+    if($("patientSex")) $("patientSex").value = record.sex || "";
     if($("patientAge")) $("patientAge").value = record.age || "";
     if($("patientCns")) $("patientCns").value = record.cns || "";
     $("origin").value = record.origin || "";
@@ -11467,6 +11518,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
       requestSource: selectedRequestSource(),
       patientProfile: selectedPatientProfile(),
       patient: $("patient").value.trim(),
+      sex: $("patientSex")?.value || "",
       age: String($("patientAge")?.value || "").replace(/\D/g, "").slice(0, 3),
       cns: formatCns($("patientCns")?.value || ""),
       origin: $("origin").value.trim(),
@@ -11590,6 +11642,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
     setSelectedRequestSource("");
     setSelectedPatientProfile("");
     $("patient").value = "";
+    if($("patientSex")) $("patientSex").value = "";
     if($("patientAge")) $("patientAge").value = "";
     if($("patientCns")) $("patientCns").value = "";
     $("origin").value = "";
@@ -11812,7 +11865,7 @@ ${rows || `<tr><td colspan="7">Nenhum plantão cadastrado.</td></tr>`}
   function sbarRecordFullMarkup(record){
     const rows = [
       ["Horário da solicitação", record.requestTime || ""],
-      ["Paciente", `${record.patient || ""}${record.age ? ` · ${record.age} anos` : ""}${record.cns ? ` · Cartão SUS ${record.cns}` : ""}`],
+      ["Paciente", `${record.patient || ""}${record.sex ? ` · ${sexLabel(record.sex)}` : ""}${record.age ? ` · ${record.age} anos` : ""}${record.cns ? ` · Cartão SUS ${record.cns}` : ""}`],
       ["Origem da solicitação", requestSourceLabel(record.requestSource)],
       ["Perfil do paciente", patientProfileLabel(record.patientProfile)],
       ["Unidade de origem", record.origin || ""],

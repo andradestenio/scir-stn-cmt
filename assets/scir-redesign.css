@@ -409,5 +409,10 @@ html.theme-dark .topbar-theme-btn .theme-moon{display:none}
 .tl-attention-profile{font-weight:inherit;color:inherit}
 
 /* Idade e Cartão SUS (opcionais) no Novo registro */
-.record-id-extra{display:grid;grid-template-columns:minmax(80px,.6fr) minmax(160px,1.4fr);gap:10px}
+.record-id-extra{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(112px,.6fr) minmax(190px,1.3fr);max-width:620px;gap:10px}
 .record-id-extra label small{font-weight:500;color:#94a3b8}
+
+.statistics-demo-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:28px;align-items:start}
+.statistics-demo-grid .statistics-bars{align-content:start;grid-auto-rows:max-content}
+@media(max-width:760px){.statistics-demo-grid{grid-template-columns:1fr}}
+.statistics-bar-fill.muted{background:#cbd5e1}

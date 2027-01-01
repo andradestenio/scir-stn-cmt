@@ -114,3 +114,14 @@ test("cabeçalho 'IDENTIFICAÇÃO DO SOLICITANTE' e o nome do médico não viram
   r = p("Paciente: IDENTIFICAÇÃO DO SOLICITANTE\nNome do paciente: JOAO TESTE");
   assert.equal(r.patient, "JOAO TESTE");
 });
+
+test("sexo: lido da mensagem ou sugerido pelo primeiro nome", async () => {
+  await import("../assets/record-parser.js");
+  const p = globalThis.scirParseRecordMessage, g = globalThis.scirGuessSexFromName;
+  assert.equal(p("Paciente: JOSE TESTE\nSexo: Feminino").sex, "F");
+  const r = p("Paciente: MARIA TESTE");
+  assert.equal(r.sex, "F"); assert.equal(r.sexGuessed, true);
+  assert.equal(g("JOÃO TESTE"), "M");
+  assert.equal(g("ELIAS TESTE"), "");
+  assert.equal(g("JEAN TESTE"), "");
+});
