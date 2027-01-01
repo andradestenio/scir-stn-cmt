@@ -102,3 +102,15 @@ test("lê idade (ou calcula pela data de nascimento) e Cartão SUS, sem levar o 
   r = p("Paciente: MARIA SOUZA\nUnidade: UPA SUL");
   assert.equal(r.cns, "");
 });
+
+test("cabeçalho 'IDENTIFICAÇÃO DO SOLICITANTE' e o nome do médico não viram paciente", async () => {
+  await import("../assets/record-parser.js");
+  const p = globalThis.scirParseRecordMessage;
+  let r = p("PACIENTE:\nIDENTIFICAÇÃO DO SOLICITANTE\nNome: Dr Fulano Tal\nUnidade: PA Ana Adelaide\nIDENTIFICAÇÃO DO PACIENTE\nNome: MARIA TESTE SILVA\nIdade: 15 anos");
+  assert.equal(r.patient, "MARIA TESTE SILVA");
+  assert.equal(r.age, "15");
+  r = p("IDENTIFICAÇÃO DO SOLICITANTE\nNome: Dr Fulano Tal\nUnidade: PA Ana Adelaide");
+  assert.equal(r.patient, "");
+  r = p("Paciente: IDENTIFICAÇÃO DO SOLICITANTE\nNome do paciente: JOAO TESTE");
+  assert.equal(r.patient, "JOAO TESTE");
+});

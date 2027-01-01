@@ -57,7 +57,9 @@
   }
 
   const NAME_WORD = /^[A-Za-zÀ-ÖØ-öø-ÿ']+$/;
-  const NOT_NAME = /\b(solicita|solicito|solicitamos|vaga|leito|uti|regula|transfer|hospital|upa|unidade|paciente|bom dia|boa tarde|boa noite|urgente|segue|favor|sexo|masculino|feminino|anos|idade|internado|internada|diagnostico|hipotese|setor|enfermaria|isolamento)\b/;
+  const NOT_NAME = /\b(solicita|solicito|solicitamos|vaga|leito|uti|regula|transfer|hospital|upa|unidade|paciente|bom dia|boa tarde|boa noite|urgente|segue|favor|sexo|masculino|feminino|anos|idade|internado|internada|diagnostico|hipotese|setor|enfermaria|isolamento|identificacao|solicitante|dados|informacoes|historico|clinico|clinica|exame|exames|fisico|conduta|medico|medica|responsavel|contato|telefone|endereco|procedencia|motivo|evolucao|sinais|vitais|resumo|anamnese|laudo|regulacao|profissional|assistente|hda|hpp|quadro|observacoes|documento|documentos)\b/;
+  // Cabeçalho de seção de quem pede (médico, unidade, contato): o "Nome:" dali não é o paciente.
+  const OTHER_SECTION = /\b(solicitante|medic[oa]|profissional|responsavel|contato|assistente|acompanhante|mae|pai|enfermeir[oa]|regulador[a]?)\b/;
 
   // Tira um cabeçalho "Nome do paciente" que tenha vindo junto do nome.
   const NAME_HEADER = /^\s*(?:nome(?:\s+completo)?(?:\s+social)?(?:\s+d[oa](?:\s*\(a\))?)?\s+(?:paciente|pcte|pct|usu[aá]ri[oa])|nome\s+completo|paciente\s*\(?nome\)?)\s*[:\-–]?\s*/i;
@@ -157,7 +159,7 @@
         const age = /(?:^|[\s,(\-–])(\d{1,3})\s*(anos?|a)\b/i.exec(value);
         if(age && !result.age) result.age = age[1];
         const name = cleanName(value);
-        if(name) result.patient = name; else result.notes.push(raw);
+        if(name && !NOT_NAME.test(norm(name))) result.patient = name; else result.notes.push(raw);
       }else if(field === "age"){ if(!result.age){ const a = /\d{1,3}/.exec(value); if(a) result.age = a[0]; } }
       else if(field === "birth"){ if(!result.age) result.age = ageFromBirth(value); result.notes.push(raw); }
       else if(field === "cns"){ if(!result.cns){ const d = value.replace(/\D/g, ""); if(d.length === 15) result.cns = d; else result.notes.push(raw); } }
@@ -173,13 +175,21 @@
       return true;
     };
 
+    let otherSection = false; // dentro de "IDENTIFICAÇÃO DO SOLICITANTE" / "MÉDICO" etc.
     for(const clean of lines){
+      const key = norm(clean.replace(/:\s*$/, ""));
+      const isHeader = !/:\s*\S/.test(clean) && key.split(" ").length <= 6 && NOT_NAME.test(key);
+      if(isHeader && OTHER_SECTION.test(key)){ otherSection = true; pending = null; result.notes.push(clean); continue; }
+      if(isHeader && /\bpaciente|usuari/.test(key)) otherSection = false;
       if(pending){
         const field = pending.field; const label = pending.label; pending = null;
-        if(!/^[^:]{2,40}:/.test(clean) || !fieldOf(clean.split(":")[0])){ take(field, clean, `${label}: ${clean}`); continue; }
+        const headerLike = field === "patient" && NOT_NAME.test(norm(clean));
+        if(!headerLike && (!/^[^:]{2,40}:/.test(clean) || !fieldOf(clean.split(":")[0]))){ take(field, clean, `${label}: ${clean}`); continue; }
       }
       const labeled = /^([^:=]{1,45}?)\s*[:=]\s*(.*)$/.exec(clean) || /^([A-Za-zÀ-ÿ /.º]{2,30}?)\s+[-–]\s+(.+)$/.exec(clean);
-      const field = labeled ? fieldOf(labeled[1]) : null;
+      let field = labeled ? fieldOf(labeled[1]) : null;
+      if(field === "patient" && otherSection && !/paciente|pcte|pct|usuari/.test(norm(labeled[1]))) field = null;
+      if(field === "patient" && labeled[2].trim() && (!cleanName(labeled[2]) ? NOT_NAME.test(norm(labeled[2])) : NOT_NAME.test(norm(cleanName(labeled[2]))))) field = null;
       if(field){
         if(!labeled[2].trim()){ pending = {field, label:tidy(labeled[1])}; continue; }
         take(field, labeled[2], clean);
@@ -193,7 +203,7 @@
         if(name){ result.patient = name; const a = /(?:^|[\s,(\-–])(\d{1,3})\s*(anos?|a)\b/i.exec(rest); if(a && !result.age) result.age = a[1]; continue; }
       }
       // Sem rótulo: um nome de pessoa sozinho na linha é o paciente.
-      if(!result.patient){
+      if(!result.patient && !otherSection){
         const name = looksLikeName(clean) || nameInText(clean);
         if(name){
           result.patient = name.toUpperCase();
